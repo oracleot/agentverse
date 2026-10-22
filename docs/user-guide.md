@@ -9,7 +9,7 @@ Choose a mode with the **Learn · Simulate · Live** switcher at the top of the 
 | Mode | Colour | What it is | Cost |
 |---|---|---|---|
 | **Learn** | Amber | Guided lessons with a prepared team and mission | Free, scripted |
-| **Simulate** | Teal | Your own team in a scripted run | Free, scripted |
+| **Simulate** | Teal | A preview of what Live would do with your team | Free, scripted |
 | **Live** | Coral | A real mission through your AI provider | Real API calls, billed to your account |
 
 The banner under the top bar always says which mode you are in and what it costs. In Live it also shows the provider, the model and whether the runtime is ready. Your last mode is remembered in this browser; first-time visitors start in Learn.
@@ -18,12 +18,15 @@ Simulate and Live share one team. Lessons always use their own prepared team, so
 
 ## Start with a lesson
 
-1. Choose **Learn**. The lessons are listed beside the office (below it on phones) and in the left menu.
+1. Choose **Learn**. The lessons are listed beside the office (below it on phones) and in the left menu. **Part 1 · What an agent is** starts from a single model call and is written for developers new to LLMs; **Part 2 · Many agents together** covers delegation.
 2. Pick a lesson, then choose **Start walkthrough** in its guide.
-3. Choose the **Watch / Show** button at the bottom of the guide. The office shows that moment, and the guide explains what happened.
-4. Read the explanation and choose **Next moment**. Use **Back** to revisit a step or the replay arrow to watch it again.
-5. After three moments, choose **Try the quick check** and answer one multiple-choice question. An incorrect answer explains the difference and lets you try again.
-6. The completion screen gives you a takeaway. Choose **Next lesson**, **Try it with your own team in Simulate**, **Back to all lessons** or **Replay this lesson**.
+3. Each step is one of three kinds:
+   - **The idea** explains a concept, usually with a short excerpt of this app's real source and the file it comes from. Choose **Next** when you have read it.
+   - **Watch** shows a moment in the office. Choose the **Watch / Show** button, then read what happened.
+   - **Predict, then watch** asks what will happen first. Pick an answer, then watch the moment; the guide marks the right answer and explains it. There is no penalty for guessing.
+4. Use **Back** to revisit a step or the replay arrow to watch a moment again.
+5. After the last step, choose **Try the quick check** and answer one multiple-choice question. An incorrect answer explains the difference and lets you try again.
+6. The completion screen gives you a takeaway and two ways to try the lesson's mission yourself: **Simulate it with your team** (free) or **Try it live** (uses your API key; sets a $0.10 budget and the mission's sample project). Then choose **Next lesson**, **Back to all lessons** or **Replay this lesson**.
 
 **Timeline cards are for exploration.** Selecting a card, stepping or pressing Play updates the office; it does not advance the lesson. If you explore another event, the guide's replay arrow brings you back to the current lesson moment.
 
@@ -31,7 +34,7 @@ Lessons have a prepared team and mission, so you can focus on learning. The guid
 
 Use Tab and Shift+Tab to move between controls, Enter or Space to activate buttons, and Escape to close a dialog. The guide receives focus as you move through it. In Learn, the timeline's play button is deliberately secondary: the guide moves the lesson on. On phones, the office stays above the guide while you scroll; on desktop, the guide has its own content area and keeps its main action visible.
 
-The lessons use deterministic simulation events. They make no API requests and do not execute tools.
+Each lesson plays a prepared mission exactly as Simulate would with the starter team, so what you watch is what Live would do. Lessons make no API requests.
 
 ## Choose an interface theme
 
@@ -60,27 +63,28 @@ This happens in **Simulate** or **Live**.
 4. Choose **Add agent** to recruit another specialist; the team supports up to six.
 5. Your next run uses the changes. In Simulate, a *Team or briefing changed* reminder appears until you run again.
 
-The orchestrator definition is read-only. Tool names in Simulation describe the scripted trace; no real tools run.
+The orchestrator definition is read-only. Only the workspace tools (`list_files`, `read_file`, `search`, `write_file`) do anything, in Simulate and Live; other names, such as `run_tests`, are illustrative.
 
 ## Run a Simulation
 
+Simulate is a free preview of what Live would do with your team.
+
 1. Choose **Simulate**.
-2. Pick a mission from the dropdown above the office. Each shows its briefing, which specialists it needs, its mission time and whether it includes a QA fix round.
+2. Pick a mission from the dropdown above the office. *Team missions* use several specialists; *Lesson missions* are the ones the Learn lessons play. Under the dropdown you see which specialists it needs, its mission time, how many model calls it would make in Live, any approvals and its sample project.
 3. Choose **Run simulation** and watch the office.
 
-| Mission | What it teaches |
+| Mission | What it shows |
 |---|---|
-| Build a task manager with filters | Parallel work, an API contract handed from Backend to Frontend, and a QA fix round |
-| Fix: users logged out early | QA reproduces first and hands a failing test to Backend; Frontend stays idle |
-| Redesign the landing page hero | Front-end only; QA flags contrast and mobile issues; Backend stays idle |
-| Add CSV export to reports | A dependency chain, and a timeout found on large reports |
-| Investigate a slow dashboard | All three investigate in parallel, one test is retried, and the orchestrator ranks findings |
+| Add due-date filters to the task list | Backend and Frontend each change a file in parallel, with an approval for each; QA reviews and lists test cases |
+| Find why users are logged out early | Backend searches, finds and fixes the bug; QA plans the regression test; Frontend stays idle |
+| Make the landing hero work on phones | Frontend fixes the CSS; QA reviews contrast; Backend stays idle |
+| Lesson missions (4) | One agent: no tools, one tool, the agent loop, and an approval with a planted instruction |
 
-Each mission has realistic timings: the timeline shows mission time (for example `1:27`), and playback waits longer where the work takes longer. Use the speed dropdown (0.5×, 1×, 2×) on the timeline to slow it down or speed it up. To add your own mission, see [Adding a Simulate mission](adding-missions.md). You can also pause, step, select any event, and reset.
+**What matches Live.** The plan, assignments, tool calls, approvals and every event's wording are what Live produces, and tool output is real: the calls run on a small sample project that ships with the app. Only the model's choices (the plan, which tools to call, the answers) are scripted. Your team matters: names and models appear in the trace, specialists you recruit stay idle, and if you remove a tool a specialist needs (for example `read_file`), it answers without looking at the code, as it would in Live.
 
-Specialists only join when the mission needs them. Specialists you recruit stay idle in these scripted missions, and the plan says so. Your edits to names and instructions show up in the trace. If you change the team after a run, a reminder asks you to run again.
+**What doesn't.** A real model may plan differently or choose other tool calls, and Live can't yet do fix rounds, messages between specialists or run tests, so the missions don't show them either.
 
-Handoffs are drawn as arcs between desks: mint for assignments, amber for results returned to the orchestrator, and violet when one specialist hands something to another. Each packet travels the full arc, so several can be in flight at once.
+**Run this mission live** under the dropdown opens the same mission in Live. The timeline shows mission time; use the speed dropdown (0.5×, 1×, 2×) to slow playback down or speed it up. To add your own mission, see [Adding a mission](adding-missions.md). If you change the team after a run, a reminder asks you to run again.
 
 This mode is local and makes no AI requests.
 
@@ -113,7 +117,7 @@ The timeline records the sequence of a mission:
 - **Request** — the mission briefing arrives.
 - **Plan** — the orchestrator outlines specialist assignments.
 - **Delegate** — work is assigned to a specialist.
-- **Tool / Working** — a specialist is shown working. Simulation events are illustrative; live traces report observed provider activity.
+- **Tool / Working** — a specialist calls its model or runs a tool. In Simulate, tool output comes from the mission's sample project; live traces report what actually happened.
 - **Result** — a specialist returns its response.
 - **Complete** — the orchestrator finishes the mission.
 - **Error / Cancelled** — a live mission stopped with an error or was cancelled.

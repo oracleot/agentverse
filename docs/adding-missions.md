@@ -1,44 +1,40 @@
-# Adding a Simulate mission
+# Adding a mission
 
-Simulate missions live in [`src/scenarios.ts`](../src/scenarios.ts). Adding one means adding a single object to the `scenarios` array. The dropdown, timeline, office, mission time and tests pick it up automatically.
+Missions live in [`src/scenarios.ts`](../src/scenarios.ts) and are shared by Simulate and Live: Simulate plays one with your team for free, and Live lists the same missions so you can run them for real. Adding one means adding a single object to the `scenarios` array. Both dropdowns, the timeline, the office and the tests pick it up automatically.
+
+A mission scripts only what a model would decide: the plan, each specialist's tool calls and each answer. Everything else is generated exactly as [`server/orchestrate.ts`](../server/orchestrate.ts) does it in Live, including event titles and wording, and tool output comes from running the calls on the mission's sample project. That is what keeps Simulate honest.
 
 ## Template
 
 ```ts
 {
-  id: 'onboarding-email',                       // unique, lowercase, hyphens
-  title: 'Send a welcome email to new users',   // shown in the dropdown
-  briefing: 'Email every new user a welcome message within a minute of sign-up.',
-  summary: 'Backend builds the job, QA catches a duplicate send.', // one line under the dropdown
-  roles: ['backend', 'qa'],                     // who takes part; others stay idle
-  plan: '{backend} adds a sign-up job that sends the email. {qa} checks timing and duplicates.',
-  steps: [
-    { at: 4,  kind: 'delegate', from: O, to: 'backend', title: 'Assigned to {backend}', detail: 'Send a welcome email when a user signs up.' },
-    { at: 8,  kind: 'tool', to: 'backend', title: '{backend} reads the sign-up flow', detail: 'read_file api/signup.ts → no background jobs yet.' },
-    { at: 30, kind: 'result', from: 'backend', to: O, title: '{backend} returned · 26s', detail: 'Queued job sends the email after sign-up.' },
-    { at: 33, kind: 'delegate', from: O, to: 'qa', title: 'Assigned to {qa}', detail: 'Check timing and duplicate sends.' },
-    { at: 38, kind: 'tool', to: 'qa', title: '{qa} runs the tests', detail: 'run_tests jobs/welcome.spec.ts → passed.' },
-    { at: 45, kind: 'result', from: 'qa', to: O, title: '{qa} approved · 12s', detail: 'Sent once, within 5 seconds.' },
+  id: 'readme-intro',                              // unique, lowercase, hyphens
+  group: 'team',                                   // 'team', or 'lesson' for a Learn lesson's mission
+  title: 'Write a README introduction',            // shown in both dropdowns
+  briefing: 'Write a short introduction for the README.', // also Live's briefing; must be unique
+  summary: 'Frontend drafts the text; QA checks the setup steps.', // one line under the Simulate dropdown
+  project: 'tasks-app',                            // a sample project, or leave out for no tools
+  plan: '{frontend} writes the introduction; {qa} checks it against the code. {backend} is not needed.',
+  assignments: [
+    { role: 'frontend', task: 'Write a three-sentence introduction at the top of README.md.',
+      calls: [
+        { id: 'frontend-read', tool: 'read_file', args: { path: 'README.md' } },
+        { id: 'frontend-write', tool: 'write_file', args: { path: 'README.md', content: '# Tasks app\n\n…\n' } },
+      ],
+      result: 'Added a short introduction…',          // its answer when it could make those calls
+      withoutTools: 'Draft (I could not read the code): …' }, // its answer otherwise
   ],
-  outcome: 'A background job that sends one welcome email per new user, tested for timing and duplicates.',
+  answer: 'The orchestrator’s final, integrated answer.',
 },
 ```
 
 ## The rules
 
-- **Roles:** `frontend`, `backend` and `qa`. Write `{frontend}`, `{backend}` or `{qa}` in any text and it becomes the specialist's current name. `O` means the orchestrator.
-- **`at`** is mission time in seconds. Keep it increasing; the timeline shows it as `42s` or `1:05`, and playback waits longer between events that are further apart.
-- **Kinds** and what they do in the office:
+- **Roles** are `frontend`, `backend` and `qa`, matched to the team by agent id. Write `{frontend}`, `{backend}` or `{qa}` in the plan and it becomes the specialist's current name. Roles missing from the user's team are left out of the plan; recruited specialists stay idle, as the plan says.
+- **Behave like Live does today.** Specialists work in parallel on independent assignments, report only to the orchestrator and get one round each. There are no fix rounds, messages between specialists or `run_tests` yet (see the tracker). Live shares one workspace copy between specialists, so only read another specialist's file in your first call, before it can have been changed.
+- **Tool calls** use the real tools (`list_files`, `read_file`, `search`, `write_file`, `create_files`) on the sample project. Writes get an approval step automatically; add `declined: true` to a write to show what happens when the user says no. Keep to 8 calls for read-only specialists.
+- **Two answers.** A specialist gives `result` when it has every tool its calls need, and `withoutTools` when it doesn't (or the mission has no project), so users can see what changes when they remove a tool.
+- **Sample projects** are in [`src/sampleProjects.ts`](../src/sampleProjects.ts). Add files there if a mission needs them; Live can upload the same files with **Use it here**.
+- Timing is generated: each model call takes a few seconds, and each approval adds a wait.
 
-  | kind | Use for | Effect |
-  |---|---|---|
-  | `delegate` | Orchestrator assigns work (`from: O, to: role`) | Mint arrow; specialist becomes *Assigned* |
-  | `tool` | A specialist works (`to: role`) | Specialist becomes *Working* |
-  | `working` | One specialist hands something to another (`from: role, to: role`) | Violet arrow; receiver becomes *Working* |
-  | `result` | A specialist reports back (`from: role, to: O`) | Amber arrow; specialist becomes *Complete* |
-
-- Every specialist in `roles` should end with a `result`, so it finishes *Complete*.
-- For a QA fix round, give QA a result titled `{qa}: changes requested`, delegate the fix, then re-test. The dropdown then shows *Includes a QA fix round*.
-- The request, plan and "Mission complete" events are added for you.
-
-Run `npm test` afterwards. `scripts/scenarios.test.mjs` checks every mission: unique ids, time order, known roles, filled-in names, and that each specialist ends in the right state. If you add a sixth mission, update the count in the first test.
+Run `npm test` afterwards. [`server/simulate.test.ts`](../server/simulate.test.ts) runs the real orchestrator and tools on every mission, with a model that follows your script, for several teams, and fails if Live would emit anything different from Simulate. It also checks every call succeeds on the sample project.
