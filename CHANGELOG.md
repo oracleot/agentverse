@@ -20,6 +20,11 @@ Planned work and release checks live in [docs/tracker.md](docs/tracker.md).
 - **`run_tests`.** QA (or any specialist given the tool) can run the project's tests. They run in a QuickJS WebAssembly sandbox inside the runtime, with no shell, child process, network, files or packages, and with time and memory limits. TypeScript works; JSX doesn't.
 - **A fix round in Simulate.** *Add due-date filters* now has Backend write the API and its tests first, Frontend and QA build on it, QA's test run fail, Backend fix it and QA re-run the tests. The Simulate card counts fix rounds. The sync test covers dependencies, messages, fix rounds and recorded test output, checked against the real sandbox.
 
+## [0.9.0] — Streamed responses (unreleased)
+
+- **Watch agents write.** In Live, the Results tab's **Writing now** shows each specialist's answer, and the orchestrator's final review, word by word as the model writes it. When a call finishes, its text moves into the trace as before.
+- **Reload without losing a mission.** Reloading the page finds the mission you were watching, running or finished, with the team that ran it.
+
 ## [0.8.0] — Tool calls and your own key (unreleased)
 
 - **Workspace tools.** Choose a project folder in the Live mission card and specialists can `list_files`, `read_file` and `search` it. Dependencies, build output, secrets and binaries are left out in the browser before upload; the folder is kept for your session only, and each mission works on its own copy.
