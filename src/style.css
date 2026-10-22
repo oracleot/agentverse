@@ -201,3 +201,5 @@
 .fs-chip.chosen{background:var(--accent-soft);border-color:var(--accent);color:var(--accent-text)}
 .fs-progress{width:100%}
 @media(max-width:700px){.fs-dock-top{flex-wrap:wrap}.fs-mode{max-width:100%}.fs-dock .timeline-actions{margin-left:0}.fs-detail{display:none}}
+.model-select{cursor:pointer}.model-select:disabled{cursor:default}.link-button{background:none;border:0;padding:0;color:var(--accent-text);font:inherit;text-decoration:underline;text-underline-offset:2px;cursor:pointer}
+.office-stage{position:absolute;inset:0}.office-labels{position:absolute;inset:0;pointer-events:none;overflow:hidden}.office-labels .station-label{pointer-events:auto}

@@ -1,6 +1,6 @@
 import { Canvas, useFrame, useThree } from '@react-three/fiber'
 import { Html, Line, OrbitControls, OrthographicCamera, RoundedBox } from '@react-three/drei'
-import { useEffect, useMemo, useRef, useState, type ComponentRef, type CSSProperties } from 'react'
+import { useEffect, useMemo, useRef, useState, type ComponentRef, type CSSProperties, type RefObject } from 'react'
 import * as THREE from 'three'
 import type { Agent, RunEvent, Status, Task } from './model'
 import { positions } from './model'
@@ -41,17 +41,18 @@ type StationProps = {
   phase: number
   visit?: Visit
   floor: Floor
+  labels: RefObject<HTMLDivElement>
   onSelect: (id: string) => void
 }
 
-function Station({ id, name, color, position, status, selected, motion, playing, phase, visit, floor, onSelect }: StationProps) {
+function Station({ id, name, color, position, status, selected, motion, playing, phase, visit, floor, labels, onSelect }: StationProps) {
   const [hovered, setHovered] = useState(false)
   return <group position={position} onClick={event => { event.stopPropagation(); onSelect(id) }} onPointerOver={event => { event.stopPropagation(); setHovered(true) }} onPointerOut={() => setHovered(false)}>
     <mesh position={[0, 0.005, 0.4]} receiveShadow><cylinderGeometry args={[1.37, 1.4, 0.06, 48]} /><meshStandardMaterial color={selected ? '#486468' : '#3b5057'} roughness={0.8} /></mesh>
     <mesh position={[0, 0.04, 0.4]} rotation={[-Math.PI / 2, 0, 0]}><torusGeometry args={[1.34, selected || hovered ? 0.026 : 0.012, 6, 64]} /><meshBasicMaterial color={selected || hovered ? color : '#688284'} transparent opacity={selected || hovered ? 0.9 : 0.35} /></mesh>
     <Desk color={color} status={status} />
     <Robot color={color} status={status} motion={motion} playing={playing} phase={phase} visit={visit} origin={position} floor={floor} />
-    <Html position={[0, id === 'orchestrator' ? 2.45 : 2.25, 0.45]} center zIndexRange={[20, 0]}>
+    <Html portal={labels} position={[0, id === 'orchestrator' ? 2.45 : 2.25, 0.45]} center zIndexRange={[20, 0]}>
       <button className={`station-label ${selected ? 'selected' : ''}`} style={{ '--station-color': color } as CSSProperties} onClick={event => { event.stopPropagation(); onSelect(id) }} aria-label={`Inspect ${name}, ${status}`} aria-pressed={selected}>
         <span className="station-name">{id === 'orchestrator' && <span className="coordinator-star">✳</span>}{name}</span>
         <span className="station-state"><i style={{ background: stateColors[status] }} />{status}</span>
@@ -179,12 +180,16 @@ type OfficeProps = {
   theme: StudioTheme
   cameraReset: number
   tasks: Task[]
+  orchestratorName: string
 }
 
-export function Office({ agents, status, selected, onSelect, event, playing, motion, theme, cameraReset, tasks }: OfficeProps) {
+export function Office({ agents, status, selected, onSelect, event, playing, motion, theme, cameraReset, tasks, orchestratorName }: OfficeProps) {
   const colors = studioThemes[theme]
   const flights = useFlights(event)
   const trip = useVisit(event, agents)
+  // One stable layer for the robots' labels. Without it, drei's Html attaches the first
+  // label before the canvas connects its events, then loses it when the target changes.
+  const labels = useRef<HTMLDivElement>(null!)
   const [floor] = useState<Floor>(() => ({ stations: [], claims: new Map() }))
   floor.stations = [coordinatorPosition, ...agents.map((_, index) => positions[index])]
   const cards = useMemo<BoardCard[]>(() => tasks.map(task => {
@@ -192,7 +197,7 @@ export function Office({ agents, status, selected, onSelect, event, playing, mot
     return { ...task, name: agent?.name || task.owner, color: agent?.color || '#c2b0ff' }
   }), [tasks, agents])
   const staticHandoff = !motion && event?.from && event.to && event.from !== event.to ? event : undefined
-  return <Canvas shadows frameloop={motion ? 'always' : 'demand'} dpr={[1, 1.6]} gl={{ antialias: true }} aria-label="Interactive 3D agent studio. Select an agent using its label or the team navigation.">
+  return <div className="office-stage"><Canvas shadows frameloop={motion ? 'always' : 'demand'} dpr={[1, 1.6]} gl={{ antialias: true }} aria-label="Interactive 3D agent studio. Select an agent using its label or the team navigation.">
     <color attach="background" args={[colors.background]} />
     <CameraRig reset={cameraReset} />
     <ambientLight intensity={0.8} />
@@ -205,9 +210,9 @@ export function Office({ agents, status, selected, onSelect, event, playing, mot
     <Bookshelf />
     <CoffeeBar />
     <LoungePod />
-    <Station id="orchestrator" name="Orchestrator" color="#c2b0ff" position={coordinatorPosition} status={status.orchestrator || 'idle'} selected={selected === 'orchestrator'} onSelect={onSelect} motion={motion} playing={playing} phase={0} floor={floor} />
-    {agents.map((agent, index) => <Station key={agent.id} id={agent.id} name={agent.name} color={agent.color} position={positions[index]} status={status[agent.id] || 'idle'} selected={selected === agent.id} onSelect={onSelect} motion={motion} playing={playing} phase={index * 1.7 + 1} visit={trip?.sender === agent.id ? trip.visit : undefined} floor={floor} />)}
+    <Station id="orchestrator" name={orchestratorName} color="#c2b0ff" position={coordinatorPosition} status={status.orchestrator || 'idle'} selected={selected === 'orchestrator'} onSelect={onSelect} motion={motion} playing={playing} phase={0} floor={floor} labels={labels} />
+    {agents.map((agent, index) => <Station key={agent.id} id={agent.id} name={agent.name} color={agent.color} position={positions[index]} status={status[agent.id] || 'idle'} selected={selected === agent.id} onSelect={onSelect} motion={motion} playing={playing} phase={index * 1.7 + 1} visit={trip?.sender === agent.id ? trip.visit : undefined} floor={floor} labels={labels} />)}
     {motion ? flights.map(flight => <Handoff key={flight.event.id} event={flight.event} born={flight.born} current={flight.event.id === event?.id} agents={agents} motion />)
       : staticHandoff && <Handoff key={staticHandoff.id} event={staticHandoff} born={0} current agents={agents} motion={false} />}
-  </Canvas>
+  </Canvas><div ref={labels} className="office-labels" /></div>
 }

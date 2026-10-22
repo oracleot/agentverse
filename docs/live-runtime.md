@@ -119,7 +119,8 @@ sensitive data: avoid putting unrelated secrets in mission briefings.
 | Route | Purpose |
 | --- | --- |
 | `GET /api/session` | Establish/reuse a local cookie session; return selected provider, readiness, model and CSRF token. |
-| `POST /api/runs` | Start a validated mission using `{ task, agents }`; require CSRF header. Optional `X-Run-ID` is a UUID v4 idempotency key. |
+| `GET /api/models` | List the models a mission may use and the server's default model. For OpenRouter: the curated picks plus current OpenAI and Claude text models with Structured Outputs, refreshed hourly from OpenRouter's public list (falls back to the curated list offline). For OpenAI: the curated OpenAI models. |
+| `POST /api/runs` | Start a validated mission using `{ task, agents, orchestrator? }`; require CSRF header. Each agent may set `model`; `orchestrator` is `{ name, model }`. An empty or missing model uses the `.env` default; a model outside `GET /api/models` is rejected with 400. Optional `X-Run-ID` is a UUID v4 idempotency key. |
 | `GET /api/runs/:id` | Retrieve a run snapshot, scoped to the current session. |
 | `GET /api/runs/:id/events?after=N` | Stream events after sequence N as SSE; terminal runs close after replay. |
 | `DELETE /api/runs/:id` | Cancel a run in the same session; require CSRF header. |

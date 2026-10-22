@@ -9,7 +9,9 @@
 | v0.3 | Real agent orchestration integration | Implemented; Live cancel/reconnect browser check carried to v0.6 |
 | v0.4 | Guided lessons and interactive challenges | Implemented; reduced-motion and live-playback checks carried to v0.6 |
 | v0.5 | Learn · Simulate · Live modes | Done |
-| v0.6 | The office comes alive, ready to share | In progress |
+| v0.6 | The office comes alive, ready to share | Features shipped; open items below |
+| v0.7 | Models per agent and a named orchestrator | In progress |
+| v0.8 | Tool calls and bring-your-own-key (BYOK) | Planned |
 
 Open release checks from v0.2–v0.4 are collected under v0.6 below; the original
 items stay unticked in their sections for history.
@@ -202,6 +204,7 @@ See [live-runtime.md](live-runtime.md) for configuration, verification and curre
 
 - [x] Remove `_backup-before-modes/` (moved out of the project before the first commit).
 - [x] Bump `package.json` and the app badge to 0.6.0.
+- [x] Version history moved from the README to [CHANGELOG.md](../CHANGELOG.md) (2026-10-22).
 - [x] Roadmap table updated with v0.5 and v0.6.
 - [x] Initial commit and push to a private GitHub repository (oracleot/agentverse).
 - [ ] Code-split Three.js to clear the large-bundle warning.
@@ -235,4 +238,37 @@ See [live-runtime.md](live-runtime.md) for configuration, verification and curre
 - 2026-10-22: Specialists now walk to the receiver's desk for results and peer handoffs, pause, and walk home. Routes go around desks using a small shortest-path planner over desk corners. 40 tests pass; browser-verified in the task-manager mission.
 - 2026-10-22: User testing found handoff walks missing during Simulate/Live replay and cards skipping To do. Cause of the walks: a robot still returning from a peer handoff restarted from its own door, arriving ~6s late, and 1.5 u/s walks lagged playback. Visits now route from the robot's current position at 2.6 u/s; measured arrival 2–2.5s after the event. Board cards now wait in To do from the plan; column renamed In Progress; board moved beside the servers and enlarged. 48 tests pass.
 - 2026-10-22: Added the mission board, coffee bar, bookshelf and lounge pod with idle visits. 45 tests and build pass. The browser pane ran with animation frames paused while hidden, so visit behaviour was checked with a timer-driven frame loop and a temporary debug hook (removed).
+
+## v0.7 — Models per agent and a named orchestrator
+
+- [x] Research the best and most cost-effective OpenAI and Claude models per role; [model guide](model-guide.md) with sources.
+- [x] Curated model list with tiers and prices (`shared/models.ts`); suggested model per starter role.
+- [x] Optional `model` per specialist and `orchestrator: { name, model }` in the run input, validated in `parseRunInput`.
+- [x] Each Responses call uses its role's model; OpenAI's own API receives the bare model name. Trace names the orchestrator and the model used.
+- [x] `GET /api/models`: curated picks plus OpenRouter's live OpenAI/Claude catalogue (Structured Outputs, text only), cached hourly with offline fallback. Missions naming an unlisted model are rejected.
+- [x] Inspector: orchestrator name field, model picker for every agent with tier, price, purpose and "Use suggested"; Code tab accepts `model` and edits the orchestrator.
+- [x] Fixed: the first robot label never rendered (drei `Html` lost its root when its target changed); labels now portal into a stable layer.
+- [x] 5 new runtime tests (53 total). Browser: picker, suggested model, rename updating the desk label, label clicks and full screen.
+- [ ] Live run with mixed models after restarting the backend (`npm run dev`); the running backend predates `/api/models`.
+- [ ] Persist the team, orchestrator and models in the browser (carried from v0.6).
+
+## v0.8 — Tool calls and BYOK (planned)
+
+- [ ] Tool calls: let specialists call sandboxed tools (read files, run tests) through the Responses tool-calling loop; show tool events in the office and trace.
+- [ ] Bring your own key: enter an OpenRouter or OpenAI key in the app (kept server-side, per session) instead of `.env`.
+
+Proposed additions (2026-10-22):
+
+- [ ] Cost and token tracking: read `usage` from each Responses call, show tokens and estimated cost per agent and per mission using catalogue prices.
+- [ ] Mission budget cap: stop a mission before it exceeds a set amount. Important once BYOK spends the user's own credits and tool loops make extra calls.
+- [ ] Tool approval: a human-in-the-loop prompt before risky tools (writes, shell); read-only tools can run without asking.
+- [ ] Tool calls in the office: robots walk to the server racks when they run a tool; tool calls appear on the trace and mission board.
+- [ ] Parallel specialist dispatch for independent assignments (carried from v0.6), so Live matches Simulate.
+- [ ] Persist the team, orchestrator and models in the browser, with JSON export/import (carried from v0.6/v0.7).
+
+Later (v0.9+): streamed responses in Live, specialist-to-specialist handoffs in Live plans, a fallback model when a call fails, and public deployment (needs BYOK and per-user limits first).
+
+### Session log
+
+- 2026-10-22: v0.7 started. Researched OpenAI and Claude models from OpenRouter's catalogue and third-party benchmarks; added per-agent models, a named orchestrator, the models endpoint and picker. Found and fixed the missing orchestrator label. 53 tests and build pass. User asked to plan BYOK alongside tool calls in v0.8.
 

@@ -1,7 +1,9 @@
 import { providerInfo, type Provider } from '../shared/providers.ts'
 import { defaultMaxOutputTokens, maxOutputTokensCeiling } from './config.ts'
+import { providerModelId } from '../shared/models.ts'
 
-type GenerateInput = { instructions: string; input: string; schema?: Record<string, unknown>; signal: AbortSignal }
+/** `model` overrides the configured default for this one request. */
+type GenerateInput = { instructions: string; input: string; schema?: Record<string, unknown>; signal: AbortSignal; model?: string }
 export type Generated = { text: string; responseId: string }
 export type Generator = (input: GenerateInput) => Promise<Generated>
 
@@ -13,13 +15,14 @@ const endpoints: Record<Provider, string> = {
 export function createResponses({ apiKey, model, provider = 'openai', request = fetch, maxOutputTokens = defaultMaxOutputTokens }: { apiKey: string; model: string; provider?: Provider; request?: typeof fetch; maxOutputTokens?: number }): Generator {
   const info = providerInfo[provider]
   type Result = { id?: string; status?: string; incomplete_details?: { reason?: string }; output?: { type: string; content?: { type: string; text?: string }[] }[] }
-  const send = async ({ instructions, input, schema, signal }: GenerateInput, limit: number): Promise<Result> => {
+  const send = async ({ instructions, input, schema, signal, model: chosen }: GenerateInput, limit: number): Promise<Result> => {
+    const selected = providerModelId(chosen || model, provider)
     const response = await request(endpoints[provider], {
       method: 'POST',
       headers: { Authorization: `Bearer ${apiKey}`, 'Content-Type': 'application/json' },
       redirect: 'error',
       signal: AbortSignal.any([signal, AbortSignal.timeout(120_000)]),
-      body: JSON.stringify({ model, instructions, input, store: false, max_output_tokens: limit,
+      body: JSON.stringify({ model: selected, instructions, input, store: false, max_output_tokens: limit,
         ...(schema ? { text: { format: { type: 'json_schema', name: 'mission_plan', strict: true, schema } } } : {}),
       }),
     })
@@ -28,7 +31,7 @@ export function createResponses({ apiKey, model, provider = 'openai', request = 
       if (response.status === 401) throw new Error(`${info.label} rejected the server API key. Check ${info.keyVariable}.`)
       if (response.status === 402) throw new Error(`${info.label} account has insufficient credits. Check your API balance before retrying.`)
       if (response.status === 429) throw new Error(`${info.label} rate limit or quota reached. Check your API account before retrying.`)
-      throw new Error(`${info.label} request failed (HTTP ${response.status}). Check the configured model, Structured Outputs support and API account.`)
+      throw new Error(`${info.label} request failed for ${selected} (HTTP ${response.status}). Check the model, its Structured Outputs support and your API account.`)
     }
     return await response.json() as Result
   }

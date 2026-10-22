@@ -3,16 +3,18 @@ import type { IncomingMessage, ServerResponse } from 'node:http'
 import { parseRunInput } from '../shared/trace.ts'
 import { RunManager } from './runs.ts'
 import { providerInfo, type Provider } from '../shared/providers.ts'
+import { modelsFor } from '../shared/models.ts'
+import type { Catalogue } from './catalogue.ts'
 
 type Session = { id: string; csrf: string; expires: number }
-type RuntimeConfig = { manager: RunManager; model: string; configured: boolean; provider?: Provider; hosts: Set<string> }
+type RuntimeConfig = { manager: RunManager; model: string; configured: boolean; provider?: Provider; hosts: Set<string>; catalogue?: Pick<Catalogue, 'list'> }
 
 function json(response: ServerResponse, status: number, body: unknown) {
   response.writeHead(status, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' })
   response.end(JSON.stringify(body))
 }
 
-export function createApp({ manager, model, configured, provider = 'openai', hosts }: RuntimeConfig) {
+export function createApp({ manager, model, configured, provider = 'openai', hosts, catalogue = { list: async () => modelsFor(provider) } }: RuntimeConfig) {
   const info = providerInfo[provider]
   const sessions = new Map<string, Session>()
   return async (request: IncomingMessage, response: ServerResponse) => {
@@ -46,6 +48,10 @@ export function createApp({ manager, model, configured, provider = 'openai', hos
         json(response, 403, { error: 'Invalid session token. Reconnect to the runtime.' }); return
       }
     }
+    if (url.pathname === '/api/models' && request.method === 'GET') {
+      json(response, 200, { models: await catalogue.list(), defaultModel: model })
+      return
+    }
     if (url.pathname === '/api/runs' && request.method === 'POST') {
       if (!configured) { json(response, 503, { error: `Set ${info.keyVariable} and ${info.modelVariable} in the server .env file, then restart the runtime.` }); return }
       if (!request.headers['content-type']?.startsWith('application/json')) { json(response, 415, { error: 'Expected application/json.' }); return }
@@ -60,6 +66,9 @@ export function createApp({ manager, model, configured, provider = 'openai', hos
           chunks.push(Buffer.from(chunk))
         }
         const input = parseRunInput(JSON.parse(Buffer.concat(chunks).toString('utf8')))
+        const available = new Set((await catalogue.list()).map(option => option.id))
+        const unknown = [input.orchestrator.model, ...input.agents.map(agent => agent.model)].find(chosen => chosen && !available.has(chosen))
+        if (unknown) { json(response, 400, { error: `${unknown} is not available from ${info.label}. Choose a model from the list.` }); return }
         const run = manager.start(input, session.id, requestedId)
         json(response, 201, { runId: run.id })
       } catch (error) {

@@ -12,8 +12,12 @@ import { createRedactor, RunManager } from './runs.ts'
 import { parseRunInput, type RunInput, type LiveEvent } from '../shared/trace.ts'
 import { readEventStream } from '../src/runtime.ts'
 import { initialAgents, statusesAt } from '../src/model.ts'
+import { defaultOrchestrator, recommendedModels } from '../shared/models.ts'
+import { createCatalogue, type Catalogue } from './catalogue.ts'
 
-const input: RunInput = { task: 'Draft a task manager', agents: [{ id: 'frontend', name: 'Frontend', role: 'Engineer', instructions: 'Design the interface.', tools: ['write_file'], color: '#58d5ed', emoji: '✦' }] }
+const orchestrator = { ...defaultOrchestrator }
+
+const input: RunInput = { task: 'Draft a task manager', agents: [{ id: 'frontend', name: 'Frontend', role: 'Engineer', instructions: 'Design the interface.', tools: ['write_file'], color: '#58d5ed', emoji: '✦' }], orchestrator }
 const plan = JSON.stringify({ summary: 'Design a useful interface.', assignments: [{ agentId: 'frontend', task: 'Draft the components.' }] })
 function successfulGenerator(): Generator {
   let calls = 0
@@ -34,9 +38,9 @@ class ResponseCapture extends EventEmitter {
   json() { return JSON.parse(this.chunks.join('')) }
 }
 
-function harness(generate = successfulGenerator(), configured = true, provider: Provider = 'openai') {
+function harness(generate = successfulGenerator(), configured = true, provider: Provider = 'openai', catalogue?: Catalogue) {
   const manager = new RunManager(generate)
-  const app = createApp({ manager, model: 'test-model', configured, provider, hosts: new Set(['127.0.0.1:5173']) })
+  const app = createApp({ manager, model: 'test-model', configured, provider, hosts: new Set(['127.0.0.1:5173']), catalogue })
   const request = async (method: string, url: string, headers: Record<string, string> = {}, body: Buffer[] = []) => {
     const incoming = Readable.from(body) as unknown as IncomingMessage
     incoming.method = method
@@ -67,7 +71,7 @@ test('live orchestration records observed Responses results and no fictional too
 })
 
 test('a frontend-only mission dispatches only the selected specialist and leaves others idle', async () => {
-  const mission = { task: "This is a frontend task; tell me which is better for a Task App, ReactJS or NuxtJS. It's a purely client-side app", agents: initialAgents }
+  const mission = { task: "This is a frontend task; tell me which is better for a Task App, ReactJS or NuxtJS. It's a purely client-side app", agents: initialAgents, orchestrator }
   const requests: Parameters<Generator>[0][] = []
   const generate = successfulGenerator()
   const manager = new RunManager(async options => { requests.push(options); return generate(options) })
@@ -91,7 +95,7 @@ test('a mission can select multiple relevant specialists without assigning the w
   const assignments = [{ agentId: 'frontend', task: 'Draft the interface.' }, { agentId: 'qa', task: 'Suggest interface tests.' }]
   let calls = 0
   const manager = new RunManager(async () => ({ text: [JSON.stringify({ summary: 'Design and test the interface.', assignments }), 'UI draft', 'Test suggestions', 'Reviewed answer'][calls++], responseId: `resp_${calls}` }))
-  const run = manager.start({ task: 'Design a task interface and suggest tests.', agents: initialAgents }, 'owner')
+  const run = manager.start({ task: 'Design a task interface and suggest tests.', agents: initialAgents, orchestrator }, 'owner')
   await run.done
   assert.equal(run.state, 'complete')
   assert.equal(calls, 4)
@@ -102,7 +106,7 @@ test('a plan can still assign all specialists when the mission needs them', asyn
   const assignments = initialAgents.map(agent => ({ agentId: agent.id, task: `Contribute as ${agent.role}.` }))
   let calls = 0
   const manager = new RunManager(async () => ({ text: calls++ === 0 ? JSON.stringify({ summary: 'Build and test the full app.', assignments }) : 'Draft', responseId: `resp_${calls}` }))
-  const run = manager.start({ task: 'Design a full-stack task app and its tests.', agents: initialAgents }, 'owner')
+  const run = manager.start({ task: 'Design a full-stack task app and its tests.', agents: initialAgents, orchestrator }, 'owner')
   await run.done
   assert.equal(run.state, 'complete')
   assert.equal(calls, initialAgents.length + 2)
@@ -384,4 +388,81 @@ test('the output-token budget defaults high and validates its setting', () => {
   assert.equal(readMaxOutputTokens('32000'), 32000)
   for (const bad of ['10', 'lots', '999999']) assert.throws(() => readMaxOutputTokens(bad))
   assert.equal(readProviderConfig({}).maxOutputTokens, 16000)
+})
+
+test('mission input accepts per-agent models and a named orchestrator', () => {
+  const parsed = parseRunInput({ task: 'Build it', agents: [{ ...input.agents[0], model: 'anthropic/claude-haiku-5.5' }], orchestrator: { name: '  Ada ', model: 'openai/gpt-6.1-sol' } })
+  assert.equal(parsed.agents[0].model, 'anthropic/claude-haiku-5.5')
+  assert.deepEqual(parsed.orchestrator, { name: 'Ada', model: 'openai/gpt-6.1-sol' })
+  const plain = parseRunInput({ task: 'Build it', agents: input.agents })
+  assert.deepEqual(plain.orchestrator, { name: 'Orchestrator', model: '' })
+  assert.equal('model' in plain.agents[0], false, 'no model means the server default')
+  assert.throws(() => parseRunInput({ task: 'x', agents: [{ ...input.agents[0], model: 'bad model; rm' }] }), /Invalid specialist model/)
+  assert.throws(() => parseRunInput({ task: 'x', agents: input.agents, orchestrator: { name: '' } }), /Orchestrator name/)
+  assert.throws(() => parseRunInput({ task: 'x', agents: input.agents, orchestrator: { name: 'A', model: 42 } }), /Invalid orchestrator model/)
+})
+
+test('each call uses its own model and the trace names the orchestrator and models', async () => {
+  const requests: Parameters<Generator>[0][] = []
+  const generate = successfulGenerator()
+  const manager = new RunManager(async options => { requests.push(options); return generate(options) })
+  const run = manager.start({ task: 'Draft it', agents: [{ ...input.agents[0], model: 'anthropic/claude-sonnet-5.5' }], orchestrator: { name: 'Ada', model: 'openai/gpt-6.1-sol' } }, 'owner')
+  await run.done
+  assert.deepEqual(requests.map(request => request.model), ['openai/gpt-6.1-sol', 'anthropic/claude-sonnet-5.5', 'openai/gpt-6.1-sol'])
+  assert.match(requests[0].instructions, /You are Ada/)
+  assert.equal(run.events[1].title, 'Ada planning')
+  assert.match(run.events[1].detail, /openai\/gpt-6\.1-sol/)
+  assert.match(run.events.find(event => event.kind === 'working' && event.to === 'frontend')!.detail, /claude-sonnet-5\.5/)
+  const defaults = new RunManager(successfulGenerator()).start(input, 'owner')
+  await defaults.done
+  assert.match(defaults.events[1].detail, /the default model/)
+})
+
+test('a per-request model overrides the default, and OpenAI receives the bare model name', async () => {
+  const bodies: Record<string, unknown>[] = []
+  const reply = (async (_url: string, options: RequestInit) => { bodies.push(JSON.parse(String(options.body))); return Response.json({ id: 'r', status: 'completed', output: [{ type: 'message', content: [{ type: 'output_text', text: 'ok' }] }] }) }) as typeof fetch
+  const signal = new AbortController().signal
+  await createResponses({ provider: 'openrouter', apiKey: 'k', model: 'openai/gpt-6-luna', request: reply })({ instructions: '', input: '', signal, model: 'anthropic/claude-haiku-5.5' })
+  await createResponses({ provider: 'openrouter', apiKey: 'k', model: 'openai/gpt-6-luna', request: reply })({ instructions: '', input: '', signal })
+  await createResponses({ provider: 'openai', apiKey: 'k', model: 'gpt-6-luna', request: reply })({ instructions: '', input: '', signal, model: 'openai/gpt-6.1-sol' })
+  assert.deepEqual(bodies.map(body => body.model), ['anthropic/claude-haiku-5.5', 'openai/gpt-6-luna', 'gpt-6.1-sol'])
+})
+
+test('the OpenRouter catalogue lists curated models first and keeps only text models with Structured Outputs', async () => {
+  const listing = { data: [
+    { id: 'openai/gpt-6.1-sol', name: 'OpenAI: GPT-6.1 Sol', created: 3, pricing: { prompt: '0.0000025', completion: '0.000012' }, supported_parameters: ['structured_outputs'] },
+    { id: 'anthropic/claude-new', name: 'Anthropic: Claude New', created: 9, pricing: { prompt: '0.000001', completion: '0.000005' }, supported_parameters: ['structured_outputs'] },
+    { id: 'openai/gpt-old', name: 'OpenAI: Old', created: 1, pricing: { prompt: '0', completion: '0' }, supported_parameters: ['tools'] },
+    { id: 'openai/gpt-6.1-sol:batch', created: 3, supported_parameters: ['structured_outputs'] },
+    { id: 'openai/gpt-image', created: 5, supported_parameters: ['structured_outputs'], architecture: { output_modalities: ['image', 'text'] } },
+    { id: 'meta/llama', created: 5, supported_parameters: ['structured_outputs'] },
+  ] }
+  let fetches = 0
+  const catalogue = createCatalogue({ provider: 'openrouter', request: (async () => { fetches++; return Response.json(listing) }) as typeof fetch })
+  const models = await catalogue.list()
+  assert.deepEqual(models.slice(0, recommendedModels.length).map(model => model.id), recommendedModels.map(model => model.id))
+  assert.deepEqual(models.slice(recommendedModels.length).map(model => model.id), ['anthropic/claude-new'])
+  assert.deepEqual([models[0].input, models[0].output], [2.5, 12], 'curated prices follow the live listing')
+  assert.equal(models.at(-1)!.label, 'Claude New')
+  await catalogue.list()
+  assert.equal(fetches, 1, 'cached between calls')
+  const offline = createCatalogue({ provider: 'openrouter', request: (async () => { throw new Error('offline') }) as typeof fetch })
+  assert.deepEqual((await offline.list()).map(model => model.id), recommendedModels.map(model => model.id))
+  assert.ok((await createCatalogue({ provider: 'openai' }).list()).every(model => model.vendor === 'OpenAI'))
+})
+
+test('the runtime lists models and rejects a mission that names an unavailable one', async () => {
+  const { request, session, manager } = harness(successfulGenerator(), true, 'openrouter', { list: async () => recommendedModels })
+  const headers = await session()
+  const listed = await request('GET', '/api/models', headers)
+  assert.equal(listed.status, 200)
+  assert.equal(listed.json().defaultModel, 'test-model')
+  assert.equal(listed.json().models.length, recommendedModels.length)
+  const send = (body: unknown) => request('POST', '/api/runs', headers, [Buffer.from(JSON.stringify(body))])
+  const rejected = await send({ task: 'Build', agents: [{ ...input.agents[0], model: 'openai/not-a-model' }] })
+  assert.equal(rejected.status, 400)
+  assert.match(rejected.json().error, /openai\/not-a-model is not available/)
+  const accepted = await send({ task: 'Build', agents: [{ ...input.agents[0], model: 'anthropic/claude-haiku-5.5' }], orchestrator: { name: 'Ada', model: 'openai/gpt-6.1-sol' } })
+  assert.equal(accepted.status, 201)
+  await manager.get(accepted.json().runId, [...manager.runs.values()][0].owner)?.done
 })
