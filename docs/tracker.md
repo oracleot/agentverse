@@ -298,3 +298,46 @@ Later (v0.9+): streamed responses in Live, specialist-to-specialist handoffs in 
 - 2026-10-22: Real-provider testing after restart: browser mission, tool mission with decline/approve, budget stop and team import all pass. Search titles now show the query. 71 tests pass.
 - 2026-10-22: User pointed out real users cannot edit `.env`. Replaced `AGENTVERSE_WORKSPACE` with a folder picker in the Live card (filtered in the browser, stored per session, copied per mission, deleted on remove/expiry/shutdown) and added downloads for approved writes. Verified in the browser with a real OpenRouter mission. 75 tests pass.
 - 2026-10-22: Building from an empty folder: New project / empty-folder workspaces, `create_files` batch approvals, more rounds and a longer deadline for writers, zip download with folder paths. A real mission built a working React app from an empty folder. 79 tests pass.
+
+## Learn curriculum — agentic development from scratch
+
+Goal: someone who can code but is new to LLMs can learn agentic development from the Learn mode alone. Lessons quote the app's real code (checked by `scripts/lessons.test.mjs`).
+
+- [x] Step kinds: *the idea* (concept with a code excerpt), *watch*, *predict, then watch*.
+- [x] Lesson parts in the picker and left menu; per-lesson scripted traces.
+- [x] Part 1 · What an agent is: One model call, Give it tools, The agent loop, Guardrails and approval.
+- [ ] Part 2 · Many agents together: planning with structured output, delegation and context, choosing who to involve, feedback loops, integration. Replace the three original lessons; build on the Simulate missions.
+- [ ] Part 3 · Running it for real: tokens, cost and budgets; when things go wrong; capstone in Simulate, then Live.
+- [ ] Glossary linked from lessons.
+- [x] Each lesson plays a prepared mission, and its completion screen offers Simulate (your team) and Live (your key, $0.10 budget).
+- [ ] Try someone new to agents on Part 1 and note where they get stuck.
+
+### Log
+
+- 2026-10-22: Reviewed Learn against the goal of teaching agentic development from scratch; the three lessons only taught trace labels. Agreed the audience (developers new to LLMs) and a three-part curriculum. Built Part 1 and the new step kinds. Browser verified all four Part 1 lessons end to end at 1280 × 800, predict gating and feedback, and 375px light theme without horizontal scroll. 83 tests and build pass.
+
+## Simulate ↔ Live sync
+
+Rule: Simulate shows what Live would do with the same team and mission. Only the model's choices are scripted.
+
+- [x] Missions shared by Simulate and Live (`src/scenarios.ts`); Live mission dropdown fills the briefing.
+- [x] Sample projects shipped with the app; Live can use the same files (**Use it here**).
+- [x] Simulate compiles Live's steps and wording, uses the user's team (names, models, tools, recruits) and runs real tool logic on the sample project.
+- [x] `server/simulate.test.ts` runs the real orchestrator and tools on every mission for four teams and requires identical events.
+- [x] Simulate shows Live model calls and approvals per mission, and **Run this mission live**.
+- [ ] Browser: **Use it here** uploading a sample project against a running runtime (blocked in this session: the runtime only accepts the UI on port 5173, which another session was using).
+- [ ] Simulate an approval the user can decline interactively.
+
+## Live fix rounds (planned feature)
+
+Simulate used to show behaviour Live can't do. It was removed from Simulate to keep the two in step; add it to Live first, then back to the missions.
+
+- [ ] Review rounds: after results return, the orchestrator can send fixes back to a specialist and ask QA to re-check, with a round limit and budget awareness.
+- [ ] Dependencies: an assignment can wait for another's result (for example Frontend waits for Backend's API contract).
+- [ ] Messages between specialists, shown as violet handoffs (the office already draws them).
+- [ ] A sandboxed `run_tests` tool, so QA can verify instead of only reviewing.
+- [ ] Then: restore fix rounds in Simulate missions, extend `server/simulate.test.ts`, and use them in the Part 2 feedback-loop lesson.
+
+### Log
+
+- 2026-10-22: User asked for Simulate to sync with Live and for each lesson to be simulated or run live. Found Simulate showed fix rounds, peer messages, `run_tests` and fixed roles that Live doesn't have. Rebuilt Simulate on Live's steps with sample projects and shared missions; lessons now play missions. Fix rounds moved to a planned Live feature. 113 tests and build pass; browser checked Simulate, Learn → Simulate and Learn → Live (without a runtime).

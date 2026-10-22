@@ -5,6 +5,17 @@ All notable changes to AgentVerse Studio. The format follows
 [Semantic Versioning](https://semver.org/) while the project is in `0.x` alpha.
 Planned work and release checks live in [docs/tracker.md](docs/tracker.md).
 
+## Unreleased — Learn from scratch
+
+- **Part 1 · What an agent is.** Four new lessons for developers new to LLMs: *One model call*, *Give it tools*, *The agent loop* and *Guardrails and approval*. Each follows one specialist through its own scripted mission.
+- **Real code in lessons.** *The idea* steps explain a concept with an excerpt of the app's own source, labelled with its file. A test fails if an excerpt stops matching the file it quotes.
+- **Predict, then watch.** Some steps ask what will happen before showing it, then mark the right answer and explain it.
+- Lessons are grouped into parts in the lesson list and the left menu; the three original lessons are now Part 2. Lesson cards show their own length.
+- **Simulate matches Live.** Simulate now shows what Live would do with your team: the same steps, wording, tool calls and approvals, with real tool output from a sample project that ships with the app. Only the model's choices are scripted. Removing a tool, renaming an agent or changing a model shows up in the trace. A new test runs the real orchestrator and tools on every mission and fails if they differ.
+- **One set of missions.** Simulate and Live share prepared missions (three team missions and four lesson missions). Live has a mission dropdown; picking one fills the briefing and offers its sample project with **Use it here**. Simulate shows how many model calls and approvals the mission would take in Live, and **Run this mission live**.
+- **Every lesson can be simulated or run live.** Lessons play their mission's simulated trace. The completion screen offers **Simulate it with your team** and **Try it live** (with a $0.10 budget).
+- Removed from Simulate until Live supports them: QA fix rounds, messages between specialists and `run_tests`. They are tracked as a Live feature.
+
 ## [0.8.0] — Tool calls and your own key (unreleased)
 
 - **Workspace tools.** Choose a project folder in the Live mission card and specialists can `list_files`, `read_file` and `search` it. Dependencies, build output, secrets and binaries are left out in the browser before upload; the folder is kept for your session only, and each mission works on its own copy.

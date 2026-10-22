@@ -7,17 +7,6 @@ export const initialAgents: Agent[] = [
 ]
 export const palette=['#58d5ed','#67e0b4','#ffc777','#b29cff','#ff8fac','#96b9ff']
 export const positions: [number,number,number][]=[[-3,0,1.5],[3,0,1.5],[-3,0,-2.0],[3,0,-2.0],[-5,0,-.25],[5,0,-.25]]
-export function createEvents(agents:Agent[], task:string):RunEvent[]{
- const lines:RunEvent[]=[
-  {id:'request',kind:'request',title:'Mission received',detail:`The orchestrator receives: “${task}”`,seconds:0},
-  {id:'plan',kind:'plan',title:'Plan created',detail:`The orchestrator splits the mission into ${agents.length} specialist assignment${agents.length===1?'':'s'}.`,seconds:2}
- ]
- agents.forEach((a,i)=>lines.push({id:`delegate-${a.id}`,kind:'delegate',title:`Assigned to ${a.name}`,detail:`Instruction: ${a.instructions}`,from:'orchestrator',to:a.id,seconds:4+i*2}))
- agents.forEach((a,i)=>lines.push({id:`tool-${a.id}`,kind:'tool',title:`${a.name} working`,detail:`Simulated tool access: ${a.tools.length?a.tools.join(', '):'none'}. No real tool was executed.`,to:a.id,seconds:4+agents.length*2+i*2}))
- agents.forEach((a,i)=>lines.push({id:`result-${a.id}`,kind:'result',title:`${a.name} returned`,detail:`Simulated completion: ${a.role} reports its assigned portion complete.`,from:a.id,to:'orchestrator',seconds:4+agents.length*4+i*2}))
- lines.push({id:'complete',kind:'complete',title:'Mission complete',detail:'This was a scripted teaching simulation, not actual generated code.',seconds:6+agents.length*6})
- return lines
-}
 export function statusesAt(agents:Agent[],events:RunEvent[],index:number):Record<string,Status>{
  const status:Record<string,Status>={orchestrator:'idle'}
  agents.forEach(a=>status[a.id]='idle')

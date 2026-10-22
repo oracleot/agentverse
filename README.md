@@ -51,7 +51,7 @@ backend work; see [GitHub and deployment preparation](docs/deployment.md).
 - Edit agent roles, instructions, models and allowed tool lists in the right inspector; name the orchestrator and choose its model.
 - Switch to the **Code** tab and apply validated JSON configuration edits.
 - Recruit up to six specialists and see new workstations appear.
-- Edit the mission prompt and prepare/run a scripted teaching simulation.
+- Pick a prepared mission and simulate what Live would do with your team, then run the same mission live.
 - Run a live mission and inspect observed specialist outputs and the integrated answer.
 - Watch animated delegation and result messages between desks.
 - Pause, step forward/backward, seek to a timeline event, reset and replay.
@@ -59,7 +59,7 @@ backend work; see [GitHub and deployment preparation](docs/deployment.md).
 
 ## Current limits (intentional)
 
-**Simulation mode** creates deterministic teaching events and makes no AI requests. **Live mode** uses Responses API calls through the local backend with OpenAI or OpenRouter. Choose a project folder in the app, or start from an empty one, and specialists can read it (`list_files`, `read_file`, `search`), change files (`write_file`) and create new ones in batches (`create_files`). You approve every write, then download the changes from Results, one by one or as a zip; your own files are never changed. You can enter your own OpenAI or OpenRouter key in the app (kept only in the local runtime's memory), see tokens and estimated cost per agent, and cap a mission with a budget. See [the Live runtime guide](docs/live-runtime.md).
+**Simulation mode** makes no AI requests: it replays a prepared mission's scripted model choices through the same steps as Live, with real tool output from a sample project (`server/simulate.test.ts` checks they match). **Live mode** uses Responses API calls through the local backend with OpenAI or OpenRouter. Choose a project folder in the app, or start from an empty one, and specialists can read it (`list_files`, `read_file`, `search`), change files (`write_file`) and create new ones in batches (`create_files`). You approve every write, then download the changes from Results, one by one or as a zip; your own files are never changed. You can enter your own OpenAI or OpenRouter key in the app (kept only in the local runtime's memory), see tokens and estimated cost per agent, and cap a mission with a budget. See [the Live runtime guide](docs/live-runtime.md).
 
 **Code view edits JSON definitions**, not executable SDK TypeScript. Shell and test-running tools, additional provider adapters, persistent live traces and accounts remain future work. Live traces retain a frozen team configuration; switch to Simulation to edit the team for the next run.
 
@@ -67,7 +67,7 @@ The backend binds to loopback and supports one active mission with up to six spe
 
 ## Architecture
 
-- `src/model.ts`: Typed domain models, simulated trace generation, deterministic projection of events into agent statuses.
+- `src/model.ts`: Typed domain models, the starter team, and projection of events into agent statuses and the mission board.
 - `src/Office.tsx`: WebGL/R3F office scene, selectable stations, animated robots and active handoff paths.
 - `src/Robot.tsx`: Articulated robot model, state poses, idle strolling, handoff walks and smooth animation transitions.
 - `src/routes.ts`: Floor layout, amenity spots and walking routes that avoid desks and furniture.
@@ -76,9 +76,10 @@ The backend binds to loopback and supports one active mission with up to six spe
 - `src/OfficeEnvironment.tsx`: Procedural studio furnishings and lighting palette definitions.
 - `src/useReducedMotion.ts`: Reactive system motion preference.
 - `src/main.tsx`: UI shell, Learn/Simulate/Live mode state, banner, timeline controls, mission setup, editing and agent recruitment.
-- `src/lessons.ts`: Lesson content and validated walkthrough/question transitions.
+- `src/lessons.ts`: Lesson parts, content, scripted lesson traces, real code excerpts and validated walkthrough/prediction/question transitions.
 - `src/LessonGuide.tsx`: Lesson introduction, observation, explanations, questions and completion.
-- `src/scenarios.ts`: The five Simulate missions and their compiler into timeline events.
+- `src/scenarios.ts`: Prepared missions shared by Simulate and Live, and their compiler into the trace Live would produce.
+- `src/sampleProjects.ts`, `src/simulatedTools.ts`: Sample projects for missions, and browser copies of the workspace tools that run on them.
 - `src/LessonPicker.tsx`: Inline lesson list shown in Learn before a lesson starts.
 - `src/useUiTheme.ts`: Browser-persisted light/dark interface preference.
 - `src/style.css`: Responsive dark visual system.
@@ -99,4 +100,4 @@ See [live-runtime.md](docs/live-runtime.md) for the execution boundary, setup, A
 
 ## Verification note
 
-The automated suite passes 79 tests, including the v0.8 tool loop, workspace sandbox, approvals, budget, parallel dispatch and session keys, including the Simulate missions, walking routes, the mission board, per-agent models and the model catalogue, plus backend/startup checks, selective specialist delegation, and two lesson-flow checks covering all three lessons, real event targets, progression guards, question retries and revisiting steps. `npm run build` passes frontend/backend TypeScript checking and produces the production bundle. The current browser checks for the guided walkthrough, question feedback, theme persistence, configuration preservation, scroll behavior, keyboard controls and mobile access are recorded in [the browser report](docs/browser-testing-v04.md) and [the tracker](docs/tracker.md). An actual OpenRouter browser smoke test completed planning, three specialist responses and final review in 8.8 seconds; see [verification evidence](docs/evidence/openrouter-success.png). Vite reports a large bundle warning for the Three.js application. Remaining browser release checks are listed in the tracker.
+The automated suite passes 113 tests, including a Simulate–Live check that runs the real orchestrator and tools on every prepared mission, including the v0.8 tool loop, workspace sandbox, approvals, budget, parallel dispatch and session keys, including the Simulate missions, walking routes, the mission board, per-agent models and the model catalogue, plus backend/startup checks, selective specialist delegation, and lesson checks covering all seven lessons: real event targets, progression and prediction guards, question retries, revisiting steps, and code excerpts that must match the source files they quote. `npm run build` passes frontend/backend TypeScript checking and produces the production bundle. The current browser checks for the guided walkthrough, question feedback, theme persistence, configuration preservation, scroll behavior, keyboard controls and mobile access are recorded in [the browser report](docs/browser-testing-v04.md) and [the tracker](docs/tracker.md). An actual OpenRouter browser smoke test completed planning, three specialist responses and final review in 8.8 seconds; see [verification evidence](docs/evidence/openrouter-success.png). Vite reports a large bundle warning for the Three.js application. Remaining browser release checks are listed in the tracker.

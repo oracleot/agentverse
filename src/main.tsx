@@ -4,9 +4,9 @@ import {Activity, ArrowLeft, ArrowRight, BookOpen, Check, CircleHelp, Code2, Com
 import {Modal} from './Modal'
 import {LessonGuide} from './LessonGuide'
 import {LessonPicker} from './LessonPicker'
-import {lessons, advanceLesson, initialLessonProgress, type LessonProgress, type LessonAction} from './lessons'
+import {lessons, parts, advanceLesson, initialLessonProgress, lessonTrace, type Lesson, type LessonProgress, type LessonAction} from './lessons'
 import {useUiTheme} from './useUiTheme'
-import {createEvents, initialAgents, palette, statusesAt, taskBoard, type Agent} from './model'
+import {initialAgents, palette, statusesAt, taskBoard, type Agent} from './model'
 import {useReducedMotion} from './useReducedMotion'
 import type {StudioTheme} from './OfficeEnvironment'
 import {useLiveRun} from './useLiveRun'
@@ -16,7 +16,8 @@ import {maxBudget, parseRunInput, type LiveEvent} from '../shared/trace'
 import {providerInfo} from '../shared/providers'
 import {defaultOrchestrator, isModelId, type Orchestrator} from '../shared/models'
 import {ModelPicker, useModels} from './ModelPicker'
-import {compileScenario, defaultScenarioId, findScenario, formatSeconds, scenarioLength, scenarios} from './scenarios'
+import {compileScenario, defaultScenarioId, findScenario, formatSeconds, scenarioFacts, scenarioForBriefing, scenarios, type Scenario} from './scenarios'
+import {findProject} from './sampleProjects'
 import './style.css'
 
 // Three.js is most of the bundle: load the 3D office separately so the interface appears first.
@@ -29,8 +30,12 @@ const modes: {id: AppMode; label: string; icon: typeof BookOpen; hint: string}[]
   {id: 'simulate', label: 'Simulate', icon: FlaskConical, hint: 'Your own team in a free scripted run'},
   {id: 'live', label: 'Live', icon: Radio, hint: 'A real mission using your AI provider'},
 ]
-const defaultTask = 'Build a task manager with filters and a clean UI'
-const teamKey = (agents: Agent[], mission: string) => JSON.stringify([agents.map(a => [a.name, a.role, a.instructions, a.tools]), mission])
+const defaultTask = findScenario(defaultScenarioId).briefing
+/** Everything a simulation depends on, to tell when it no longer matches the team. */
+const teamKey = (agents: Agent[], orchestrator: Orchestrator, mission: string) => JSON.stringify([agents.map(a => [a.name, a.role, a.instructions, a.tools, a.model || '']), orchestrator.name, orchestrator.model, mission])
+const missionGroups = [['Team missions', 'team'], ['Lesson missions', 'lesson']] as const
+/** Prepared missions grouped for a select; Simulate and Live list the same ones. */
+const missionOptions = missionGroups.map(([label, group]) => <optgroup key={group} label={label}>{scenarios.filter(item => item.group === group).map(item => <option key={item.id} value={item.id}>{item.title}</option>)}</optgroup>)
 const speeds = [0.5, 1, 2] as const
 /** Playback waits in proportion to the mission time between events, kept within a watchable range. */
 const stepDelay = (gapSeconds: number, speed: number) => Math.min(5200, Math.max(1600, 900 + gapSeconds * 125)) / speed
@@ -57,8 +62,8 @@ function App() {
   const [selected, setSelected] = useState('orchestrator')
   const [task, setTask] = useState(defaultTask)
   const [scenarioId, setScenarioId] = useState(defaultScenarioId)
-  const [events, setEvents] = useState(() => compileScenario(findScenario(defaultScenarioId), loadTeam().agents))
-  const [simKey, setSimKey] = useState(() => teamKey(loadTeam().agents, defaultScenarioId))
+  const [events, setEvents] = useState(() => compileScenario(findScenario(defaultScenarioId), saved.agents, saved.orchestrator))
+  const [simKey, setSimKey] = useState(() => teamKey(saved.agents, saved.orchestrator, defaultScenarioId))
   const [speed, setSpeed] = useState<number>(1)
   const [cursor, setCursor] = useState(-1)
   const [playing, setPlaying] = useState(false)
@@ -102,7 +107,7 @@ function App() {
   const learning = mode === 'learn'
   const activeLesson = learning ? lessons.find(lesson => lesson.id === activeLessonId) : undefined
   const lessonIndex = activeLesson ? lessons.indexOf(activeLesson) : -1
-  const lessonEvents = useMemo(() => activeLesson ? createEvents(initialAgents, activeLesson.task) : [], [activeLesson])
+  const lessonEvents = useMemo(() => activeLesson ? lessonTrace(activeLesson) : [], [activeLesson])
   const timeline = mode === 'live' ? live.events : learning ? lessonEvents : events
   const liveLocked = mode === 'live' && live.events.length > 0
   const displayAgents = learning ? initialAgents : liveLocked ? liveTeam : agents
@@ -110,7 +115,11 @@ function App() {
   const modelList = useModels(live.session)
   const readOnly = learning || liveLocked || live.active
   const scenario = findScenario(scenarioId)
-  const simStale = mode === 'simulate' && simKey !== teamKey(agents, scenarioId)
+  const simStale = mode === 'simulate' && simKey !== teamKey(agents, orchestrator, scenarioId)
+  const facts = useMemo(() => scenarioFacts(scenario, agents, compileScenario(scenario, agents, orchestrator)), [scenario, agents, orchestrator])
+  /** The prepared mission Live's briefing matches, if any. */
+  const liveMission = scenarioForBriefing(task)
+  const liveMissionProject = liveMission && findProject(liveMission.project)
   const event = cursor >= 0 ? timeline[cursor] : undefined
   const eventUsage = event && 'usage' in event ? (event as LiveEvent).usage : undefined
   const current = displayAgents.find(a => a.id === selected)
@@ -168,7 +177,7 @@ function App() {
       const lesson = lessons.find(item => item.id === activeLessonId)
       if (lesson && lessonProgress.phase === 'observe' && lessonProgress.observed) {
         const eventId = lesson.steps[lessonProgress.step].eventId
-        const resumed = createEvents(initialAgents, lesson.task)
+        const resumed = lessonTrace(lesson)
         const index = resumed.findIndex(item => item.id === eventId)
         setCursor(index)
         if (index >= 0) setSelected(resumed[index].to || resumed[index].from || 'orchestrator')
@@ -178,19 +187,36 @@ function App() {
   const start = () => {if (!timeline.length) return; if (cursor === timeline.length - 1 || cursor === -1) setCursor(0); setPlaying(true); setNotice('')}
   const rewind = () => {
     setPlaying(false); setFollowLive(false); setLessonPreview(false); setCursor(-1)
-    if (mode === 'simulate') {setEvents(compileScenario(scenario, agents)); setSimKey(teamKey(agents, scenarioId)); setNotice('Simulation reset to reflect your current team and mission.')}
+    if (mode === 'simulate') {setEvents(compileScenario(scenario, agents, orchestrator)); setSimKey(teamKey(agents, orchestrator, scenarioId)); setNotice('Simulation reset to reflect your current team and mission.')}
     else if (mode === 'live') setNotice('Live trace rewound. Replay it, or start a new mission.')
   }
   const runMission = () => {
     setNotice(''); setPlaying(false)
     if (mode === 'live') {const cap = parseBudget(budget); if (cap === null) {setNotice(`Set a budget from $0.01 to $${maxBudget}, or leave it empty for no cap.`); return} setLiveTeam(agents.map(agent => ({...agent, tools: [...agent.tools]}))); const lead = {...orchestrator, name: orchestrator.name.trim() || defaultOrchestrator.name}; setLiveOrchestrator(lead); setLiveBudget(cap); setFollowLive(true); setCursor(-1); setPanel('results'); void live.start({task, agents, orchestrator: lead, ...(cap !== undefined ? {budget: cap} : {})})}
-    else {setEvents(compileScenario(scenario, agents)); setSimKey(teamKey(agents, scenarioId)); setCursor(0); setPlaying(true); setNotice('')}
+    else {setEvents(compileScenario(scenario, agents, orchestrator)); setSimKey(teamKey(agents, orchestrator, scenarioId)); setCursor(0); setPlaying(true); setNotice('')}
   }
-  const chooseScenario = (id: string) => {const next = findScenario(id); setScenarioId(next.id); setEvents(compileScenario(next, agents)); setSimKey(teamKey(agents, next.id)); setCursor(-1); setPlaying(false); setNotice('')}
+  /** Picks a prepared mission for both modes: Simulate's mission and Live's briefing stay the same. */
+  const chooseScenario = (id: string) => {const next = findScenario(id); setScenarioId(next.id); setTask(next.briefing); setEvents(compileScenario(next, agents, orchestrator)); setSimKey(teamKey(agents, orchestrator, next.id)); setCursor(-1); setPlaying(false); setNotice('')}
+  /** Gives Live the workspace Simulate uses for a mission: its sample project, or none. */
+  const applyMissionWorkspace = async (next: Scenario, extra = '') => {
+    const project = findProject(next.project)
+    try {await live.useWorkspace(project?.name ?? '', project ? project.files : null); setNotice(`${project ? `Workspace set to the sample project ${project.name}, as in Simulate.` : 'No workspace: this mission runs without tools, as in Simulate.'}${extra ? ` ${extra}` : ''}`)}
+    catch (failure) {setNotice(`Could not set the workspace: ${failure instanceof Error ? failure.message : 'the runtime is unavailable.'}`)}
+  }
+  const chooseLiveMission = (id: string) => {if (!id) return; const next = findScenario(id); chooseScenario(next.id); void applyMissionWorkspace(next)}
+  /** Opens a prepared mission in Live, set up as Simulate runs it. */
+  const tryMissionLive = (next: Scenario, extra = '') => {switchMode('live'); chooseScenario(next.id); void applyMissionWorkspace(next, `${extra}${live.connection === 'setup' ? ' Add your API key from the banner to run it.' : ''}`.trim())}
   const newLiveMission = () => {live.clear(); setCursor(-1); setFollowLive(true); setPanel('agent'); setSelected('orchestrator'); setNotice('Ready for a new mission. Your team can be edited again.')}
   const startLesson = (id: string) => {if (live.active || !lessons.some(lesson => lesson.id === id)) return; setMode('learn'); setCameraReset(value => value + 1); setActiveLessonId(id); setSelected('orchestrator'); setCursor(-1); setPlaying(false); setLessonPreview(false); setLessonProgress(initialLessonProgress); setFollowLive(false); setNotice('')}
   const backToLessons = () => {setActiveLessonId(null); setLessonPreview(false); setLessonProgress(initialLessonProgress); setPlaying(false); setCursor(-1); setSelected('orchestrator'); requestAnimationFrame(() => document.querySelector<HTMLElement>('.lesson-picker h2')?.focus({preventScroll: true}))}
-  const exploreInSimulate = () => {backToLessons(); switchMode('simulate'); setNotice('Your own team is ready. Edit it, write a briefing and run a simulation.')}
+  const simulateLesson = (lesson: Lesson) => {backToLessons(); switchMode('simulate'); chooseScenario(lesson.mission); setNotice(`This is the lesson’s mission with your own team. Press Run simulation, then ${findScenario(lesson.mission).project ? 'remove read_file from Backend’s tools' : 'rename an agent or change its model'} and run it again to see what changes.`)}
+  const tryLessonLive = (lesson: Lesson) => {
+    backToLessons()
+    const cap = parseBudget(budget)
+    const capped = cap === undefined || cap === null || cap > 0.1
+    if (capped) setBudget('0.10')
+    tryMissionLive(findScenario(lesson.mission), capped ? 'Budget set to $0.10.' : '')
+  }
   const lessonAction = (action: LessonAction) => {if (!activeLesson) return; setLessonPreview(false); setPlaying(false); setLessonProgress(value => advanceLesson(value, action, activeLesson))}
   const inspectEvent = (e: typeof timeline[number], index: number) => {setFollowLive(false); setPlaying(false); setLessonPreview(false); setCursor(index); setSelected(e.to || e.from || 'orchestrator'); if (mode === 'live') setPanel('results')}
   const watchLessonStep = () => {if (!activeLesson) return; const index = timeline.findIndex(item => item.id === activeLesson.steps[lessonProgress.step].eventId); if (index < 0) return; setCursor(index); setSelected(timeline[index].to || timeline[index].from || 'orchestrator'); setPlaying(false); setLessonPreview(true); setLessonProgress(value => advanceLesson(value, {type: 'observe'}, activeLesson))}
@@ -201,9 +227,9 @@ function App() {
   const addAgent = () => {if (agents.length >= 6 || !newName.trim() || readOnly) return; const id = `agent-${Date.now()}`; setAgents(xs => [...xs, {id, name: newName.trim().slice(0, 32), emoji: '✧', role: 'Research specialist', instructions: 'Investigate the assigned problem and return useful findings to the orchestrator.', tools: ['read_file'], color: palette[agents.length % palette.length]}]); setSelected(id); setCursor(-1); setPlaying(false); setShowAdd(false); setNotice('Specialist recruited. They join your next run.')}
 
   const heading = learning
-    ? {title: activeLesson ? activeLesson.title : 'Learn how agents hand off work.', text: activeLesson ? 'Follow the guide. Watch each moment unfold in the office.' : 'Pick a lesson. Each one walks you through a prepared mission, step by step.'}
+    ? {title: activeLesson ? activeLesson.title : 'Learn how agents work.', text: activeLesson ? 'Follow the guide. Watch each moment unfold in the office.' : 'Pick a lesson. Start with Part 1 if you’re new to agents.'}
     : mode === 'simulate'
-      ? {title: 'Try your own team, free.', text: 'Pick a mission and watch your team plan, hand off, test and fix. Scripted and free: nothing is sent to an AI provider.'}
+      ? {title: 'Preview a mission, free.', text: 'See what Live would do with your team: the same plan, tool calls and approvals, on a sample project. The model’s choices are scripted, so nothing is sent to an AI provider.'}
       : {title: 'Run a real mission.', text: `Your briefing and team instructions are sent to ${providerName || 'your AI provider'}. Each run is billed to your API account.`}
   const timelineTitle = learning ? 'Lesson trace' : mode === 'live' ? 'Live trace' : 'Simulation timeline'
   const timelineHint = learning ? 'EXPLORE FREELY · THE GUIDE MOVES THE LESSON ON' : mode === 'live' ? (live.active ? 'STREAMING · PAUSING THE VIEW DOES NOT CANCEL' : live.events.length ? 'RECORDED TRACE' : 'NO MISSION YET') : 'SCRIPTED REPLAY'
@@ -221,7 +247,7 @@ function App() {
 
     <div className="mode-banner" role="status">
       {learning && <><span className="mode-banner-name"><BookOpen size={14}/> Learn</span><span className="mode-banner-text">{activeLesson ? `Lesson ${lessonIndex + 1} of ${lessons.length} · ${activeLesson.title}` : `${completedLessons.length} of ${lessons.length} lessons complete`}</span><span className="banner-chip">Scripted · Free · No API calls</span></>}
-      {mode === 'simulate' && <><span className="mode-banner-name"><FlaskConical size={14}/> Simulate</span><span className="mode-banner-text">Your team, a scripted mission. Edits apply to the next run.</span><span className="banner-chip">Scripted · Free · No API calls</span></>}
+      {mode === 'simulate' && <><span className="mode-banner-name"><FlaskConical size={14}/> Simulate</span><span className="mode-banner-text">What Live would do with your team, scripted. Edits apply to the next run.</span><span className="banner-chip">Scripted · Free · No API calls</span></>}
       {mode === 'live' && <><span className="mode-banner-name"><Radio size={14}/> Live</span><span className="mode-banner-text">{providerName || 'AI provider'}{live.session?.model ? ` · ${live.session.model}` : ''} <span className={`status-pill tone-${status.tone}`}><i/>{status.label}</span>{live.connection === 'setup' && provider && <span className="banner-help">{live.session?.keyEntry ? 'Enter an API key, or set' : 'Set'} {provider.keyVariable} and {provider.modelVariable} in .env, then restart npm run dev.</span>}{live.session?.keyEntry && <button className="key-chip" disabled={live.active} onClick={() => setShowKey(true)}><KeyRound size={11}/>{live.session.byok ? 'Your key' : 'Use your key'}</button>}</span><span className="banner-chip">Real API calls · billed to {live.session?.byok ? 'your key' : 'your account'}{live.events.length > 0 ? ` · ${formatCost(liveCost)} so far` : ''}</span></>}
     </div>
 
@@ -229,7 +255,7 @@ function App() {
       <nav className="sidebar" aria-label={learning ? 'Lessons' : 'Your team'}>
         {!sidebar ? <button className="expand-nav" onClick={() => setSidebar(true)} title="Expand side menu" aria-label="Expand side menu"><PanelLeftOpen size={18}/></button> : learning ? <>
           <div className="nav-section-label">LESSONS</div>
-          {lessons.map((lesson, index) => <button key={lesson.id} className={`side-lesson ${activeLessonId === lesson.id ? 'active' : ''}`} title={lesson.title} onClick={() => startLesson(lesson.id)}><span className={`side-lesson-num ${completedLessons.includes(lesson.id) ? 'done' : ''}`}>{completedLessons.includes(lesson.id) ? <Check size={11}/> : index + 1}</span><span className="nav-text">{lesson.title}</span></button>)}
+          {parts.map(part => <React.Fragment key={part.id}><div className="side-part-label nav-text">PART {part.id} · {part.title}</div>{lessons.filter(lesson => lesson.part === part.id).map(lesson => <button key={lesson.id} className={`side-lesson ${activeLessonId === lesson.id ? 'active' : ''}`} title={lesson.title} onClick={() => startLesson(lesson.id)}><span className={`side-lesson-num ${completedLessons.includes(lesson.id) ? 'done' : ''}`}>{completedLessons.includes(lesson.id) ? <Check size={11}/> : lessons.indexOf(lesson) + 1}</span><span className="nav-text">{lesson.title}</span></button>)}</React.Fragment>)}
           {activeLesson && <button className="add-mini" onClick={backToLessons} title="All lessons"><ArrowLeft size={14}/> <span className="nav-text">All lessons</span></button>}
           <div className="side-bottom"><div className="lesson-icon"><Sparkles size={19}/></div><strong>YOUR PROGRESS</strong><h3>{completedLessons.length} of {lessons.length}<br/>lessons complete</h3><div className="progress"><span style={{width: `${completedLessons.length / lessons.length * 100}%`}}/></div></div>
         </> : <>
@@ -247,11 +273,13 @@ function App() {
 
         {!learning && <div className="mission-entry">
           <div className="mission-caption"><Sparkles size={14}/> {mode === 'simulate' ? 'MISSION' : 'MISSION BRIEFING'}{simStale && <span className="stale-chip">Team or mission changed · run again to update</span>}</div>
+          {mode === 'live' && <select className="scenario-select live-mission-select" aria-label="Prepared mission" value={liveMission?.id ?? ''} disabled={live.active} onChange={e => chooseLiveMission(e.target.value)}><option value="">Your own briefing</option>{missionOptions}</select>}
           <div className="task-row">{mode === 'simulate'
-            ? <select className="scenario-select" aria-label="Simulation mission" value={scenarioId} onChange={e => chooseScenario(e.target.value)}>{scenarios.map(item => <option key={item.id} value={item.id}>{item.title}</option>)}</select>
+            ? <select className="scenario-select" aria-label="Simulation mission" value={scenarioId} onChange={e => chooseScenario(e.target.value)}>{missionOptions}</select>
             : <><input aria-label="Mission briefing" maxLength={8000} disabled={live.active} value={task} onChange={e => setTask(e.target.value)} placeholder="Describe a task for your agents…"/><label className="budget-field" title="Stop the mission once its estimated cost reaches this amount. Leave empty for no cap.">Budget $<input aria-label="Mission budget in US dollars" inputMode="decimal" disabled={live.active} value={budget} onChange={e => setBudget(e.target.value)} placeholder="none" aria-invalid={parseBudget(budget) === null}/></label></>}<button className="btn accent run-btn" disabled={(mode === 'live' && !task.trim()) || live.active || (mode === 'live' && live.connection !== 'ready')} onClick={runMission}>{mode === 'live' ? <Radio size={15}/> : <Play size={15} fill="currentColor"/>} {live.active ? 'Mission running…' : mode === 'live' ? `Run with ${providerName || 'provider'}` : 'Run simulation'}</button></div>
-          {mode === 'simulate' && <div className="scenario-meta"><p>“{scenario.briefing}”</p><p>{scenario.summary}</p><div className="scenario-facts"><span>{scenario.roles.length} of {agents.length} specialists</span><span>~{formatSeconds(scenarioLength(scenario))} mission time</span>{scenario.steps.some(step => /changes requested/.test(step.title)) && <span>Includes a QA fix round</span>}</div></div>}
+          {mode === 'simulate' && <div className="scenario-meta"><p>“{scenario.briefing}”</p><p>{scenario.summary}</p><div className="scenario-facts"><span>{facts.assigned} of {facts.team} specialists</span><span>~{formatSeconds(facts.seconds)} mission time</span><span>{facts.calls} model call{facts.calls === 1 ? '' : 's'} in Live</span>{facts.approvals > 0 && <span>{facts.approvals} approval{facts.approvals === 1 ? '' : 's'}</span>}<span>{facts.project ? `Sample project: ${facts.project.name}` : 'No project, so no tools'}</span></div><button className="lesson-text-button mission-live-link" disabled={live.active} onClick={() => tryMissionLive(scenario)}>Run this mission live <ArrowRight size={13}/></button></div>}
           {mode === 'live' && <WorkspaceBar live={live} disabled={live.active || live.connection === 'unavailable' || live.connection === 'checking'}/>}
+          {mode === 'live' && liveMission && !live.active && (liveMissionProject?.name ?? '') !== (workspace ?? '') && <p className="mission-sync"><FlaskConical size={13}/><span>{liveMissionProject ? `Simulate runs this mission on the sample project ${liveMissionProject.name}.` : 'Simulate runs this mission without a workspace, so agents have no tools.'}</span><button className="btn outline" disabled={live.connection === 'unavailable' || live.connection === 'checking'} onClick={() => void applyMissionWorkspace(liveMission)}>{liveMissionProject ? 'Use it here' : 'Remove workspace'}</button></p>}
           {mode === 'live' && <p className="run-cost"><ShieldAlert size={13}/> Sends your briefing and team instructions to {providerName || 'your provider'}. {workspace ? ` Specialists with read_file, list_files or search can read ${workspace}. With write_file they can change or create files (create_files batches new ones); each write asks you first and changes only a copy you can download.` : ' Without a workspace, agents return text and code drafts only.'} The budget stops new model calls once the estimate reaches it.</p>}
           {mode === 'live' && <LiveMission live={live} locked={liveLocked} agents={displayAgents} onNewMission={newLiveMission}/>}
           {notice && <div className="notice" role="status">{notice}</div>}
@@ -265,11 +293,11 @@ function App() {
             <div className="fs-strip">{timeline.map((e, i) => <button key={e.id} className={`fs-chip ${cursor === i ? 'chosen' : ''} ${cursor > i ? 'passed' : ''}`} data-kind={e.kind} title={e.title} onClick={() => inspectEvent(e, i)} aria-current={cursor === i ? 'step' : undefined}><i/>{e.title}</button>)}</div>
             <div className="timeline-progress fs-progress"><span style={{width: `${timeline.length ? ((cursor + 1) / timeline.length) * 100 : 0}%`}}/></div>
           </div>}<div className="studio-legend"><span><i className="legend-assigned"/>Assigned</span><span><i className="legend-working"/>Working</span><span><i className="legend-complete"/>Complete</span></div></div>
-        {activeLesson && <div className="lesson-scenario"><span>THE EXAMPLE MISSION</span><p>{activeLesson.task}</p></div>}
+        {activeLesson && <div className="lesson-scenario"><span>THE EXAMPLE MISSION</span><p>{findScenario(activeLesson.mission).briefing}</p></div>}
       </main>
 
       {learning ? (activeLesson
-        ? <LessonGuide lesson={activeLesson} progress={lessonProgress} onAction={lessonAction} onWatch={watchLessonStep} onExit={backToLessons} onExplore={exploreInSimulate} onReplay={() => startLesson(activeLesson.id)} motion={motion} showingStep={event?.id === activeLesson.steps[lessonProgress.step].eventId} onNextLesson={lessons[lessonIndex + 1] ? () => startLesson(lessons[lessonIndex + 1].id) : undefined}/>
+        ? <LessonGuide lesson={activeLesson} progress={lessonProgress} onAction={lessonAction} onWatch={watchLessonStep} onExit={backToLessons} onSimulate={() => simulateLesson(activeLesson)} onTryLive={() => tryLessonLive(activeLesson)} onReplay={() => startLesson(activeLesson.id)} motion={motion} showingStep={event?.id === activeLesson.steps[lessonProgress.step].eventId} onNextLesson={lessons[lessonIndex + 1] ? () => startLesson(lessons[lessonIndex + 1].id) : undefined}/>
         : <LessonPicker completed={completedLessons} onStart={startLesson} disabled={live.active}/>)
       : <aside className="inspector">
         {mode === 'live' && <div className="switcher panel-tabs" role="group" aria-label="Right panel"><button className={panel === 'agent' ? 'active' : ''} aria-pressed={panel === 'agent'} onClick={() => setPanel('agent')}><Users size={14}/> Agent</button><button className={panel === 'results' ? 'active' : ''} aria-pressed={panel === 'results'} onClick={() => setPanel('results')}><FileText size={14}/> Results{live.events.length > 0 && <span className="tab-count">{live.events.length}</span>}</button></div>}
@@ -302,7 +330,7 @@ function App() {
     {showAdd && <Modal label="Recruit an agent" onClose={() => setShowAdd(false)}><div className="modal-head"><h2>Recruit a specialist</h2><button className="iconbtn" onClick={() => setShowAdd(false)} aria-label="Close recruitment"><X size={19}/></button></div><p>Give your team another skill. A new workstation will appear in the office. Simulate and Live share this team.</p><label>AGENT NAME</label><input className="field" aria-label="Agent name" data-autofocus autoFocus maxLength={32} value={newName} onChange={e => setNewName(e.target.value)} onKeyDown={e => {if (e.key === 'Enter') addAgent()}}/><div className="modal-tip"><Sparkles size={17}/> You can edit the new agent's instructions and tools after recruiting it.</div><button className="btn accent full" onClick={addAgent} disabled={!newName.trim()}><Plus size={16}/> Recruit agent</button></Modal>}
     {showHelp && <Modal label="AgentVerse app guide" className="guide-modal" onClose={() => setShowHelp(false)}><div className="modal-head"><div><div className="eyebrow">AGENTVERSE · USER GUIDE</div><h2>Three modes, one office</h2></div><button className="iconbtn" onClick={() => setShowHelp(false)} aria-label="Close app guide"><X size={19}/></button></div><p>Choose a mode at the top of the screen. The colour strip, the banner under the top bar and the main buttons always show which mode you are in.</p><div className="guide-grid">
       <section className="guide-card" data-for="learn"><h3><BookOpen size={15}/> Learn <small>amber</small></h3><p>Guided lessons with a prepared example mission. Choose a lesson, use each Watch button to see a moment in the office, read what happened, then answer one question. The timeline is there to explore; only the guide moves the lesson on. Progress is kept if you switch modes and saved in this browser when you finish.</p></section>
-      <section className="guide-card" data-for="simulate"><h3><FlaskConical size={15}/> Simulate <small>teal</small></h3><p>Your own team in a free, scripted run. Pick one of five missions, from a full-stack build to a bug hunt, and choose <strong>Run simulation</strong>. Specialists only join when the mission needs them; most missions include a QA fix round. Playback follows mission time; change the speed on the timeline. Edit specialists in the inspector or the Code tab. Nothing is sent to an AI provider.</p></section>
+      <section className="guide-card" data-for="simulate"><h3><FlaskConical size={15}/> Simulate <small>teal</small></h3><p>A free preview of what Live would do with your team. Pick a prepared mission and choose <strong>Run simulation</strong>: you see the same plan, tool calls, approvals and wording as a live run, on a small sample project. Only the model’s choices are scripted. Change an agent’s tools, model or name and run again to see the difference; specialists join only when the mission needs them. <strong>Run this mission live</strong> opens the same mission in Live. Nothing is sent to an AI provider.</p></section>
       <section className="guide-card" data-for="live"><h3><Radio size={15}/> Live <small>coral</small></h3><p>A real mission through your local runtime. The banner shows the provider, model and whether it is ready. Your briefing and team instructions are sent to that provider and billed to your API account. While a mission runs, use <strong>Follow live / Pause view</strong> and <strong>Cancel mission</strong> on the trace; read outputs in the <strong>Results</strong> tab. Afterwards, choose <strong>New mission</strong> to edit the team again.</p></section>
       <section className="guide-card"><h3><Compass size={15}/> Explore the office</h3><ul><li>Drag the floor to orbit; scroll over it to zoom.</li><li>Select a robot on the floor or in the team list to inspect it.</li><li>Use Lighting, Motion and Reset camera to adjust the view.</li></ul></section>
     </div><div className="modal-tip"><ShieldAlert size={17}/> Simulate and Live share one team. Lessons always use their own prepared team, so they never change yours. The full guide is in <a className="guide-link" href="/docs/user-guide.md" target="_blank" rel="noreferrer">docs/user-guide.md</a>.</div><button className="btn accent full" onClick={() => setShowHelp(false)}>Back to the office <FastForward size={16}/></button></Modal>}
