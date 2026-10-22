@@ -41,12 +41,21 @@ export function taskText(detail:string){
  const text=detail.replace(/^Instruction:\s*/i,'').split(/(?<=[.:;])\s|\n/)[0].replace(/[.:;]$/,'').trim()
  return text.length>72?`${text.slice(0,69).trimEnd()}…`:text
 }
-/** Task board at a point in the trace: one card per assignment, moving to Doing when its owner starts and Done when they return. */
+/**
+ * Task board at a point in the trace. Once the plan exists, each specialist's first
+ * assignment waits in To do; later ones (fix rounds) join when they are sent. A card
+ * moves to In progress when its owner starts work and to Done when they return.
+ */
 export function taskBoard(events:RunEvent[],index:number):Task[]{
- const tasks:Task[]=[]
+ const card=(e:RunEvent):Task=>({id:e.id,owner:e.to!,text:taskText(e.detail),state:'todo'})
+ const isAssignment=(e:RunEvent)=>e.kind==='delegate'&&!!e.to&&e.to!=='orchestrator'
+ const seen=new Set<string>()
+ const planned=events.slice(0,index+1).some(e=>e.kind==='plan')?events.filter(e=>isAssignment(e)&&!seen.has(e.to!)&&seen.add(e.to!)).map(card):[]
+ const tasks:Task[]=[...planned]
+ const assigned=new Set<string>()
  for(const e of events.slice(0,index+1)){
-  const open=(owner?:string)=>tasks.filter(t=>t.owner===owner&&t.state!=='done')
-  if(e.kind==='delegate'&&e.to&&e.to!=='orchestrator')tasks.push({id:e.id,owner:e.to,text:taskText(e.detail),state:'todo'})
+  const open=(owner?:string)=>tasks.filter(t=>t.owner===owner&&assigned.has(t.id)&&t.state!=='done')
+  if(isAssignment(e)){if(!tasks.some(t=>t.id===e.id))tasks.push(card(e));assigned.add(e.id)}
   if((e.kind==='tool'||e.kind==='working')&&e.to)open(e.to).forEach(t=>t.state='doing')
   if(e.kind==='result'&&e.from)open(e.from).forEach(t=>t.state='done')
  }

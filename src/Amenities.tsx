@@ -8,11 +8,11 @@ export type BoardCard = Task & { name: string; color: string }
 
 const columns: { state: TaskState; label: string; accent: string }[] = [
   { state: 'todo', label: 'To do', accent: '#f4c97d' },
-  { state: 'doing', label: 'Doing', accent: '#77ebca' },
+  { state: 'doing', label: 'In Progress', accent: '#77ebca' },
   { state: 'done', label: 'Done', accent: '#a6caff' },
 ]
-const BOARD_W = 3.6
-const BOARD_H = 2.1
+const BOARD_W = 4
+const BOARD_H = 2.35
 const PX = 1024 / BOARD_W
 
 function wrap(context: CanvasRenderingContext2D, text: string, width: number, lines: number) {

@@ -9,7 +9,7 @@ For end-user instructions, see the [AgentVerse user guide](docs/user-guide.md), 
 
 - Robots without a task stroll around their station and walk back when assigned.
 - Specialists walk over to deliver results to the orchestrator and hand work to peers, routing around desks, then return to their own desk.
-- A **mission board** behind the orchestrator breaks the mission into task cards that move through To do, Doing and Done as the trace plays.
+- A **mission board** beside the server racks breaks the mission into task cards. Planned tasks wait in To do from the moment the plan is made, then move to In Progress and Done as the trace plays; fix rounds join when they are sent.
 - A coffee bar, a bookshelf and a lounge pod. Idle robots wander over to sip coffee, read, or sit with a laptop, and head straight back when given work.
 
 ## New in v0.5

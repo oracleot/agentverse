@@ -211,7 +211,7 @@ See [live-runtime.md](live-runtime.md) for configuration, verification and curre
 - [x] Idle and cancelled robots stroll around their station and walk back when assigned.
 - [x] Walk the handoff: specialists walk to the orchestrator or a peer's desk to deliver results, routed around desks (`src/routes.ts`, 4 tests).
 - [x] Browser: Backend walks to Frontend for the API contract and to the orchestrator with its result, then returns to its desk.
-- [x] Mission board: task cards per assignment move To do → Doing → Done with the trace (`taskBoard`, 4 tests); drawn on a canvas texture, no font download.
+- [x] Mission board: task cards per assignment move To do → In Progress → Done with the trace (`taskBoard`, 7 tests); drawn on a canvas texture, no font download. Planned tasks appear in To do at the plan event; fix rounds join when sent. Board moved beside the server racks and enlarged (4 × 2.35).
 - [x] Coffee bar, bookshelf and lounge pod; idle robots visit one spot each (sip, read, laptop) and return to work when assigned. Reachability covered by a route test.
 - [x] Browser: board fills during the task-manager mission; robots claimed separate coffee/book/pod spots and all three assigned robots were back at their desks within 10s of the mission starting.
 - [ ] Board text is small at the default zoom; consider a larger board or an on-screen board panel.
@@ -233,5 +233,6 @@ See [live-runtime.md](live-runtime.md) for configuration, verification and curre
 
 - 2026-10-22: Added idle strolling with a walk cycle; browser-verified in Learn and Simulate, 36 tests pass. Release hygiene: backup folder removed, version 0.6.0, roadmap updated, Git initialised and pushed.
 - 2026-10-22: Specialists now walk to the receiver's desk for results and peer handoffs, pause, and walk home. Routes go around desks using a small shortest-path planner over desk corners. 40 tests pass; browser-verified in the task-manager mission.
+- 2026-10-22: User testing found handoff walks missing during Simulate/Live replay and cards skipping To do. Cause of the walks: a robot still returning from a peer handoff restarted from its own door, arriving ~6s late, and 1.5 u/s walks lagged playback. Visits now route from the robot's current position at 2.6 u/s; measured arrival 2–2.5s after the event. Board cards now wait in To do from the plan; column renamed In Progress; board moved beside the servers and enlarged. 48 tests pass.
 - 2026-10-22: Added the mission board, coffee bar, bookshelf and lounge pod with idle visits. 45 tests and build pass. The browser pane ran with animation frames paused while hidden, so visit behaviour was checked with a timer-driven frame loop and a temporary debug hook (removed).
 

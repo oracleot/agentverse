@@ -19,8 +19,8 @@ type RobotProps = {
 /** Shared by every robot in the office: where the stations are and which amenity spots are taken. */
 export type Floor = { stations: [number, number, number][]; claims: Map<string, true> }
 
-/** A trip to another station to hand over work: the route there, in this station's coordinates. */
-export type Visit = { id: string; route: Point[] }
+/** A trip to another station to hand over work: where to stand, in floor coordinates. */
+export type Visit = { id: string; to: Point }
 type Stop = { x: number; z: number; pause?: number; face?: number; activity?: Activity }
 
 /** Home spot in front of the desk, in station coordinates. */
@@ -28,9 +28,10 @@ const HOME = new THREE.Vector2(0, 0.78)
 /** Stroll stops kept on the station platform, clear of the desk and neighbouring stations. */
 const STROLL = [[0.85, 1.05], [0.35, 1.55], [-0.5, 1.45], [-0.95, 0.8], [0.1, 1.15]].map(([x, z]) => new THREE.Vector2(x, z))
 const WALK_SPEED = 0.55
-const VISIT_SPEED = 1.5
+/** Brisk enough that the handover lands while its event is still on screen. */
+const VISIT_SPEED = 2.6
 /** Seconds a visitor stays at the other desk before walking home. */
-const HANDOVER_SECONDS = 1.6
+const HANDOVER_SECONDS = 1.3
 const DOOR = new THREE.Vector2(0, 1.55)
 /** Chance an idle robot heads for coffee, the bookshelf or the pod instead of its next stroll stop. */
 const OUTING_CHANCE = 0.3
@@ -65,17 +66,21 @@ export function Robot({ color, status, motion, playing, phase, visit, origin, fl
   }
   useEffect(() => endOuting, [])
 
-  // A new handoff sends the robot out of its door, along the route, and back home the same way.
+  // A new handoff sends the robot to the receiver from wherever it is (even mid-way
+  // back from an earlier handover), then home again.
   useEffect(() => {
     if (!visit || !motion) return
     endOuting()
-    const out = visit.route.map(([x, z]) => ({ x, z }))
-    const last = out.length - 1
+    const here = root.current?.position ?? new THREE.Vector3(HOME.x, 0, HOME.y)
+    const door = doorOf(origin)
+    // At or behind its own desk, a robot leaves through its door first.
+    const atDesk = Math.abs(here.x) < 1.33 && here.z < 1.13
+    const there = planRoute(atDesk ? door : [here.x + origin[0], here.z + origin[2]], visit.to, floor.stations).map(local)
+    there[there.length - 1] = { ...there[there.length - 1], pause: HANDOVER_SECONDS, face: Math.PI }
     stroll.current.trip = [
-      { x: DOOR.x, z: DOOR.y },
-      ...out.map((stop, index) => index === last ? { ...stop, pause: HANDOVER_SECONDS, face: Math.PI } : stop),
-      ...out.slice(0, last).reverse(),
-      { x: DOOR.x, z: DOOR.y },
+      ...(atDesk ? [{ x: DOOR.x, z: DOOR.y }] : []),
+      ...there,
+      ...planRoute(visit.to, door, floor.stations).map(local),
       { x: HOME.x, z: HOME.y, pause: 0.6, face: 0 },
     ]
     stroll.current.wait = 0

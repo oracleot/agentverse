@@ -34,3 +34,30 @@ test('lesson traces fill the board too', () => {
   const events = createEvents(initialAgents, 'Build a page')
   assert.equal(taskBoard(events, events.length - 1).length, initialAgents.length)
 })
+
+test('the plan puts every specialist\'s first task in To do before anyone is assigned', () => {
+  const events = compileScenario(findScenario('task-manager'), initialAgents)
+  const plan = events.findIndex(e => e.kind === 'plan')
+  assert.deepEqual(taskBoard(events, plan - 1), [], 'nothing before the plan')
+  const board = taskBoard(events, plan)
+  assert.deepEqual(board.map(t => t.owner).sort(), ['backend', 'frontend', 'qa'])
+  assert.ok(board.every(t => t.state === 'todo'))
+})
+
+test('a planned task stays in To do until its owner is assigned and starts', () => {
+  const events = compileScenario(findScenario('task-manager'), initialAgents)
+  const qaAssigned = events.findIndex(e => e.kind === 'delegate' && e.to === 'qa')
+  const qaCard = i => taskBoard(events, i).find(t => t.owner === 'qa')
+  assert.equal(qaCard(qaAssigned - 1).state, 'todo', 'still waiting while others work')
+  assert.equal(qaCard(qaAssigned).state, 'todo', 'assigned but not started')
+  assert.equal(qaCard(qaAssigned + 1).state, 'doing')
+})
+
+test('fix rounds join the board only when they are sent', () => {
+  const events = compileScenario(findScenario('task-manager'), initialAgents)
+  const fix = events.findIndex(e => e.kind === 'delegate' && /Fix/.test(e.title))
+  const frontendCards = i => taskBoard(events, i).filter(t => t.owner === 'frontend')
+  assert.equal(frontendCards(fix - 1).length, 1)
+  assert.equal(frontendCards(fix).length, 2)
+  assert.equal(frontendCards(fix).at(-1).state, 'todo')
+})

@@ -6,7 +6,7 @@ import type { Agent, RunEvent, Status, Task } from './model'
 import { positions } from './model'
 import { Robot, type Floor, type Visit } from './Robot'
 import { Bookshelf, CoffeeBar, LoungePod, TaskBoard, type BoardCard } from './Amenities'
-import { doorOf, planRoute } from './routes'
+import { doorOf } from './routes'
 import { OfficeEnvironment, studioThemes, type StudioTheme } from './OfficeEnvironment'
 
 const stateColors: Record<Status, string> = { idle: '#91a9b5', assigned: '#f4c97d', working: '#77ebca', complete: '#a6caff', error: '#ff867d', cancelled: '#c2b7a9' }
@@ -139,13 +139,11 @@ function useFlights(event: RunEvent | undefined) {
 function useVisit(event: RunEvent | undefined, agents: Agent[]) {
   return useMemo(() => {
     if (!event?.from || !event.to || event.from === event.to || event.from === 'orchestrator') return undefined
-    const stations = [coordinatorPosition, ...agents.map((_, index) => positions[index])]
     const place = (id: string) => id === 'orchestrator' ? coordinatorPosition : positions[agents.findIndex(agent => agent.id === id)]
     const from = place(event.from)
     const to = place(event.to)
     if (!from || !to) return undefined
-    const route = planRoute(doorOf(from), doorOf(to), stations).map(([x, z]): [number, number] => [x - from[0], z - from[2]])
-    return { sender: event.from, visit: { id: event.id, route } }
+    return { sender: event.from, visit: { id: event.id, to: doorOf(to) } }
   }, [event?.id, agents])
 }
 

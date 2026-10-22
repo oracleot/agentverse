@@ -17,7 +17,7 @@ const furniture: Rect[] = [
   { minX: 5.6, maxX: 6.7, minZ: -4.25, maxZ: -3.15 }, // plant, back right
   { minX: -5.75, maxX: -4.85, minZ: -4.55, maxZ: -3.65 }, // small plant, back left
   { minX: 2.8, maxX: 5.65, minZ: -5, maxZ: -3.7 }, // server racks
-  { minX: -1.62, maxX: 1.62, minZ: -4.75, maxZ: -3.1 }, // task board, angled towards the camera
+  { minX: -0.75, maxX: 3.1, minZ: -4.95, maxZ: -3.0 }, // task board, angled towards the camera beside the servers
   { minX: -4.4, maxX: -2.2, minZ: -5, maxZ: -4.4 }, // bookshelf
   { minX: -6.7, maxX: -5.8, minZ: 1.3, maxZ: 3.2 }, // coffee bar
   { minX: 5.05, maxX: 6.7, minZ: 2.7, maxZ: 3.25 }, // lounge pod shell
@@ -25,7 +25,7 @@ const furniture: Rect[] = [
 
 /** Floor layout shared by the furniture and the routes that lead to it. */
 export const layout = {
-  board: { x: 0, z: -3.9, turn: 0.45 },
+  board: { x: 1.2, z: -4.0, turn: 0.45 },
   shelf: { x: -3.3, z: -4.75 },
   coffee: { x: -6.25, z: 2.25 },
   pod: { x: 5.6, z: 3.95 },
