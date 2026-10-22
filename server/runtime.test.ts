@@ -140,6 +140,7 @@ test('cancellation aborts the provider and emits exactly one terminal event', as
   assert.equal(run.state, 'cancelled')
   assert.equal(run.events.filter(event => event.kind === 'cancelled').length, 1)
   assert.ok(!run.events.some(event => event.kind === 'complete' || event.kind === 'error'))
+  assert.match(run.events.find(event => event.kind === 'cancelled')!.detail, /^The mission was cancelled/)
   assert.equal(statusesAt(input.agents, run.events, run.events.length - 1).orchestrator, 'cancelled')
 })
 
@@ -304,6 +305,11 @@ test('stream parser rejects gaps, foreign runs and truncated frames', async () =
     const stream = new ReadableStream<Uint8Array>({ start(controller) { controller.enqueue(new TextEncoder().encode(data)); controller.close() } })
     await assert.rejects(readEventStream(stream, 'run', 0, () => assert.fail('Must not accept invalid event'), new AbortController().signal))
   }
+})
+
+test('a stream that goes quiet, as when a proxy holds a dead connection open, is reported instead of hanging', async () => {
+  const stream = new ReadableStream<Uint8Array>({ start(controller) { controller.enqueue(new TextEncoder().encode(': heartbeat\n\n')) } })
+  await assert.rejects(readEventStream(stream, 'run', 0, () => {}, new AbortController().signal, 50), /went quiet/)
 })
 
 test('provider selection keeps existing OpenAI config and isolates OpenRouter credentials', () => {

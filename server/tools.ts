@@ -2,7 +2,7 @@ import { copyFile, mkdir, mkdtemp, readdir, readFile, rm, stat, writeFile } from
 import { tmpdir } from 'node:os'
 import { dirname, isAbsolute, join, relative, resolve, sep } from 'node:path'
 import type { ToolSpec } from './responses.ts'
-import { cleanPath, skipReason, workspaceLimits as limits, type WorkspaceFile } from '../shared/workspace.ts'
+import { cleanPath, skipReason, unwritableReason, workspaceLimits as limits, type WorkspaceFile } from '../shared/workspace.ts'
 
 /**
  * A user chooses a folder in the app; the browser uploads its text files and the
@@ -156,6 +156,8 @@ export const tools: Record<string, Tool> = {
 function writable(root: string, path: unknown, content: unknown): WorkspaceFile {
   const { rel } = inside(root, path)
   if (rel === '.' || !cleanPath(rel)) throw new Error('Give a file path inside the workspace.')
+  const reason = unwritableReason(rel)
+  if (reason) throw new Error(reason === 'folder' ? `${rel} is in a dependency, build, version-control or editor folder, which agents may not write.` : `${rel} looks like a secrets or credentials file, which agents may not write. Write an example file such as .env.example instead.`)
   if (typeof content !== 'string' || content.length > toolLimits.write) throw new Error(`Content must be text up to ${toolLimits.write} characters per file.`)
   return { path: rel, content }
 }

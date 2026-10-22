@@ -15,7 +15,8 @@ const binaryFile = /\.(png|jpe?g|gif|webp|avif|ico|bmp|tiff?|pdf|zip|gz|tgz|bz2|
 /** Why a file is left out of a workspace, or null to keep it. */
 export function skipReason(path: string, size = 0): 'folder' | 'secret' | 'binary' | 'size' | null {
   const parts = path.split('/')
-  if (parts.slice(0, -1).some(part => skippedFolders.has(part))) return 'folder'
+  // Case-insensitive, since macOS and Windows treat `.GIT` as `.git`.
+  if (parts.slice(0, -1).some(part => skippedFolders.has(part.toLowerCase()))) return 'folder'
   const name = parts.at(-1) || ''
   if (secretFile.test(name)) return 'secret'
   if (binaryFile.test(name)) return 'binary'
@@ -28,4 +29,15 @@ export function cleanPath(path: unknown) {
   if (typeof path !== 'string' || !path || path.length > workspaceLimits.path || /[\0\\:]/.test(path) || path.startsWith('/')) return null
   const parts = path.split('/')
   return parts.every(part => part && part !== '.' && part !== '..') ? parts.join('/') : null
+}
+
+/**
+ * Why an agent may not write a path, or null to allow it. Writes stay out of the folders
+ * and secret files uploads leave out: approved files are downloaded into the user's project,
+ * where a `.git` hook, editor task or `.npmrc` could run code or redirect installs.
+ */
+export function unwritableReason(path: string): 'folder' | 'secret' | null {
+  const parts = path.split('/')
+  if (parts.some(part => skippedFolders.has(part.toLowerCase()))) return 'folder'
+  return secretFile.test(parts.at(-1) || '') ? 'secret' : null
 }

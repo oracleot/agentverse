@@ -9,9 +9,9 @@
 | v0.3 | Real agent orchestration integration | Implemented; Live cancel/reconnect browser check carried to v0.6 |
 | v0.4 | Guided lessons and interactive challenges | Implemented; reduced-motion and live-playback checks carried to v0.6 |
 | v0.5 | Learn · Simulate · Live modes | Done |
-| v0.6 | The office comes alive, ready to share | Features shipped; open items below |
-| v0.7 | Models per agent and a named orchestrator | In progress |
-| v0.8 | Tool calls and bring-your-own-key (BYOK) | In progress |
+| v0.6 | The office comes alive, ready to share | Done; carried browser checks passed 2026-10-22, three small items open |
+| v0.7 | Models per agent and a named orchestrator | Done |
+| v0.8 | Tool calls and bring-your-own-key (BYOK) | Done, except a session key test with your own provider key |
 
 Open release checks from v0.2–v0.4 are collected under v0.6 below; the original
 items stay unticked in their sections for history.
@@ -207,7 +207,7 @@ See [live-runtime.md](live-runtime.md) for configuration, verification and curre
 - [x] Version history moved from the README to [CHANGELOG.md](../CHANGELOG.md) (2026-10-22).
 - [x] Roadmap table updated with v0.5 and v0.6.
 - [x] Initial commit and push to a private GitHub repository (oracleot/agentverse).
-- [ ] Code-split Three.js to clear the large-bundle warning.
+- [x] Code-split Three.js to clear the large-bundle warning (2026-10-22): the 3D office loads lazily; first screen 104 kB gzipped instead of 366 kB.
 
 ### Features
 
@@ -218,18 +218,20 @@ See [live-runtime.md](live-runtime.md) for configuration, verification and curre
 - [x] Coffee bar, bookshelf and lounge pod; idle robots visit one spot each (sip, read, laptop) and return to work when assigned. Reachability covered by a route test.
 - [x] Browser: board fills during the task-manager mission; robots claimed separate coffee/book/pod spots and all three assigned robots were back at their desks within 10s of the mission starting.
 - [ ] Board text is small at the default zoom; consider a larger board or an on-screen board panel.
-- [ ] Persist the team and mission in the browser; JSON export/import.
-- [ ] Live: dispatch independent specialists in parallel.
+- [x] Persist the team and mission in the browser; JSON export/import (done in v0.8).
+- [x] Live: dispatch independent specialists in parallel (done in v0.8).
 - [ ] A Simulate mission that uses the error pose and recovers.
 
 ### Carried release checks
 
-- [ ] Browser: initial three specialists, all execution states and timeline seeking (v0.2).
-- [ ] Browser: recruit up to six specialists and inspect every station (v0.2).
-- [ ] Browser: orbit, zoom, reset camera and resize to narrow screens (v0.2).
-- [ ] Browser: pause replay, disable motion and system reduced-motion preference (v0.2/v0.4).
-- [ ] Browser: Live cancellation, paused view and reconnection (v0.3).
-- [ ] Browser: live-run playback alongside the fixed studio and timeline layout (v0.4).
+All run 2026-10-22 against a scripted runtime (no provider calls) on separate ports.
+
+- [x] Browser: initial three specialists, idle/assigned/working/complete states and timeline seeking backwards and forwards (v0.2). The error pose still has no Simulate mission (see Features).
+- [x] Browser: recruit up to six specialists (Add is then disabled) and inspect every station (v0.2). Three recruits keep the same default name, "Researcher".
+- [x] Browser: orbit, zoom, reset camera, and 390 × 844 with no horizontal scroll (v0.2). With six specialists, desk labels overlap at phone width.
+- [x] Browser: pause holds the timeline; Motion off keeps robots at their desks while the trace plays; a reduced-motion system preference turns motion off and locks the toggle (v0.2/v0.4). The preference was simulated by stubbing `matchMedia`, as the browser pane cannot emulate it.
+- [x] Browser: Live cancellation, paused view and reconnection (v0.3). Found and fixed: a stream cut behind the Vite proxy hung on "Mission running"; it now reports Disconnected after 45 s of silence and Reconnect resumes without duplicates. Cancelling showed "This operation was aborted"; it now shows the intended message.
+- [x] Browser: live-run playback alongside the fixed studio and timeline layout (v0.4).
 - [ ] Automated tests for mode switching (v0.5).
 
 ### Session log
@@ -249,8 +251,8 @@ See [live-runtime.md](live-runtime.md) for configuration, verification and curre
 - [x] Inspector: orchestrator name field, model picker for every agent with tier, price, purpose and "Use suggested"; Code tab accepts `model` and edits the orchestrator.
 - [x] Fixed: the first robot label never rendered (drei `Html` lost its root when its target changed); labels now portal into a stable layer.
 - [x] 5 new runtime tests (53 total). Browser: picker, suggested model, rename updating the desk label, label clicks and full screen.
-- [ ] Live run with mixed models after restarting the backend (`npm run dev`); the running backend predates `/api/models`.
-- [ ] Persist the team, orchestrator and models in the browser (carried from v0.6).
+- [x] Live run with mixed models after restarting the backend (done in v0.8: GPT-6 Luna + Claude Haiku 5.5).
+- [x] Persist the team, orchestrator and models in the browser (done in v0.8).
 
 ## v0.8 — Tool calls and BYOK
 
@@ -279,12 +281,18 @@ Decisions (user, 2026-10-22): build everything listed; users choose the workspac
 - [x] Real budget stop: $0.01 cap with GPT-6 Astra; next call blocked, in-flight QA result kept, *Budget reached* at $0.019.
 - [x] Import a team file (invalid file rejected), saved across reload.
 - [ ] Session key with a real provider key (UI flow verified with a scripted runtime; the user should enter their own key).
-- [ ] Security review of BYOK and the workspace tools before any public deployment.
+- [x] Security review of BYOK and the workspace tools (2026-10-22, local use). Sound: loopback binding with Host/Origin/Sec-Fetch-Site checks, HttpOnly SameSite=Strict session cookie plus CSRF token, keys only in server memory and never returned, key redaction (session key, `sk-…`, `Bearer`) in every trace field, owner checks on runs and approvals, path containment and no symlinks in workspace copies, fixed provider endpoints with `redirect: 'error'`, size limits on every body. Fixed: agents could ask to write `.git/hooks/*`, `.vscode/tasks.json`, `node_modules/…` or `.npmrc`/`.env`. An approved file is unzipped into the user's project, so a prompt-injected workspace file could plant a hook or redirect installs. Writes now refuse the folders and secret files that uploads leave out (case-insensitive). Before public deployment: per-user limits (sessions, workspace disk, missions), a real secret store for keys, and TLS.
 
 Later (v0.9+): streamed responses in Live, specialist-to-specialist handoffs in Live plans, a fallback model when a call fails, a sandboxed `run_tests` tool (container), and public deployment (needs per-user limits first).
 
+### Follow-ups
+
+- [ ] Recruits get unique default names (Researcher 2, …).
+- [ ] Reload during a Live mission reattaches to it (today a reload loses the view; the mission keeps running).
+
 ### Session log
 
+- 2026-10-22: Closed out v0.8: security review (write-path fix), Three.js code split, and every carried browser check from v0.2–v0.4. Fixed a silently hung live stream and the cancellation message. 83 tests and build pass.
 - 2026-10-22: v0.7 started. Researched OpenAI and Claude models from OpenRouter's catalogue and third-party benchmarks; added per-agent models, a named orchestrator, the models endpoint and picker. Found and fixed the missing orchestrator label. 53 tests and build pass. User asked to plan BYOK alongside tool calls in v0.8.
 - 2026-10-22: v0.8 built from the handoff. Added the tool loop with a temporary workspace copy and write approvals, session keys, usage and cost, the budget cap, parallel dispatch, tool walks to the racks, and saved/exported teams. Verified the full flow in the browser against a scripted runtime on separate ports (the user's dev server was left running). 70 tests and build pass. Real-provider mission not yet run.
 - 2026-10-22: Real-provider testing after restart: browser mission, tool mission with decline/approve, budget stop and team import all pass. Search titles now show the query. 71 tests pass.

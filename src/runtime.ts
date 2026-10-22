@@ -55,7 +55,10 @@ export function cancelRun(runId: string, session: RuntimeSession) {
   return jsonRequest(`/api/runs/${encodeURIComponent(runId)}`, { method: 'DELETE', headers: { 'X-CSRF-Token': session.csrf } })
 }
 
-export async function readEventStream(body: ReadableStream<Uint8Array>, runId: string, after: number, onEvent: (event: LiveEvent) => void, signal: AbortSignal) {
+/** The runtime sends a heartbeat every 15 seconds; this long without any data means the connection silently died (a proxy can hold it open). */
+export const streamIdleLimit = 45_000
+
+export async function readEventStream(body: ReadableStream<Uint8Array>, runId: string, after: number, onEvent: (event: LiveEvent) => void, signal: AbortSignal, idleLimit = streamIdleLimit) {
   const reader = body.getReader()
   const decoder = new TextDecoder()
   let pending = ''
@@ -65,7 +68,9 @@ export async function readEventStream(body: ReadableStream<Uint8Array>, runId: s
   try {
     signal.throwIfAborted()
     while (true) {
-      const chunk = await reader.read()
+      let timer: ReturnType<typeof setTimeout> | undefined
+      const quiet = new Promise<never>((_, reject) => { timer = setTimeout(() => reject(new Error('The live stream went quiet. Reconnect to recover the mission; it may still be running.')), idleLimit) })
+      const chunk = await Promise.race([reader.read(), quiet]).finally(() => clearTimeout(timer))
       signal.throwIfAborted()
       pending += decoder.decode(chunk.value, { stream: !chunk.done })
       pending = pending.replace(/\r\n/g, '\n')

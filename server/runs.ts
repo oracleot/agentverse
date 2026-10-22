@@ -76,7 +76,8 @@ export class RunManager {
     const deadline = setTimeout(() => run.controller.abort(new Error(`Mission exceeded the ${limit / 60_000} minute limit.`)), limit)
     run.controller.signal.addEventListener('abort', () => {
       const reason = run.controller.signal.reason
-      emit({ kind: 'cancelled', title: 'Mission cancelled', detail: reason instanceof Error ? reason.message : 'The mission was cancelled. Completed results remain available.', from: 'orchestrator' })
+      // A plain abort() leaves the generic "This operation was aborted"; only a real reason, such as the deadline, is worth showing.
+      emit({ kind: 'cancelled', title: 'Mission cancelled', detail: reason instanceof Error && reason.name !== 'AbortError' ? reason.message : 'The mission was cancelled. Completed results remain available.', from: 'orchestrator' })
     }, { once: true })
     run.done = Promise.resolve().then(() => orchestrate({ input, generate: options.generate ?? this.generate, emit, signal: run.controller.signal, meter: options.meter, openWorkspace: options.openWorkspace, approve }))
       .catch(error => {

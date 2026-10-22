@@ -20,6 +20,10 @@ Planned work and release checks live in [docs/tracker.md](docs/tracker.md).
 - The starter team now lists the real tool names (`list_files`, `read_file`, `search`, `write_file`).
 - Search tool events name the query, such as *search “TODO” in server*.
 - Fixed: the Results tab footer could overlap long mission output.
+- **Safer writes.** Agents can no longer write into `.git`, `node_modules`, editor folders such as `.vscode`, or secret files such as `.env` and `.npmrc`. Approved files end up in your project, where those could run code or redirect installs.
+- **Faster start.** The 3D office loads separately, so the interface appears after about 104 kB (gzipped) instead of 366 kB.
+- Fixed: a dropped Live connection could sit on *Mission running* forever. After 45 seconds of silence it now shows *Disconnected* with Reconnect.
+- Fixed: cancelling a mission said *This operation was aborted*; it now says completed results remain available.
 
 ## [0.7.0] — Models per agent (unreleased)
 
