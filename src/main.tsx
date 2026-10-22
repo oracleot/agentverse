@@ -10,7 +10,7 @@ import {initialAgents, palette, statusesAt, taskBoard, type Agent} from './model
 import {useReducedMotion} from './useReducedMotion'
 import type {StudioTheme} from './OfficeEnvironment'
 import {useLiveRun} from './useLiveRun'
-import {ChangedFiles, CostSummary, KeyDialog, LiveMission, WorkspaceBar, liveStatus} from './LiveMission'
+import {ChangedFiles, CostSummary, KeyDialog, LiveDrafts, LiveMission, WorkspaceBar, liveStatus} from './LiveMission'
 import {formatCost, formatTokens} from './liveUsage'
 import {maxBudget, parseRunInput, type LiveEvent} from '../shared/trace'
 import {providerInfo} from '../shared/providers'
@@ -137,6 +137,8 @@ function App() {
     return () => window.clearTimeout(timeout)
   }, [playing, cursor, timeline, live.active, speed])
   useEffect(() => {if (mode === 'live' && followLive) setCursor(live.events.length - 1)}, [mode, followLive, live.events.length])
+  // A mission found again after a reload shows the team, orchestrator and budget it ran with.
+  useEffect(() => {if (live.restored) {setLiveTeam(live.restored.agents); setLiveOrchestrator(live.restored.orchestrator); setLiveBudget(live.restored.budget); setFollowLive(true)}}, [live.restored])
   useEffect(() => {if (!event || !scroller.current) return; const container = scroller.current; const el = container.querySelector<HTMLElement>('[data-current="true"]'); if (!el) return; const bounds = container.getBoundingClientRect(); const item = el.getBoundingClientRect(); if (item.left < bounds.left) container.scrollTo({left: container.scrollLeft - (bounds.left - item.left), behavior: motion ? 'smooth' : 'instant'}); else if (item.right > bounds.right) container.scrollTo({left: container.scrollLeft + (item.right - bounds.right), behavior: motion ? 'smooth' : 'instant'})}, [cursor, motion, event])
   useEffect(() => {try {localStorage.setItem('agentverse.v04.lessons', JSON.stringify(completedLessons))} catch { /* Progress remains available for this session when storage is unavailable. */ }}, [completedLessons])
   useEffect(() => {try {localStorage.setItem(teamStorageKey, JSON.stringify({agents, orchestrator, budget}))} catch { /* The team lasts for this visit when storage is unavailable. */ }}, [agents, orchestrator, budget])
@@ -240,7 +242,7 @@ function App() {
           : <><button className="iconbtn" disabled={cursor < 0} aria-label="Previous event" onClick={() => {setLessonPreview(false); setFollowLive(false); setPlaying(false); setCursor(x => Math.max(-1, x - 1))}}><ArrowLeft size={17}/></button><button className="iconbtn play-btn" disabled={!timeline.length} aria-label={playing || lessonPreview ? 'Pause replay' : 'Play replay'} onClick={() => {setFollowLive(false); if (lessonPreview) {setLessonPreview(false); setPlaying(false)} else if (playing) setPlaying(false); else start()}}>{playing || lessonPreview ? <Pause size={16}/> : <Play size={16} fill="currentColor"/>}</button><button className="iconbtn" aria-label="Next event" disabled={cursor >= timeline.length - 1} onClick={() => {setLessonPreview(false); setFollowLive(false); setPlaying(false); setCursor(x => Math.min(timeline.length - 1, x + 1))}}><ArrowRight size={17}/></button>{(mode !== 'live' || live.events.length > 0) && <label className="speed-control" title="Playback speed"><select aria-label="Playback speed" value={speed} onChange={e => setSpeed(Number(e.target.value))}>{speeds.map(value => <option key={value} value={value}>{value}×</option>)}</select></label>}<button className="iconbtn" aria-label="Reset timeline" disabled={!timeline.length && mode !== 'simulate'} onClick={rewind}><RotateCcw size={16}/></button></>)
   return <div className={`app ${activeLesson ? 'is-learning' : ''} ${!sidebar ? 'is-nav-collapsed' : ''}`} data-mode={mode}>
     <header className="topbar">
-      <div className="mark"><span className="mark-symbol">⬡</span><span>AGENT<span className="word-accent">VERSE</span></span><span className="version">ALPHA / 0.8</span></div>
+      <div className="mark"><span className="mark-symbol">⬡</span><span>AGENT<span className="word-accent">VERSE</span></span><span className="version">ALPHA / 0.9</span></div>
       <div className="mode-switch" role="group" aria-label="Mode">{modes.map(item => {const Icon = item.icon; return <button key={item.id} data-for={item.id} aria-pressed={mode === item.id} disabled={live.active && mode !== item.id} title={live.active && mode !== item.id ? 'Cancel the live mission or wait for it to finish before switching' : item.hint} onClick={() => switchMode(item.id)}><Icon size={15}/><span>{item.label}</span>{item.id === 'live' && live.active && <i className="live-pulse" aria-label="Mission running"/>}</button>})}</div>
       <div className="top-actions"><button className="btn theme-toggle" aria-label={`Switch to ${uiTheme === 'dark' ? 'light' : 'dark'} theme`} title={`Switch to ${uiTheme === 'dark' ? 'light' : 'dark'} theme`} onClick={toggleUiTheme}>{uiTheme === 'dark' ? <Moon size={15}/> : <Sun size={15}/>}<span>{uiTheme === 'dark' ? 'Dark' : 'Light'}</span></button><button className="btn muted" onClick={() => setShowHelp(true)}><CircleHelp size={15}/> <span>Guide</span></button></div>
     </header>
@@ -304,6 +306,7 @@ function App() {
         {mode === 'live' && panel === 'results' ? <div className="results-panel">
           <CostSummary live={live} agents={displayAgents} orchestratorName={lead.name} budget={liveBudget}/>
           <ChangedFiles live={live}/>
+          <LiveDrafts live={live} agents={displayAgents} orchestratorName={lead.name}/>
           <div className="eyebrow">MISSION OUTPUT</div>
           {event ? <section className="run-output" aria-label="Selected live event output"><div><strong>{event.title}</strong><span>{event.kind} · {formatSeconds(event.seconds)}{eventUsage ? ` · ${formatTokens(eventUsage.inputTokens + eventUsage.outputTokens)} tokens · ${formatCost(eventUsage.cost)}` : ''}</span></div><pre>{event.detail}</pre></section>
             : <p className="results-empty">{live.active ? 'Waiting for the first event…' : 'Run a live mission, then select any event in the trace to read its full output here.'}</p>}

@@ -80,3 +80,16 @@ export function parseLiveEvent(value: unknown): LiveEvent {
 }
 
 const isUsage = (value: unknown) => !!value && typeof value === 'object' && (['inputTokens', 'outputTokens', 'cost'] as const).every(field => { const n = (value as Record<string, unknown>)[field]; return typeof n === 'number' && Number.isFinite(n) && n >= 0 })
+
+/**
+ * Text a model is writing right now, streamed beside the trace and never stored in it.
+ * `append` adds `text` to the agent's draft; otherwise `text` replaces it. `done` ends the draft:
+ * the finished text arrives as a trace event.
+ */
+export type LiveDraft = { agentId: string; text: string; append: boolean; done?: boolean }
+
+export function parseLiveDraft(value: unknown): LiveDraft {
+  const draft = value as Record<string, unknown> | null
+  if (!draft || typeof draft !== 'object' || typeof draft.agentId !== 'string' || typeof draft.text !== 'string' || typeof draft.append !== 'boolean' || (draft.done !== undefined && typeof draft.done !== 'boolean')) throw new Error('Invalid runtime draft.')
+  return draft as LiveDraft
+}

@@ -1,10 +1,23 @@
 import { useEffect, useRef, useState } from 'react'
-import { terminalKinds, type LiveEvent, type RunInput } from '../shared/trace'
-import { answerApproval, cancelRun, clearKey, clearWorkspace, connectRuntime, createRun, saveKey, streamRun, uploadWorkspace, RuntimeError, type RuntimeSession } from './runtime'
+import { terminalKinds, type LiveDraft, type LiveEvent, type RunInput } from '../shared/trace'
+import { answerApproval, cancelRun, clearKey, clearWorkspace, connectRuntime, createRun, getRun, saveKey, streamRun, uploadWorkspace, RuntimeError, type RuntimeSession } from './runtime'
 import type { WorkspaceFile } from '../shared/workspace'
 import type { Provider } from '../shared/providers'
 
 type LiveState = 'idle' | 'starting' | 'running' | 'complete' | 'error' | 'cancelled' | 'disconnected'
+
+/** The mission this tab is showing, so a reload can find it again. Only the ID is kept; the trace stays in the runtime. */
+const runKey = 'agentverse.live-run'
+const remember = (runId: string | null) => { try { if (runId) sessionStorage.setItem(runKey, runId); else sessionStorage.removeItem(runKey) } catch { /* A reload then starts empty. */ } }
+const recall = () => { try { return sessionStorage.getItem(runKey) } catch { return null } }
+
+/** Adds a streamed draft update to the text each agent is writing. */
+function applyDraft(drafts: Record<string, string>, draft: LiveDraft) {
+  const next = { ...drafts }
+  if (draft.done) delete next[draft.agentId]
+  else next[draft.agentId] = (draft.append ? next[draft.agentId] ?? '' : '') + draft.text
+  return next
+}
 
 export function useLiveRun() {
   const [session, setSession] = useState<RuntimeSession | null>(null)
@@ -13,6 +26,10 @@ export function useLiveRun() {
   const [events, setEvents] = useState<LiveEvent[]>([])
   const [error, setError] = useState('')
   const [runId, setRunId] = useState<string | null>(null)
+  /** Text each agent is writing right now, by agent ID. */
+  const [drafts, setDrafts] = useState<Record<string, string>>({})
+  /** The input of a mission found again after a reload, so the page can show its team. */
+  const [restored, setRestored] = useState<RunInput | null>(null)
   const trace = useRef<LiveEvent[]>([])
   const active = useRef(false)
   const transport = useRef<AbortController | null>(null)
@@ -37,9 +54,26 @@ export function useLiveRun() {
 
   useEffect(() => {
     const controller = new AbortController()
-    void connect(controller.signal)
+    void connect(controller.signal).then(connected => { if (connected) void restore(controller.signal) })
     return () => { controller.abort(); transport.current?.abort() }
   }, [])
+
+  /** Shows the mission this tab was showing before a reload, if the runtime still has it. */
+  const restore = async (signal: AbortSignal) => {
+    const id = recall()
+    if (!id || active.current) return
+    try {
+      const run = await getRun(id, signal)
+      if (signal.aborted || active.current) return
+      trace.current = []
+      setEvents([])
+      setRunId(run.runId)
+      setRestored(run.input)
+      await attach(run.runId)
+    } catch (failure) {
+      if (failure instanceof RuntimeError && failure.status === 404) remember(null)
+    }
+  }
 
   const attach = async (id: string) => {
     const last = trace.current.at(-1)
@@ -53,6 +87,7 @@ export function useLiveRun() {
     transport.current = controller
     setError('')
     setState('running')
+    setDrafts({})
     active.current = true
     try {
       await streamRun(id, trace.current.length, event => {
@@ -60,10 +95,11 @@ export function useLiveRun() {
         setEvents(trace.current)
         if (terminalKinds.has(event.kind)) {
           active.current = false
+          setDrafts({})
           setState(event.kind as LiveState)
           if (event.kind === 'error') setError(event.detail)
         }
-      }, controller.signal)
+      }, controller.signal, draft => setDrafts(current => applyDraft(current, draft)))
       if (active.current && !controller.signal.aborted) throw new Error('The connection ended before a terminal event. Reconnect to recover the mission; it may still be running.')
     } catch (failure) {
       if (controller.signal.aborted) return
@@ -73,9 +109,11 @@ export function useLiveRun() {
         active.current = false
         setState('error')
         setRunId(null)
+        remember(null)
         setError(failure.message)
         return
       }
+      setDrafts({})
       setState('disconnected')
       setError(failure instanceof Error ? failure.message : 'The live connection was lost. Reconnect to recover it.')
     }
@@ -98,6 +136,8 @@ export function useLiveRun() {
       if (!connected?.configured) throw new Error('Enter an API key, or configure the provider’s key and model in .env and restart the runtime.')
       const id = crypto.randomUUID()
       setRunId(id)
+      setRestored(null)
+      remember(id)
       submitted = true
       const created = await createRun(input, connected, id, controller.signal)
       if (controller.signal.aborted) return
@@ -110,7 +150,7 @@ export function useLiveRun() {
       const uncertain = submitted && !(failure instanceof RuntimeError)
       active.current = uncertain
       setState(uncertain ? 'disconnected' : 'error')
-      if (!uncertain) setRunId(null)
+      if (!uncertain) { setRunId(null); remember(null) }
       setError(uncertain ? 'The start response was lost. Reconnect to recover this mission before starting another.' : failure instanceof Error ? failure.message : 'The mission could not start.')
     }
   }
@@ -161,9 +201,12 @@ export function useLiveRun() {
     trace.current = []
     setEvents([])
     setRunId(null)
+    setRestored(null)
+    setDrafts({})
+    remember(null)
     setState('idle')
     setError('')
   }
 
-  return { session, connection, state, events, error, runId, active: state === 'starting' || state === 'running' || state === 'disconnected', connect, start, cancel, reconnect, clear, useKey, useWorkspace, approve }
+  return { session, connection, state, events, drafts, restored, error, runId, active: state === 'starting' || state === 'running' || state === 'disconnected', connect, start, cancel, reconnect, clear, useKey, useWorkspace, approve }
 }

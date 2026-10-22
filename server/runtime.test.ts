@@ -309,7 +309,7 @@ test('stream parser rejects gaps, foreign runs and truncated frames', async () =
 
 test('a stream that goes quiet, as when a proxy holds a dead connection open, is reported instead of hanging', async () => {
   const stream = new ReadableStream<Uint8Array>({ start(controller) { controller.enqueue(new TextEncoder().encode(': heartbeat\n\n')) } })
-  await assert.rejects(readEventStream(stream, 'run', 0, () => {}, new AbortController().signal, 50), /went quiet/)
+  await assert.rejects(readEventStream(stream, 'run', 0, () => {}, new AbortController().signal, { idleLimit: 50 }), /went quiet/)
 })
 
 test('provider selection keeps existing OpenAI config and isolates OpenRouter credentials', () => {
@@ -471,4 +471,100 @@ test('the runtime lists models and rejects a mission that names an unavailable o
   const accepted = await send({ task: 'Build', agents: [{ ...input.agents[0], model: 'anthropic/claude-haiku-5.5' }], orchestrator: { name: 'Ada', model: 'openai/gpt-6.1-sol' } })
   assert.equal(accepted.status, 201)
   await manager.get(accepted.json().runId, [...manager.runs.values()][0].owner)?.done
+})
+
+/** A provider's streamed reply: text deltas, then the finished response. */
+const sse = (...events: unknown[]) => new Response(events.map(event => `event: x\ndata: ${JSON.stringify(event)}\n\n`).join(''), { headers: { 'Content-Type': 'text/event-stream' } })
+const completed = (text: string, id = 'resp_s') => ({ type: 'response.completed', response: { id, status: 'completed', output: [{ type: 'message', content: [{ type: 'output_text', text }] }], usage: { input_tokens: 10, output_tokens: 5 } } })
+
+test('a streamed response passes on its text as it arrives and returns the finished response', async () => {
+  const bodies: Record<string, unknown>[] = []
+  const generate = createResponses({ apiKey: 'k', model: 'm', request: (async (_url, options) => {
+    bodies.push(JSON.parse(options!.body as string))
+    return sse({ type: 'response.created' }, { type: 'response.output_text.delta', delta: 'Hel' }, { type: 'response.output_text.delta', delta: 'lo' }, completed('Hello'))
+  }) as typeof fetch })
+  const pieces: string[] = []
+  const result = await generate({ instructions: '', input: '', signal: new AbortController().signal, onText: text => pieces.push(text) })
+  assert.equal(bodies[0].stream, true)
+  assert.deepEqual(pieces, ['Hel', 'lo'])
+  assert.equal(result.text, 'Hello')
+  assert.deepEqual(result.usage, { inputTokens: 10, outputTokens: 5 })
+  // Without onText nothing streams.
+  await generate({ instructions: '', input: '', signal: new AbortController().signal }).catch(() => {})
+  assert.equal(bodies[1].stream, undefined)
+})
+
+test('a streamed retry restarts the text, and a broken stream is an error', async () => {
+  let calls = 0
+  const generate = createResponses({ apiKey: 'k', model: 'm', maxOutputTokens: 2000, request: (async () => calls++
+    ? sse({ type: 'response.output_text.delta', delta: 'Full answer' }, completed('Full answer'))
+    : sse({ type: 'response.output_text.delta', delta: 'Thinking…' }, { type: 'response.incomplete', response: { id: 'r', status: 'incomplete', incomplete_details: { reason: 'max_output_tokens' } } })) as typeof fetch })
+  const seen: [string, boolean | undefined][] = []
+  const result = await generate({ instructions: '', input: '', signal: new AbortController().signal, onText: (text, restart) => seen.push([text, restart]) })
+  assert.deepEqual(seen, [['Thinking…', undefined], ['', true], ['Full answer', undefined]])
+  assert.equal(result.text, 'Full answer')
+  for (const broken of [sse({ type: 'response.output_text.delta', delta: 'cut' }), sse({ type: 'error', message: 'overloaded' })]) {
+    const failing = createResponses({ apiKey: 'k', model: 'm', request: (async () => broken) as typeof fetch })
+    await assert.rejects(failing({ instructions: '', input: '', signal: new AbortController().signal, onText: () => {} }), /ended the stream|overloaded/)
+  }
+})
+
+test('specialist and review text streams as drafts that end before each result, redacted, never in the trace', async () => {
+  let calls = 0
+  const manager = new RunManager(async ({ onText }) => {
+    const text = [plan, 'Component draft with sk-test-1234567890 inside', 'Integrated answer'][calls++]
+    if (calls > 1) for (const piece of text.match(/.{1,6}/g)!) { onText?.(piece); await new Promise(resolve => setTimeout(resolve, 30)) }
+    return { text, responseId: `resp_${calls}` }
+  }, createRedactor())
+  const run = manager.start(input, 'owner')
+  const log: string[] = []
+  const texts = new Map<string, string>()
+  let sentText = ''
+  run.draftListeners.add(draft => {
+    log.push(`${draft.agentId}:${draft.done ? 'done' : draft.append ? 'append' : 'replace'}`)
+    if (!draft.done) texts.set(draft.agentId, (draft.append ? texts.get(draft.agentId) ?? '' : '') + draft.text)
+    sentText += draft.text
+  })
+  run.listeners.add(event => log.push(`event:${event.kind}`))
+  await run.done
+  assert.equal(run.state, 'complete')
+  // The plan is JSON and does not stream; each streamed call ends its draft before its result.
+  assert.ok(!log.some(entry => entry.startsWith('orchestrator:') && log.indexOf(entry) < log.indexOf('event:result')))
+  assert.ok(log.indexOf('frontend:done') < log.indexOf('event:result'))
+  assert.ok(log.indexOf('orchestrator:done') < log.indexOf('event:complete'))
+  assert.ok(log.filter(entry => entry === 'frontend:append').length >= 2, 'drafts arrive in several batches')
+  // Only whole words are sent, so no piece of the key was ever sent before redaction.
+  assert.equal(texts.get('frontend'), 'Component draft with [REDACTED] ')
+  assert.ok(!sentText.includes('sk-'), sentText)
+  assert.equal(texts.get('orchestrator'), 'Integrated ')
+  assert.equal(run.drafts.size, 0)
+  assert.equal(run.events.length, 8)
+})
+
+test('the event stream sends drafts written so far and new ones as draft frames, and a run returns its input', async () => {
+  let release!: () => void
+  let calls = 0
+  const { request, session, manager } = harness(async ({ onText }) => {
+    const call = calls++
+    if (call === 0) return { text: plan, responseId: 'resp_plan' }
+    if (call === 1) { onText?.('Early text'); await new Promise<void>(resolve => { release = resolve }) }
+    return { text: call === 1 ? 'Component draft' : 'Integrated answer', responseId: `resp_${calls}` }
+  })
+  const headers = await session()
+  const created = await request('POST', '/api/runs', headers, [Buffer.from(JSON.stringify(input))])
+  const run = manager.get(created.json().runId, headers.cookie.split('=')[1])!
+  while (!run.drafts.size) await new Promise(resolve => setTimeout(resolve, 20))
+  const stream = await request('GET', `/api/runs/${run.id}/events`, headers)
+  assert.equal(run.draftListeners.size, 1)
+  release()
+  await run.done
+  const drafts: unknown[] = []
+  const events: LiveEvent[] = []
+  await readEventStream(new ReadableStream({ start(controller) { controller.enqueue(new TextEncoder().encode(stream.chunks.join(''))); controller.close() } }), run.id, 0, event => events.push(event), new AbortController().signal, { onDraft: draft => drafts.push(draft) })
+  assert.deepEqual(drafts[0], { agentId: 'frontend', text: 'Early ', append: false })
+  assert.deepEqual(drafts.at(-1), { agentId: 'frontend', text: '', append: false, done: true })
+  assert.equal(events.at(-1)!.kind, 'complete')
+  assert.equal(run.draftListeners.size, 0)
+  const fetched = await request('GET', `/api/runs/${run.id}`, headers)
+  assert.deepEqual(parseRunInput(fetched.json().input), input)
 })

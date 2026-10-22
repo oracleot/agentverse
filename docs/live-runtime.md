@@ -158,15 +158,18 @@ in memory and does not save raw provider payloads.
 - **Following live** advances the selected event as new events arrive.
 - **Pause live view**, selecting an event, or stepping the timeline stops following. Provider requests continue.
 - **Cancel mission** aborts the active provider request and stops further dispatch. Completed specialist results remain in the trace.
-- **Reconnect** resumes an interrupted stream after the last accepted sequence number. It does not start a new mission.
+- **Reconnect** resumes an interrupted stream after the last accepted sequence number. It does not start a new mission. A stream that sends nothing, not even the 15-second heartbeat, for 45 seconds is treated as interrupted.
+- **Writing now** (Results tab) shows each specialist's text, and the orchestrator's final review, as the model streams it. Text appears a word at a time, after the same redaction as the trace. Drafts are not part of the trace: when a call finishes, its text arrives as the result event and the draft disappears. The plan is not streamed, because it is structured JSON.
 - Run creation uses a client-generated ID. Repeating a start with that ID in the same session returns the existing run rather than creating more API calls. A lost start response leaves a recoverable run ID in the UI.
 - After completion, replaying or rewinding a trace makes no API calls. **Run with OpenAI** or **Run with OpenRouter** starts a new paid mission.
 
 The latest 20 traces are retained in backend memory, scoped to their originating
 session. A runtime restart discards them. A page reload loses its current view and
-team snapshot; any active backend mission continues until it completes, is cancelled
-through its session/API, or reaches its deadline. Restarting the runtime aborts it.
-Refreshing the browser does not automatically start an API request.
+A page reload finds the tab's mission again, running or finished, with the team,
+orchestrator and budget it ran with; only its ID is kept in the tab's session storage.
+Missions continue while no page is watching, until they complete, are cancelled or
+reach their deadline. Restarting the runtime aborts them. Refreshing the browser never
+starts an API request.
 
 Session cookies are HttpOnly and SameSite=Strict. State-changing requests also need
 the session's CSRF token. The backend validates Host, Origin and Fetch Metadata and
