@@ -1,4 +1,4 @@
-import { parseLiveEvent, type LiveEvent, type RunInput } from '../shared/trace.ts'
+import { parseLiveDraft, parseLiveEvent, parseRunInput, type LiveDraft, type LiveEvent, type RunInput } from '../shared/trace.ts'
 import type { Provider } from '../shared/providers.ts'
 import type { WorkspaceFile, WorkspaceInfo } from '../shared/workspace.ts'
 
@@ -27,6 +27,12 @@ export function connectRuntime(signal?: AbortSignal) {
 
 export function createRun(input: RunInput, session: RuntimeSession, runId: string, signal: AbortSignal) {
   return jsonRequest<{ runId: string }>('/api/runs', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': session.csrf, 'X-Run-ID': runId }, body: JSON.stringify(input), signal })
+}
+
+/** A mission this session started, with the input it ran, so a reloaded page can show it again. */
+export async function getRun(runId: string, signal?: AbortSignal) {
+  const run = await jsonRequest<{ runId: string; input: unknown }>(`/api/runs/${encodeURIComponent(runId)}`, { signal })
+  return { runId: run.runId, input: parseRunInput(run.input) }
 }
 
 /** Sends a key to the local runtime, which keeps it in memory for this session only. */
@@ -58,7 +64,10 @@ export function cancelRun(runId: string, session: RuntimeSession) {
 /** The runtime sends a heartbeat every 15 seconds; this long without any data means the connection silently died (a proxy can hold it open). */
 export const streamIdleLimit = 45_000
 
-export async function readEventStream(body: ReadableStream<Uint8Array>, runId: string, after: number, onEvent: (event: LiveEvent) => void, signal: AbortSignal, idleLimit = streamIdleLimit) {
+/** `onDraft` receives streamed text, sent as `event: draft` frames beside the numbered trace events. */
+export type StreamOptions = { idleLimit?: number; onDraft?: (draft: LiveDraft) => void }
+
+export async function readEventStream(body: ReadableStream<Uint8Array>, runId: string, after: number, onEvent: (event: LiveEvent) => void, signal: AbortSignal, { idleLimit = streamIdleLimit, onDraft }: StreamOptions = {}) {
   const reader = body.getReader()
   const decoder = new TextDecoder()
   let pending = ''
@@ -79,7 +88,8 @@ export async function readEventStream(body: ReadableStream<Uint8Array>, runId: s
         const frame = pending.slice(0, boundary)
         pending = pending.slice(boundary + 2)
         const data = frame.split('\n').filter(line => line.startsWith('data:')).map(line => line.slice(5).trimStart()).join('\n')
-        if (data) {
+        if (data && frame.split('\n').includes('event: draft')) onDraft?.(parseLiveDraft(JSON.parse(data)))
+        else if (data) {
           const event = parseLiveEvent(JSON.parse(data))
           if (event.runId !== runId || event.sequence !== sequence + 1) throw new Error('The runtime trace has a gap or belongs to a different mission. Reconnect to recover it.')
           sequence = event.sequence
@@ -101,8 +111,8 @@ export async function readEventStream(body: ReadableStream<Uint8Array>, runId: s
   }
 }
 
-export async function streamRun(runId: string, after: number, onEvent: (event: LiveEvent) => void, signal: AbortSignal) {
+export async function streamRun(runId: string, after: number, onEvent: (event: LiveEvent) => void, signal: AbortSignal, onDraft?: (draft: LiveDraft) => void) {
   const response = await fetch(`/api/runs/${encodeURIComponent(runId)}/events?after=${after}`, { credentials: 'same-origin', headers: { Accept: 'text/event-stream' }, signal })
   if (!response.ok || !response.body || !response.headers.get('content-type')?.includes('text/event-stream')) throw new RuntimeError(response.status === 404 ? 'This trace is no longer in the runtime. It may have restarted.' : 'The live stream is unavailable. Reconnect to recover the trace.', response.status)
-  await readEventStream(response.body, runId, after, onEvent, signal)
+  await readEventStream(response.body, runId, after, onEvent, signal, { onDraft })
 }

@@ -12,6 +12,7 @@
 | v0.6 | The office comes alive, ready to share | Done; carried browser checks passed 2026-10-22, three small items open |
 | v0.7 | Models per agent and a named orchestrator | Done |
 | v0.8 | Tool calls and bring-your-own-key (BYOK) | Done, except a session key test with your own provider key |
+| v0.9 | Streamed responses and resilient Live | In progress |
 
 Open release checks from v0.2–v0.4 are collected under v0.6 below; the original
 items stay unticked in their sections for history.
@@ -283,12 +284,12 @@ Decisions (user, 2026-10-22): build everything listed; users choose the workspac
 - [ ] Session key with a real provider key (UI flow verified with a scripted runtime; the user should enter their own key).
 - [x] Security review of BYOK and the workspace tools (2026-10-22, local use). Sound: loopback binding with Host/Origin/Sec-Fetch-Site checks, HttpOnly SameSite=Strict session cookie plus CSRF token, keys only in server memory and never returned, key redaction (session key, `sk-…`, `Bearer`) in every trace field, owner checks on runs and approvals, path containment and no symlinks in workspace copies, fixed provider endpoints with `redirect: 'error'`, size limits on every body. Fixed: agents could ask to write `.git/hooks/*`, `.vscode/tasks.json`, `node_modules/…` or `.npmrc`/`.env`. An approved file is unzipped into the user's project, so a prompt-injected workspace file could plant a hook or redirect installs. Writes now refuse the folders and secret files that uploads leave out (case-insensitive). Before public deployment: per-user limits (sessions, workspace disk, missions), a real secret store for keys, and TLS.
 
-Later (v0.9+): streamed responses in Live, specialist-to-specialist handoffs in Live plans, a fallback model when a call fails, a sandboxed `run_tests` tool (container), and public deployment (needs per-user limits first).
+Later (v0.9+, now tracked below): streamed responses in Live, specialist-to-specialist handoffs in Live plans, a fallback model when a call fails, a sandboxed `run_tests` tool (container), and public deployment (needs per-user limits first).
 
 ### Follow-ups
 
 - [ ] Recruits get unique default names (Researcher 2, …).
-- [ ] Reload during a Live mission reattaches to it (today a reload loses the view; the mission keeps running).
+- [x] Reload during a Live mission reattaches to it (done in v0.9).
 
 ### Session log
 
@@ -298,3 +299,25 @@ Later (v0.9+): streamed responses in Live, specialist-to-specialist handoffs in 
 - 2026-10-22: Real-provider testing after restart: browser mission, tool mission with decline/approve, budget stop and team import all pass. Search titles now show the query. 71 tests pass.
 - 2026-10-22: User pointed out real users cannot edit `.env`. Replaced `AGENTVERSE_WORKSPACE` with a folder picker in the Live card (filtered in the browser, stored per session, copied per mission, deleted on remove/expiry/shutdown) and added downloads for approved writes. Verified in the browser with a real OpenRouter mission. 75 tests pass.
 - 2026-10-22: Building from an empty folder: New project / empty-folder workspaces, `create_files` batch approvals, more rounds and a longer deadline for writers, zip download with folder paths. A real mission built a working React app from an empty folder. 79 tests pass.
+
+## v0.9 — Streamed responses and resilient Live
+
+Decision (user, 2026-10-22): start v0.9 with streaming in its own worktree and open a PR when done.
+
+- [x] Responses calls stream (`stream: true`) for specialist work and the final review; the plan stays a single structured response. A JSON reply to a streamed request is still read.
+- [x] Drafts travel beside the numbered trace as `event: draft` frames, batched every 100 ms, redacted, and sent only up to the last whitespace so a key arriving in pieces is never sent before redaction. A reconnecting page gets the drafts written so far.
+- [x] **Writing now** in Results shows each agent's draft as it streams, pinned to the newest text unless the reader scrolls up.
+- [x] A page reload reattaches to the tab's mission (ID in session storage) with its team snapshot from `GET /api/runs/:id`.
+- [x] Tests: streamed parsing, retry restart, broken streams, draft batching, ordering, redaction and SSE draft frames (85 total).
+- [x] Browser, streaming scripted runtime: three parallel drafts, the orchestrator's review, reload mid-mission and after completion.
+- [x] Real OpenRouter smoke test of streaming (2026-10-22, GPT-6 Luna, $0.00017): a direct call streamed 27 deltas that matched the final text; a one-specialist mission streamed the specialist's and the review's drafts, each ended before its trace event, no draft left open, no key in drafts or trace.
+- [ ] Real OpenAI smoke test of streaming (no OpenAI key configured here).
+- [ ] Specialist-to-specialist handoffs in Live plans.
+- [ ] Fallback model when a call fails (and a Simulate mission that shows the error pose and recovery).
+- [ ] Sandboxed `run_tests` tool (container).
+- [ ] Public deployment (per-user limits, a secret store for keys, TLS).
+
+### Session log
+
+- 2026-10-22: Streaming and reload reattach built in worktree `worktree-v0.9-streaming`. Found while testing: sending drafts as they arrived could expose the start of a key before redaction recognised it; drafts now stop at the last whitespace. 85 tests and build pass.
+- 2026-10-22: Real OpenRouter streaming smoke test passed (direct call and a full mission) for $0.00017.

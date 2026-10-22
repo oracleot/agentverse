@@ -1,6 +1,6 @@
 import { randomBytes, timingSafeEqual } from 'node:crypto'
 import type { IncomingMessage, ServerResponse } from 'node:http'
-import { parseRunInput } from '../shared/trace.ts'
+import { parseRunInput, type LiveDraft } from '../shared/trace.ts'
 import { buildDeadline, RunManager } from './runs.ts'
 import { providerInfo, type Provider } from '../shared/providers.ts'
 import { modelsFor, starterModel } from '../shared/models.ts'
@@ -180,7 +180,7 @@ export function createApp({ manager, model, configured, provider = 'openai', hos
       return
     }
     if (request.method === 'GET' && !match![2]) {
-      json(response, 200, { runId: run.id, state: run.state, events: run.events })
+      json(response, 200, { runId: run.id, state: run.state, events: run.events, input: run.input })
       return
     }
     if (request.method === 'GET' && match![2] === '/events') {
@@ -189,6 +189,10 @@ export function createApp({ manager, model, configured, provider = 'openai', hos
       response.writeHead(200, { 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-cache, no-transform', Connection: 'keep-alive', 'X-Accel-Buffering': 'no' })
       for (const event of run.events) if (event.sequence > after) response.write(`id: ${event.sequence}\ndata: ${JSON.stringify(event)}\n\n`)
       if (run.state !== 'running') { response.end(); return }
+      // Drafts are not numbered: send what each agent has written so far, then each update.
+      const sendDraft = (draft: LiveDraft) => { if (response.writableLength <= 1_000_000) response.write(`event: draft\ndata: ${JSON.stringify(draft)}\n\n`) }
+      for (const [agentId, text] of run.drafts) sendDraft({ agentId, text, append: false })
+      run.draftListeners.add(sendDraft)
       const heartbeat = setInterval(() => response.write(': heartbeat\n\n'), 15_000)
       const send = (event: typeof run.events[number]) => {
         if (response.writableLength > 1_000_000) { response.destroy(); return }
@@ -196,7 +200,7 @@ export function createApp({ manager, model, configured, provider = 'openai', hos
         if (run.state !== 'running') response.end()
       }
       run.listeners.add(send)
-      response.on('close', () => { clearInterval(heartbeat); run.listeners.delete(send) })
+      response.on('close', () => { clearInterval(heartbeat); run.listeners.delete(send); run.draftListeners.delete(sendDraft) })
       return
     }
     json(response, 405, { error: 'Method not allowed.' })
