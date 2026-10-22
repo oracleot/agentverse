@@ -2,6 +2,7 @@ import { copyFile, mkdir, mkdtemp, readdir, readFile, rm, stat, writeFile } from
 import { tmpdir } from 'node:os'
 import { dirname, isAbsolute, join, relative, resolve, sep } from 'node:path'
 import type { ToolSpec } from './responses.ts'
+import { runTests, sandboxLimits, testFilePattern } from './sandbox.ts'
 import { cleanPath, skipReason, unwritableReason, workspaceLimits as limits, type WorkspaceFile } from '../shared/workspace.ts'
 
 /**
@@ -119,6 +120,20 @@ export const tools: Record<string, Tool> = {
         if (matches.length > toolLimits.matches) { matches.length = toolLimits.matches; matches.push('… more matches not shown; narrow the search.'); break }
       }
       return matches.length ? clip(matches.join('\n')) : 'No matches.'
+    },
+  },
+  run_tests: {
+    name: 'run_tests', risk: 'read',
+    description: `Run the workspace's test files (*.test.ts, *.spec.ts and .js) and get each test's pass or failure. Tests run in a sandbox with the JavaScript language only: no packages, network, timers or files beyond the workspace modules they import. Use test, it, describe and expect as globals, or import them from vitest or node:test; node:assert works too. JSX is not supported. Up to ${sandboxLimits.files} files per call.`,
+    parameters: { type: 'object', properties: { path: { type: 'string', description: 'A test file, or a folder to search for test files. Defaults to the root.' } } },
+    async run(args, root) {
+      const { full, rel } = inside(root, args.path)
+      const files: string[] = []
+      if ((await stat(full)).isFile()) files.push(rel)
+      else for await (const path of filesUnder(root, rel)) if (testFilePattern.test(path) && !unwritableReason(path)) files.push(path)
+      if (!files.length) return 'No test files found. Test files end in .test.ts, .spec.ts, .test.js or .spec.js.'
+      if (files.length > sandboxLimits.files) throw new Error(`Found ${files.length} test files; run a folder or file with at most ${sandboxLimits.files}.`)
+      return clip(await runTests(root, files))
     },
   },
   write_file: {

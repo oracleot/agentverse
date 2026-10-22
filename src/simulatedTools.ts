@@ -5,8 +5,14 @@ import type { WorkspaceFile } from '../shared/workspace.ts'
  * shows exactly what Live's tools would return for the same project. Output formats,
  * limits and error messages match the server's; `server/simulate.test.ts` checks this
  * by running both on the sample projects.
+ *
+ * `run_tests` is the exception: it executes code, which the browser does not do here.
+ * A mission records its output instead, and the sync test checks that recording against
+ * a real run of the server's sandbox.
  */
-export const toolNames = ['list_files', 'read_file', 'search', 'write_file', 'create_files'] as const
+export const toolNames = ['list_files', 'read_file', 'search', 'run_tests', 'write_file', 'create_files'] as const
+/** Tools whose output a mission records, rather than Simulate computing it. */
+export const isRecordedTool = (name: string) => name === 'run_tests'
 const writeTools = new Set(['write_file', 'create_files'])
 export const isWriteTool = (name: string) => writeTools.has(name)
 const limits = { output: 20_000, listing: 400, matches: 100 }
@@ -105,6 +111,7 @@ export class SimulatedWorkspace {
         ? `Wrote ${files[0].path} (${lineCount(files[0].content)} lines) in the workspace copy.`
         : `Created ${files.length} file${files.length === 1 ? '' : 's'} in the workspace copy: ${files.map(file => `${file.path} (${lineCount(file.content)} lines)`).join(', ')}.`
     }
+    if (isRecordedTool(name)) throw new ToolError(`${name} output is recorded in the mission script.`)
     throw new ToolError(`${name} is not a workspace tool.`)
   }
 }

@@ -60,8 +60,10 @@ disagree. Treat them as directional and re-check before relying on them.
 
 ## Cost of a mission
 
-A mission makes team size + 2 calls: one plan and one integration by the
-orchestrator, plus one call per selected specialist. With the recommended
+A mission makes at least selected specialists + 2 calls: one plan and one review
+by the orchestrator, plus one call per selected specialist and one per tool round.
+Each fix round adds a call for every specialist sent back, their tool rounds and
+another review. With the recommended
 team (Sol orchestrator, two Sonnet specialists, one Haiku), the token
 prices are the same as an all-balanced team except for QA, which costs about
 5% as much. Reasoning models count thinking against
