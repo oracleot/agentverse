@@ -22,12 +22,20 @@ test('cards move from To do to Doing to Done as the trace plays', () => {
   assert.equal(backendCard(taskBoard(events, returned)).state, 'done')
 })
 
-test('the full mission ends with every card done', () => {
+test('the full mission ends with every card done, fix round included', () => {
   const events = mission()
   const board = taskBoard(events, events.length - 1)
-  assert.equal(board.length, 3)
+  assert.deepEqual(board.map(t => t.owner), ['backend', 'frontend', 'qa', 'backend', 'qa'])
   assert.ok(board.every(t => t.state === 'done'))
   assert.deepEqual(taskBoard(events, -1), [])
+})
+
+test('fix-round cards join the board when the fix is sent back', () => {
+  const events = mission()
+  const fixRound = events.findIndex(e => e.kind === 'plan' && e.title === 'Fix round 1')
+  assert.equal(taskBoard(events, fixRound).length, 3)
+  const sent = events.findIndex(e => e.kind === 'delegate' && e.title === 'Sent back to Backend')
+  assert.equal(taskBoard(events, sent).at(-1).state, 'todo')
 })
 
 test('the plan puts every specialist\'s first task in To do before anyone is assigned', () => {
@@ -39,7 +47,6 @@ test('the plan puts every specialist\'s first task in To do before anyone is ass
   assert.ok(board.every(t => t.state === 'todo'))
 })
 
-// Live has no fix rounds yet; the board already handles a second assignment for when it does.
 test('a later assignment to the same specialist becomes its own card when it is sent', () => {
   const events = [
     {id: 'p', kind: 'plan', title: 'Plan', detail: '', seconds: 1},

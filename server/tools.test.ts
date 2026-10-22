@@ -63,7 +63,7 @@ test('an uploaded folder leaves out secrets, dependencies and binaries, and tool
 })
 
 test('only known tools from an agent list are executable', () => {
-  assert.deepEqual(toolsFor(['read_file', 'run_tests', 'read_file', 'constructor']).map(tool => tool.name), ['read_file'])
+  assert.deepEqual(toolsFor(['read_file', 'run_tests', 'read_file', 'constructor', 'deploy']).map(tool => tool.name), ['read_file', 'run_tests'])
 })
 
 test('the Responses adapter sends tools, returns calls with replay items, and adds up usage across a retry', async () => {

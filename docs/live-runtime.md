@@ -74,6 +74,27 @@ backend or QA work. Simulation and guided lessons retain their scripted teaching
 Each successful stage records its provider response ID. The office is driven by these
 observed events, including explicit errors and cancellation.
 
+### Dependencies, messages and fix rounds
+
+An assignment can list in `needs` the specialists whose result it must see first, such as
+a frontend that needs the backend's API contract, or QA that tests the backend's change.
+It may only name specialists listed before it, so a plan can't deadlock. A specialist with
+needs starts once they return, and each result it receives is a `working` event from one
+specialist to the other (the office draws it as a violet handoff). Its input carries them as
+`messages`.
+
+After the results return, the orchestrator reviews them with a `send_back` tool. If a
+result shows a real problem, such as a failing test or a missed requirement, it can call
+`send_back` with a note and fixes instead of answering. The note becomes a `plan` event
+*Fix round N*, each fix a `delegate` event *Sent back to …*, and the fixes run like a plan.
+In a fix round, `needs` naming someone listed earlier in the round waits for their new
+result, while naming anyone else hands over their latest result. So a fix round is
+typically *Backend (needs QA), then QA (needs Backend)*: Backend hears QA's findings, and
+QA re-checks Backend's fix. A specialist sent back also sees its own earlier result. Each
+review sees every result so far, the rounds left and, with a budget, the spend so far. After
+`maxFixRounds` (2) rounds the review is offered no tool and must answer. The budget meter
+still checks before every call, so a fix round never overspends.
+
 Live execution generates text and code drafts. Without a workspace it has no filesystem,
 shell, browser or repository tools, and tool names in an agent definition are illustrative.
 A `working` event means a model request was initiated. Drafts and provider text are
@@ -101,10 +122,11 @@ copy, deleted when the mission ends, so approved writes never carry over to the 
 | `list_files` | read | Lists files and folders, recursively, up to 400 entries. |
 | `read_file` | read | Reads a text file, optionally a line range, up to 20,000 characters. |
 | `search` | read | Case-insensitive text search, up to 100 matching lines. |
+| `run_tests` | read | Runs the copy's test files in a sandbox (below) and reports each test's pass or failure. |
 | `write_file` | write | Creates or replaces one file **in the copy only**. Asks first, every time. |
 | `create_files` | write | Creates up to 20 **new** files (100,000 characters) in one call, with one approval for the batch; each file can be opened in the approval card. Refuses paths that already exist. Granted with `write_file`. |
 
-Only the names above run; others (such as `run_tests`) stay illustrative. Paths must stay
+Only the names above run; others stay illustrative. Paths must stay
 inside the copy, and filesystem errors never reveal its location. Each specialist may spend
 up to eight model calls on tools, or 30 when it can write files, then must answer. Missions
 that can write files get a 30-minute deadline instead of ten, because approvals wait on you. Every call becomes a `tool` event
@@ -117,6 +139,25 @@ Results tab, each with a **Download** button, plus **Download all (.zip)**, whic
 folder paths so the result can be unpacked as a project. There is no shell or network tool, and your
 own folder is never changed. Files the agents read go to the provider as part of the
 conversation, so only choose code you are willing to send.
+
+### The test sandbox
+
+`run_tests` (`server/sandbox.ts`) runs test files without a shell or child process. It
+finds `*.test.ts`, `*.spec.ts`, `*.test.js` and `*.spec.js` under the given path (up to 20)
+and runs each in its own QuickJS engine compiled to WebAssembly, inside the server
+process. The guest has the JavaScript language and nothing else: no filesystem, network,
+timers, `process` or packages. Its only way out is `import`, which the runtime resolves to
+files inside the mission's copy, strips TypeScript types from (Node's
+`stripTypeScriptTypes`) and hands over as source. Importing a package or a file outside the
+copy fails that test file. Each file gets 2 seconds, 64 MB of memory and a 1 MB stack; an
+endless loop stops the file, and running out of memory fails the test that did it.
+
+Tests use `test`, `it`, `describe` and `expect` (`toBe`, `toEqual`, `toContain`, `toThrow`,
+`.not` and a few more) as globals, or import them from `vitest`, `@jest/globals` or
+`node:test`; `node:assert` provides the common assertions. JSX is not supported, so test
+logic in `.ts` files. Output lists each file and test with ✓ or ✗, the expected and
+received values, and a total. It has no timings, so the same code always prints the same
+text. Because the guest can't touch anything, `run_tests` needs no approval.
 
 ### Your own key (v0.8)
 

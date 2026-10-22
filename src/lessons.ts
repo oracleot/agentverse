@@ -54,7 +54,7 @@ export const lessons: Lesson[] = [
         ],
         snippet: {file: 'server/orchestrate.ts', code: [
           'const instructions = `You are ${agent.name}, a ${agent.role}. ${agent.instructions}\\n${names.length ? toolBoundary(names) : boundary}`',
-          'let conversation: string | InputItem[] = JSON.stringify({ mission: input.task, plan: plan.summary, assignment: task })',
+          'let conversation: string | InputItem[] = JSON.stringify({ mission: input.task, plan: plan.summary, assignment: task, ...context })',
           'const result = await call({ model: agent.model, instructions, input: conversation,',
         ].join('\n')}},
       {kind: 'concept', title: 'Instructions set the rules',

@@ -63,7 +63,7 @@ This happens in **Simulate** or **Live**.
 4. Choose **Add agent** to recruit another specialist; the team supports up to six.
 5. Your next run uses the changes. In Simulate, a *Team or briefing changed* reminder appears until you run again.
 
-The orchestrator definition is read-only. Only the workspace tools (`list_files`, `read_file`, `search`, `write_file`) do anything, in Simulate and Live; other names, such as `run_tests`, are illustrative.
+The orchestrator definition is read-only. Only the workspace tools (`list_files`, `read_file`, `search`, `run_tests`, `write_file`) do anything, in Simulate and Live; other names are illustrative. `run_tests` runs the project's test files in a sandbox with no network, files or packages, and reports which tests pass.
 
 ## Run a Simulation
 
@@ -75,14 +75,14 @@ Simulate is a free preview of what Live would do with your team.
 
 | Mission | What it shows |
 |---|---|
-| Add due-date filters to the task list | Backend and Frontend each change a file in parallel, with an approval for each; QA reviews and lists test cases |
+| Add due-date filters to the task list | Backend writes the API and its tests first; Frontend builds on Backend's API contract while QA runs the tests. A test fails, so the orchestrator sends Backend back with QA's findings, and QA re-runs the tests: a fix round |
 | Find why users are logged out early | Backend searches, finds and fixes the bug; QA plans the regression test; Frontend stays idle |
 | Make the landing hero work on phones | Frontend fixes the CSS; QA reviews contrast; Backend stays idle |
 | Lesson missions (4) | One agent: no tools, one tool, the agent loop, and an approval with a planted instruction |
 
 **What matches Live.** The plan, assignments, tool calls, approvals and every event's wording are what Live produces, and tool output is real: the calls run on a small sample project that ships with the app. Only the model's choices (the plan, which tools to call, the answers) are scripted. Your team matters: names and models appear in the trace, specialists you recruit stay idle, and if you remove a tool a specialist needs (for example `read_file`), it answers without looking at the code, as it would in Live.
 
-**What doesn't.** A real model may plan differently or choose other tool calls, and Live can't yet do fix rounds, messages between specialists or run tests, so the missions don't show them either.
+**What doesn't.** A real model may plan differently, choose other tool calls, or send different work back after reviewing it. In Simulate, `run_tests` shows output recorded from a real run of the same code, since the browser doesn't run tests itself.
 
 **Run this mission live** under the dropdown opens the same mission in Live. The timeline shows mission time; use the speed dropdown (0.5×, 1×, 2×) to slow playback down or speed it up. To add your own mission, see [Adding a mission](adding-missions.md). If you change the team after a run, a reminder asks you to run again.
 
@@ -91,6 +91,8 @@ This mode is local and makes no AI requests.
 ## Run a live mission
 
 Live mode calls the provider configured for this app. The runtime first builds a plan selecting relevant specialists, then requests work from those specialists, and finally asks the orchestrator to review the results. Specialists not needed for the mission stay idle.
+
+Specialists work in parallel unless one needs another's result first; the result then travels between them as a violet handoff. When the review finds a real problem, such as a failing test, the orchestrator can send fixes back for up to two **fix rounds**, for example to Backend with QA's findings and then to QA to re-check. Each round costs more model calls, and the mission budget still applies.
 
 1. Choose **Live**.
 2. Check the banner. It shows the provider, model and status (*Ready*, *Connecting*, *Setup required* or *Runtime offline*). If setup is required, the banner names the `.env` variables to set; see [live-runtime.md](live-runtime.md). If missions fail with a token-limit message, raise `AGENTVERSE_MAX_OUTPUT_TOKENS` in `.env` (default 16,000) and restart `npm run dev`.

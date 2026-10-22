@@ -1,11 +1,11 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { orchestrate, type TraceEntry } from './orchestrate.ts'
+import { maxFixRounds, orchestrate, type TraceEntry } from './orchestrate.ts'
 import { copyWorkspace, describeCall as liveDescribeCall, runTool, storeWorkspace, tools, toolsFor } from './tools.ts'
 import type { Generator } from './responses.ts'
 import type { Agent, RunEvent } from '../shared/trace.ts'
 import { defaultOrchestrator, type Orchestrator } from '../shared/models.ts'
-import { compileScenario, scenarios, type Scenario } from '../src/scenarios.ts'
+import { compileScenario, resolveScript, scenarios, type Batch, type Scenario, type ScriptedCall } from '../src/scenarios.ts'
 import { findProject, sampleProjects } from '../src/sampleProjects.ts'
 import { describeCall, SimulatedWorkspace, toolNames, usableTools } from '../src/simulatedTools.ts'
 import { initialAgents } from '../src/model.ts'
@@ -13,40 +13,47 @@ import { initialAgents } from '../src/model.ts'
 /**
  * Simulate promises to show what Live would do. These tests hold it to that: the real
  * orchestrator and the real tools run each mission's script, and must emit exactly the
- * events Simulate compiles, apart from timing.
+ * events Simulate compiles, apart from timing: dependencies, messages between
+ * specialists and fix rounds included. Recorded `run_tests` output is checked against
+ * the real sandbox, since it appears in both traces.
  */
 
 /** Runs a mission through the real orchestrator, with a model that follows the mission's script. */
 async function runLive(scenario: Scenario, agents: Agent[], orchestrator: Orchestrator) {
   const project = findProject(scenario.project)
   const plan = compileScenario(scenario, agents, orchestrator).find(event => event.kind === 'plan')
-  const assigned = scenario.assignments.filter(assignment => agents.some(agent => agent.id === assignment.role))
-  const rounds = new Map<string, number>()
+  const script = resolveScript(scenario, agents)
+  const batches = [script.plan, ...script.fixRounds]
+  const assignments = (batch: Batch) => batch.steps.map(step => ({ agentId: step.agent.id, task: step.assignment.task, needs: step.needs.map(need => need.id) }))
+  const toolCall = (name: string, args: Record<string, unknown>, id: string) => ({ text: '', responseId: id, calls: [{ callId: id, name, arguments: JSON.stringify(args) }], items: [{ type: 'function_call', call_id: id, name, arguments: JSON.stringify(args) }] })
+  /** The scripted call each specialist made last, so an approval can be answered as scripted. */
+  const pending = new Map<string, ScriptedCall>()
+  let reviews = 0
   const generate: Generator = async request => {
-    if (request.schema) return { text: JSON.stringify({ summary: plan?.detail, assignments: assigned.map(assignment => ({ agentId: assignment.role, task: assignment.task })) }), responseId: 'plan' }
+    if (request.schema) return { text: JSON.stringify({ summary: plan?.detail, assignments: assignments(script.plan) }), responseId: 'plan' }
     const agent = agents.find(item => request.instructions.startsWith(`You are ${item.name},`))
-    if (!agent) return { text: scenario.answer, responseId: 'final' }
-    const assignment = assigned.find(item => item.role === agent.id)!
-    const round = rounds.get(agent.id) ?? 0
-    rounds.set(agent.id, round + 1)
-    const offered = (request.tools ?? []).map(tool => tool.name)
-    if (!assignment.calls.length || !assignment.calls.every(call => offered.includes(call.tool))) return { text: assignment.withoutTools, responseId: 'no-tools' }
-    const call = assignment.calls[round]
-    if (!call) return { text: assignment.result, responseId: 'answer' }
-    const args = JSON.stringify(call.args)
-    return { text: '', responseId: call.id, calls: [{ callId: call.id, name: call.tool, arguments: args }], items: [{ type: 'function_call', call_id: call.id, name: call.tool, arguments: args }] }
+    if (!agent) {
+      // The review: send the next fix round back while one is scripted, then answer.
+      const round = request.tools?.some(tool => tool.name === 'send_back') ? script.fixRounds[reviews++] : undefined
+      return round ? toolCall('send_back', { note: round.note, fixes: assignments(round) }, `review-${reviews}`) : { text: script.answer, responseId: 'final' }
+    }
+    const input = typeof request.input === 'string' ? request.input : request.input[0].content as string
+    const { round = 0, assignment: task } = JSON.parse(input)
+    const step = batches[round].steps.find(item => item.agent === agent && item.assignment.task === task)!
+    if (!step.works) return { text: step.assignment.withoutTools, responseId: 'no-tools' }
+    const call = step.assignment.calls[typeof request.input === 'string' ? 0 : request.input.filter(item => item.type === 'function_call_output').length]
+    if (!call) return { text: step.assignment.result, responseId: 'answer' }
+    pending.set(agent.id, call)
+    return toolCall(call.tool, call.args, call.id)
   }
   const entries: TraceEntry[] = []
-  const declined = new Set(assigned.flatMap(assignment => assignment.calls.filter(call => call.declined).map(call => call.id)))
-  let approvals = 0
-  const order = assigned.flatMap(assignment => assignment.calls.filter(call => tools[call.tool]?.risk === 'write'))
   await orchestrate({
     input: { task: scenario.briefing, agents, orchestrator },
     generate,
     emit: entry => entries.push(entry),
     signal: new AbortController().signal,
     ...(project ? { openWorkspace: async () => copyWorkspace(await storeWorkspace(project.name, project.files)) } : {}),
-    approve: async () => !declined.has(order[approvals++]?.id),
+    approve: async callId => !pending.get(entries.find(entry => entry.kind === 'approval' && entry.callId === callId)!.to!)?.declined,
   })
   return entries
 }
@@ -94,6 +101,28 @@ test('every mission is a valid, ordered trace that leaves unassigned specialists
       assert.ok(!events.find(event => event.id === `${scenario.id}-${call.id}`)?.detail.startsWith('Error:'), `${scenario.id}: ${call.id} succeeds on the sample project`)
     }
   }
+})
+
+test('missions script needs, fix rounds and recorded test runs as Live can play them', () => {
+  for (const scenario of scenarios) {
+    const batches = [scenario.assignments, ...(scenario.fixRounds ?? []).map(round => round.assignments)]
+    batches.forEach((batch, round) => batch.forEach((assignment, index) => {
+      for (const need of assignment.needs ?? []) assert.ok(batch.slice(0, index).some(earlier => earlier.role === need) || (round > 0 && batches.slice(0, round).flat().some(earlier => earlier.role === need)), `${scenario.id}: ${assignment.role} needs ${need}, who is listed earlier or has returned`)
+      for (const call of assignment.calls) assert.equal(call.tool === 'run_tests', call.output !== undefined, `${scenario.id}: ${call.id} records output only for run_tests`)
+    }))
+    assert.ok((scenario.fixRounds?.length ?? 0) <= maxFixRounds, `${scenario.id}: at most ${maxFixRounds} fix rounds`)
+    assert.equal(!!scenario.fixRounds?.length, !!scenario.answerWithoutFixes, `${scenario.id}: a mission with fix rounds also answers without them`)
+  }
+})
+
+test('the sync covers a QA → fix → re-check loop with messages and real test runs', () => {
+  const events = compileScenario(scenarios.find(scenario => scenario.fixRounds?.length)!, initialAgents)
+  const titles = events.map(event => event.title)
+  for (const title of ['Backend → Frontend', 'QA Tester: run_tests', 'Fix round 1', 'Sent back to Backend', 'QA Tester → Backend', 'Backend → QA Tester']) assert.ok(titles.includes(title), title)
+  const runs = events.filter(event => event.title === 'QA Tester: run_tests').map(event => event.detail.split('\n').at(-1))
+  assert.deepEqual(runs, ['4 passed, 1 failed.', '5 passed, 0 failed.'])
+  // Teams that cannot do the scripted work skip the fix round, as the scripted model would.
+  assert.ok(!compileScenario(scenarios.find(scenario => scenario.fixRounds?.length)!, initialAgents.map(agent => ({ ...agent, tools: [] }))).some(event => event.title.startsWith('Fix round')))
 })
 
 test('a team without any of a mission\'s specialists fails the plan, as Live would', () => {

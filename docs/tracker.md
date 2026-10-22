@@ -351,16 +351,21 @@ Rule: Simulate shows what Live would do with the same team and mission. Only the
 - [ ] Browser: **Use it here** uploading a sample project against a running runtime (blocked in this session: the runtime only accepts the UI on port 5173, which another session was using).
 - [ ] Simulate an approval the user can decline interactively.
 
-## Live fix rounds (planned feature)
+## Live fix rounds
 
 Simulate used to show behaviour Live can't do. It was removed from Simulate to keep the two in step; add it to Live first, then back to the missions.
 
-- [ ] Review rounds: after results return, the orchestrator can send fixes back to a specialist and ask QA to re-check, with a round limit and budget awareness.
-- [ ] Dependencies: an assignment can wait for another's result (for example Frontend waits for Backend's API contract).
-- [ ] Messages between specialists, shown as violet handoffs (the office already draws them).
-- [ ] A sandboxed `run_tests` tool, so QA can verify instead of only reviewing.
-- [ ] Then: restore fix rounds in Simulate missions, extend `server/simulate.test.ts`, and use them in the Part 2 feedback-loop lesson.
+- [x] Review rounds: the review offers a `send_back` tool; up to `maxFixRounds` (2) rounds, then the review must answer. The review input carries `fixRoundsLeft` and, with a budget, the spend; the meter still checks before every call (`server/fixrounds.test.ts`).
+- [x] Dependencies: `needs` on an assignment names specialists listed before it (or, in a fix round, anyone who has returned). It starts once they return and receives their results as `messages`.
+- [x] Messages between specialists: `working` events with `from` and `to` set to specialists, drawn as violet handoffs.
+- [x] Sandboxed `run_tests` (`server/sandbox.ts`): QuickJS compiled to WebAssembly, in-process, so no shell or child process. Imports resolve only to files in the mission's copy, with TypeScript types stripped; 2 s, 64 MB and a 1 MB stack per file; deterministic output. Tests in `server/sandbox.test.ts`.
+- [x] Simulate: `needs`, `fixRounds`, `answerWithoutFixes` and recorded `run_tests` output in `src/scenarios.ts`; `resolveScript` is shared by `compileScenario` and the sync test's scripted model. *Add due-date filters* has a QA → fix → re-check round. `server/simulate.test.ts` covers it for every test team.
+- [ ] Part 2 feedback-loop lesson built on the due-date mission's fix round.
+- [ ] Browser: watch the due-date mission's fix round in Simulate (violet handoffs, the board's fix cards) and run it live against a real provider.
+- [ ] Consider a per-test time limit; today an endless loop stops the whole test file.
+- [ ] Merge with the v0.9 streaming branch (`worktree-v0.9-streaming`), which also changes `server/orchestrate.ts`.
 
 ### Log
 
 - 2026-10-22: User asked for Simulate to sync with Live and for each lesson to be simulated or run live. Found Simulate showed fix rounds, peer messages, `run_tests` and fixed roles that Live doesn't have. Rebuilt Simulate on Live's steps with sample projects and shared missions; lessons now play missions. Fix rounds moved to a planned Live feature. 113 tests and build pass; browser checked Simulate, Learn → Simulate and Learn → Live (without a runtime).
+- 2026-10-22: Built Live fix rounds: `send_back` review rounds (max 2, budget-aware), `needs` dependencies with specialist-to-specialist messages, and a QuickJS/WebAssembly `run_tests` sandbox with no process execution. Restored a fix round in the due-date mission, with recorded test output checked against the real sandbox. 125 tests and build pass. Not browser-checked yet; not run against a real provider.
