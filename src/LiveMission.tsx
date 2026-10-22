@@ -1,5 +1,5 @@
-import { useRef, useState } from 'react'
-import { Check, Download, FileDiff, FolderOpen, FolderPlus, KeyRound, Plus, RotateCcw, ShieldQuestion, X } from 'lucide-react'
+import { useEffect, useRef, useState } from 'react'
+import { Check, Download, FileDiff, FolderOpen, FolderPlus, KeyRound, PenLine, Plus, RotateCcw, ShieldQuestion, X } from 'lucide-react'
 import type { useLiveRun } from './useLiveRun'
 import { Modal } from './Modal'
 import { providerInfo, type Provider } from '../shared/providers'
@@ -85,6 +85,30 @@ export function WorkspaceBar({ live, disabled }: { live: Live; disabled: boolean
     </div>
     <p className="workspace-note">Text files only; dependencies, build output, secrets such as .env, and binaries are left out before upload. They stay in your local runtime for this session. What agents read is sent to the AI provider; their writes need your approval and change only a copy.</p>
     {error && <div className="runtime-error" role="alert">{error}</div>}
+  </div>
+}
+
+/** How much of a draft is shown: the end of it, where the model is writing. */
+const draftShown = 6000
+
+/** What each agent is writing right now, streamed as the model produces it. Finished text moves to the trace. */
+export function LiveDrafts({ live, agents, orchestratorName }: { live: Live; agents: Agent[]; orchestratorName: string }) {
+  const writing = Object.entries(live.drafts).filter(([, text]) => text.trim())
+  if (!writing.length) return null
+  return <section className="live-drafts" aria-label="Writing now">
+    <div className="eyebrow"><PenLine size={12}/> WRITING NOW</div>
+    {writing.map(([agentId, text]) => <Draft key={agentId} name={agentId === 'orchestrator' ? orchestratorName : agents.find(agent => agent.id === agentId)?.name || agentId} text={text}/>)}
+  </section>
+}
+
+function Draft({ name, text }: { name: string; text: string }) {
+  const box = useRef<HTMLPreElement>(null)
+  // Keep the newest text in view unless the reader has scrolled up.
+  const pinned = useRef(true)
+  useEffect(() => { if (box.current && pinned.current) box.current.scrollTop = box.current.scrollHeight }, [text])
+  return <div className="live-draft">
+    <strong><span className="small-led"/> {name}</strong>
+    <pre ref={box} onScroll={event => { const el = event.currentTarget; pinned.current = el.scrollHeight - el.scrollTop - el.clientHeight < 24 }}>{text.length > draftShown ? `…${text.slice(-draftShown)}` : text}</pre>
   </div>
 }
 
