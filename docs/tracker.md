@@ -1,0 +1,230 @@
+# AgentVerse roadmap and build tracker
+
+## Roadmap
+
+| Version | Focus | Status |
+| --- | --- | --- |
+| v0.1 | Interactive 3D simulation | Done |
+| v0.2 | Polished robot animations and environments | Implemented; browser checks carried to v0.6 |
+| v0.3 | Real agent orchestration integration | Implemented; Live cancel/reconnect browser check carried to v0.6 |
+| v0.4 | Guided lessons and interactive challenges | Implemented; reduced-motion and live-playback checks carried to v0.6 |
+| v0.5 | Learn · Simulate · Live modes | Done |
+| v0.6 | The office comes alive, ready to share | In progress |
+
+Open release checks from v0.2–v0.4 are collected under v0.6 below; the original
+items stay unticked in their sections for history.
+
+## v0.1 — Interactive 3D simulation
+
+- [x] Selectable agents and editable configurations.
+- [x] Recruit specialists and generate a scripted mission.
+- [x] Play, pause, step, seek and reset the execution timeline.
+- [x] Inspect delegation, tool and result events.
+
+## v0.2 — Polished robot animations and environments
+
+### Direction
+
+A miniature midnight robotics studio: porcelain robots, articulated limbs,
+illuminated workstations, warm architectural lighting and a city outside.
+Animation should make execution state readable even without the inspector.
+Keep the environment procedural and self-contained, with no model or font downloads.
+
+### Implementation
+
+- [x] Articulated robot with separate head, shoulders, hands and antenna.
+- [x] Idle breathing, assignment attention, working gestures, completion wave and error pose.
+- [x] Smooth transitions between poses; working and handoff motion respect replay pause.
+- [x] Furnished studio with windows, skyline, plants, equipment and architectural lighting.
+- [x] Workstation screen detail, selection ring and visible state labels.
+- [x] Curved delegation/result paths with directional packet animation.
+- [x] Functional camera reset and responsive framing.
+- [x] Motion control that also honors the operating system's reduced motion preference.
+- [x] Updated version badge and project documentation.
+- [x] Midnight and Daybreak lighting presets.
+
+Implementation complete; release remains in progress until the browser checks below pass.
+The error pose is implemented for future runtime events; v0.1's script never emits an error.
+
+### Release checks
+
+- [x] TypeScript and production build pass.
+- [ ] Browser: initial three specialists, all execution states and timeline seeking.
+- [ ] Browser: recruit up to six specialists and inspect every station.
+- [ ] Browser: orbit, zoom, reset camera and resize to narrow screens.
+- [ ] Browser: pause replay and disable motion; check reduced motion behavior.
+
+Browser checks are **blocked**, not passed: local server startup fails with `listen EPERM`
+even with elevated execution, and browser security policy rejects `file:` previews.
+Run `npm run dev` on a host that permits local ports to complete these checks.
+Vite also reports the existing large Three.js bundle; no bundle size target is set for v0.2.
+
+### Session log
+
+- 2026-10-21: Roadmap recorded. v0.2 implementation started from the v0.1 procedural office.
+- 2026-10-21: v0.2 implementation completed and production build passed. Browser release checks blocked by host restrictions; next session should start with visual QA.
+
+## v0.3 — Real agent orchestration integration
+
+### Decision
+
+OpenAI API with a local Node backend, selected by the user on 2026-10-21.
+OpenRouter support added at the user's request, selected with `AGENTVERSE_PROVIDER`.
+The live runtime generates a delegation plan, calls selected relevant specialists in sequence,
+and asks the orchestrator to integrate their results. It returns text and code drafts.
+Filesystem access, shell execution and workspace tools are outside this version's boundary.
+
+### Implementation
+
+- [x] Decide the first supported provider/runtime and execution boundary.
+- [x] Normalize observed request, plan, delegation, working, result and terminal events into typed traces.
+- [x] Stream real execution state into the office and timeline through resumable SSE.
+- [x] Session authentication, origin/Host validation and CSRF protection.
+- [x] Cancellation, per-request and mission timeouts, explicit failure states and reconnection.
+- [x] Redact the configured API key and common bearer/key patterns from trace text.
+- [x] Clearly distinguish simulation from connected execution and disclose API usage before running.
+- [x] Keep credentials on the server and freeze configuration for a live trace.
+- [x] Make mission starts idempotent and recover a lost start response using its known run ID.
+- [x] Bound active missions, retained traces and request sizes.
+- [x] Provide local setup instructions and a single development command for UI and backend.
+- [x] OpenRouter Responses endpoint with separate server credentials and provider-aware UI/errors.
+
+### Release checks
+
+- [x] 22 automated tests: orchestration, cancellation, failure/redaction, input validation, authentication, session isolation, idempotency, SSE replay/disconnect/decoding, provider selection, credential isolation, OpenRouter flow/readiness/errors, startup cleanup, proxy-origin regression and Responses adapter behavior.
+- [x] Frontend/backend TypeScript checks and production build.
+- [x] Live API smoke test with a configured key and Responses-compatible model (OpenRouter).
+- [x] OpenRouter smoke test: `openai/gpt-6-luna`, actual planning, three specialist responses and final review; 14 events in 8.8 seconds.
+- [ ] Browser: live/simulation selection, mission outputs, cancellation, paused view and reconnection.
+- [ ] Browser: finish the outstanding v0.2 visual and motion checks.
+
+Tests use an injected provider and in-process HTTP request/response fixtures. They make
+no API calls and require no listening ports. They do not replace a live API or browser check.
+Shell-based networking remains restricted, but browser access to the user-started server
+now works. The OpenRouter smoke test above made real API requests through that server.
+See [live-runtime.md](live-runtime.md) for configuration, verification and current limits.
+
+### Session log
+
+- 2026-10-21: Rechecked v0.2 preview startup; host restriction persists. User selected OpenAI for v0.3. Live runtime and UI implemented; 16 tests and production build pass. API smoke test and browser release checks remain pending.
+- 2026-10-21: Added OpenRouter provider selection, isolated credentials, runtime labels and error messages. 20 tests pass; live provider smoke tests remain pending.
+- 2026-10-21: Reproduced Offline state in the browser. Backend startup failed because a separate Python process owns port 8787. Moved this checkout's backend configuration to unused port 8788, preserved credentials, and removed the backend watcher that hid startup failure while Vite kept serving. Added a startup cleanup test; 21 tests and build pass. Awaiting a full development-command restart to verify the connection.
+- 2026-10-21: After the user's restart, reproduced POST rejection from Vite's string proxy rewriting Host. Added a failing proxy regression test and replaced shorthand with explicit `changeOrigin: false` for dev and preview. All 22 tests and build pass. Browser verification completed a real OpenRouter mission in 8.8 seconds; [evidence](evidence/openrouter-success.png). Connection issue resolved.
+
+### 2026-10-22 maintenance
+
+- Fixed live planning to select the smallest relevant subset instead of requiring
+  every specialist. Unselected specialists stay idle; duplicate, unknown, empty,
+  and malformed assignments are rejected before dispatch.
+- Added four regression tests covering frontend-only work, multiple selected
+  specialists, full-team work, and invalid subset plans. All 28 tests and the
+  production build pass. Tests use injected responses; live routing verification
+  remains pending.
+- Prepared the first GitHub push: expanded ignore rules, added `.nvmrc` for Node
+  24, updated README setup/test information, and documented remaining Vercel work
+  in [deployment preparation](deployment.md). Source/config/documentation scanning
+  found no obvious credential matches; Git ignore rules were independently checked.
+- Dependency vulnerability audit could not complete because npm registry DNS
+  resolution failed, including on a retry with network access. Run `npm audit`
+  from a working connection before deployment.
+- This directory still has no Git metadata or configured GitHub remote.
+
+## v0.4 — Guided lessons and interactive challenges
+
+- [x] Define learning outcomes and lesson progression: handoffs, specialist work, and mission integration.
+- [x] Build three guided lessons with prepared simulation traces and a dedicated Watch → Understand → Quick check guide.
+- [x] Add conceptual multiple-choice checks with explanations, retries and a clear completion screen.
+- [x] Save completed lesson IDs in browser storage and offer replay for completed lessons.
+- [x] Keep the animated office visible during desktop replay; follow active events within the timeline strip without moving the document.
+- [x] Give the desktop studio a viewport-aware layout with independent inspector/work-area scrolling and a narrow-screen page-flow layout.
+- [x] Browser: replay preserves document scroll, active event follows horizontally, guided challenge completes, progress survives reload, and 390px layout remains in page flow.
+- [ ] Browser: live-run playback alongside the fixed studio and timeline layout.
+- [x] Browser: keyboard-only lesson and challenge flow, modal focus containment/Escape/restoration, and lesson access at 390px.
+- [ ] Browser: system reduced-motion preference.
+
+### Lesson UX rework and themes
+
+- [x] Explain the lesson flow before the walkthrough starts.
+- [x] Replace hidden card-selection progression with explicit Watch and Next actions.
+- [x] Separate lesson examples from the user's editable team and briefing; restore the office on exit.
+- [x] Keep the main guide action visible and use the full desktop height for instruction.
+- [x] Keep a compact office visible above the guide on phones.
+- [x] Give timeline exploration a separate purpose and a clear return-to-moment action.
+- [x] Explain answers and show a takeaway, replay and next-lesson action on completion.
+- [x] Add persistent light/dark interface themes independent of office lighting.
+- [x] Add two automated lesson-flow checks; 24 tests and production build pass.
+- [x] Browser: full walkthrough, wrong/correct answer, keyboard controls, free exploration, configuration on exit, theme persistence and responsive layouts.
+
+### Follow-up usability fixes
+
+- [x] Native modal dialogs contain keyboard focus, support Escape, restore the opener and transfer focus into the lesson guide when it starts.
+- [x] Name sidebar icons independently of hidden text; expose a Lessons button when the sidebar is compact or hidden.
+
+- [x] Make the desktop sidebar independently scroll when its contents exceed the available height.
+- [x] Add an in-app usage guide and a full [user guide](user-guide.md) covering lessons, office controls, team editing, simulation and live execution.
+- [x] Browser: at 1280 × 650, sidebar content exceeds its viewport and can be scrolled; the Guide panel exposes the full help content.
+
+### v0.5 mode clarity (Learn · Simulate · Live)
+
+- [x] Replace the separate lesson/simulation/live state with one persisted mode and a top-bar switcher.
+- [x] Mode colour tokens for light and dark themes; banner with mode, cost and Live readiness.
+- [x] Per-mode panels: inline lesson list, briefing above the office, Live Agent/Results tabs, trace Follow/Cancel, New mission.
+- [x] Remove Prepare mission; stale-run reminder in Simulate; lesson resume after switching modes.
+- [x] Browser: all three modes at desktop and 375px, light and dark, lesson resume, stale reminder, compact sidebar.
+- [x] Five scripted Simulate missions with handoffs, fix rounds and realistic timings; time-paced playback with speed control; slower handoff arrows that complete and overlap.
+- [x] Browser: task-manager mission end to end, including the fix round and handoff arrows; pacing measured at 1.6–2.7s per step.
+- [x] Speed dropdown without label; hidden while a live mission streams, available to replay a finished trace.
+- [x] Side menu: collapse leaves a 52px rail with an expand button (the old expand icon was hidden among the header actions).
+- [x] Full-screen office (window-filling, plus native full screen where allowed) with a timeline dock; Esc exits.
+- [x] Live output budget: default 16,000 tokens, `AGENTVERSE_MAX_OUTPUT_TOKENS`, one retry at double the budget; 3 tests.
+- [x] Browser: live run on the old server reproduced the 4,096-token failure; error state, Results tab, Pause view/Cancel, New mission verified.
+- [x] Browser: after restarting the backend, a live OpenRouter mission (openai/gpt-6-luna) completed in 1:27 with an ~11,900-character integrated answer; no token-limit error.
+- [ ] Automated tests for mode switching (would need a component test setup).
+- [x] Idle and cancelled robots stroll around their station with a walk cycle and return to the desk when assigned; motion off keeps them home.
+- [x] Browser: idle robots stroll in Learn; in a Simulate run, assigned robots walk back and work at their desks while idle QA keeps strolling.
+
+### Session log
+
+- 2026-10-21: Reproduced the timeline cursor's `scrollIntoView()` moving the document to `scrollY=495.5`, taking the office out of view. Scoped event following to horizontal movement in the event strip and added a viewport-owned desktop studio layout with independently scrolling work area and inspector. Implemented three replayable deterministic lessons, event-based challenges and per-browser lesson progress. Browser verified simulation replay, challenge success, progress after reload, and 390px responsive layout. `npm run build` passes. Remaining browser checks are listed above. The checkout has no Git metadata.
+- 2026-10-21: Follow-up fix makes the desktop sidebar independently scrollable. Added a detailed in-app Guide and `docs/user-guide.md`. Browser verified sidebar wheel scrolling and the guide content at 1280 × 650. Production build passes.
+
+- 2026-10-21: Continued from the older v0.4 handoff and confirmed its implementation was already present. Reproduced lesson-dialog focus remaining behind the overlay and unnamed navigation at 1040px; mobile had no lesson entry point. Added shared native dialogs with keyboard wrapping, Escape and focus restoration, named sidebar actions and a compact/mobile Lessons button. Completed Specialists at work using Tab/Shift+Tab/Enter; checked incorrect/correct feedback, saved progress after reload, and mobile access at 390 × 844. A full replay kept document/work scroll at 0 and the office at the same vertical position while the strip advanced to scrollLeft=652. All 22 existing tests and the production build pass. [Browser report](browser-testing-v04.md) records remaining checks and observed development-console warnings.
+
+- 2026-10-21: Reworked lessons after the user found the card-selection mechanics unclear. Added a dedicated introduction, three Watch/Understand moments with explicit Next controls, conceptual questions, retries and a completion takeaway. The prepared lesson team and mission are isolated from free exploration. Added a full-height desktop guide, sticky compact phone office, theme tokens and a saved light/dark toggle. Verified complete keyboard activation, non-advancing timeline exploration, custom team/briefing restoration, theme reload and independent lighting, motion-off copy, 1280 × 650 / 1280 × 800 and 390 × 844 layouts. The new reducer tests cover all three lessons. 24 tests and production build pass; earlier live and system reduced-motion checks remain open.
+
+- 2026-10-22: The user found it hard to tell Learn, Simulation and Live apart. Confirmed in the browser that the Simulation/Live toggle sat below the office out of view, the top-bar mode badge was not clickable, Live looked the same as Simulation, and lessons had two competing primary buttons. Implemented v0.5: one Learn/Simulate/Live switcher, per-mode colours and banner, per-mode panels and controls, inline lessons, Live Results tab and New mission, stale-run reminder, lesson resume. Originals saved in `_backup-before-modes/`. Typecheck passes; 27 tests pass (the Vite proxy test needs the Mac dependencies and was run outside macOS). A real Live run was not started.
+- 2026-10-22: Simulate replaced its single generic script with five missions chosen from a dropdown (`src/scenarios.ts`), each with dependencies, peer handoffs, QA fix loops where relevant, tool-call details and realistic mission seconds. Playback is now paced by mission time with a speed control. Handoff packets travel once over 2.6s with easing and linger, so fast live events no longer cut them short. Added `scripts/scenarios.test.mjs` (5 tests). Lessons keep their original script.
+- 2026-10-22: Follow-ups: unlabeled speed dropdown, side-menu expand rail, full-screen office with a timeline dock, configurable Live output-token budget with an automatic retry, and docs/adding-missions.md. A live OpenRouter run on the not-yet-restarted backend failed at the old 4,096-token cap, confirming the issue.
+
+## v0.6 — The office comes alive, ready to share
+
+### Release hygiene
+
+- [x] Remove `_backup-before-modes/` (moved out of the project before the first commit).
+- [x] Bump `package.json` and the app badge to 0.6.0.
+- [x] Roadmap table updated with v0.5 and v0.6.
+- [ ] Initial commit and push to GitHub (see [deployment.md](deployment.md)).
+- [ ] Code-split Three.js to clear the large-bundle warning.
+
+### Features
+
+- [x] Idle and cancelled robots stroll around their station and walk back when assigned.
+- [ ] Walk the handoff: specialists walk to the orchestrator or a peer's desk to deliver results.
+- [ ] Persist the team and mission in the browser; JSON export/import.
+- [ ] Live: dispatch independent specialists in parallel.
+- [ ] A Simulate mission that uses the error pose and recovers.
+
+### Carried release checks
+
+- [ ] Browser: initial three specialists, all execution states and timeline seeking (v0.2).
+- [ ] Browser: recruit up to six specialists and inspect every station (v0.2).
+- [ ] Browser: orbit, zoom, reset camera and resize to narrow screens (v0.2).
+- [ ] Browser: pause replay, disable motion and system reduced-motion preference (v0.2/v0.4).
+- [ ] Browser: Live cancellation, paused view and reconnection (v0.3).
+- [ ] Browser: live-run playback alongside the fixed studio and timeline layout (v0.4).
+- [ ] Automated tests for mode switching (v0.5).
+
+### Session log
+
+- 2026-10-22: Added idle strolling with a walk cycle; browser-verified in Learn and Simulate, 36 tests pass. Release hygiene: backup folder removed, version 0.6.0, roadmap updated, Git initialised.
+
