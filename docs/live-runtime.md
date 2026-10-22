@@ -66,19 +66,79 @@ runtime; no public deployment or multiuser account system is included.
 The orchestrator requests a structured plan selecting the smallest sufficient subset
 of relevant specialists, with one assignment per selected specialist. Unselected
 specialists stay idle. The backend validates that assignments are nonempty, unique,
-and refer to actual team members, calls selected specialists one at a time with their
-own instructions, and requests a final synthesis. For example, a purely client-side
+and refer to actual team members, calls the selected specialists with their
+own instructions, and requests a final synthesis. Selected specialists work in parallel; if one
+fails, the others finish their current call before the mission stops. For example, a purely client-side
 React versus Nuxt comparison should involve the frontend specialist without inventing
 backend or QA work. Simulation and guided lessons retain their scripted teaching events.
 Each successful stage records its provider response ID. The office is driven by these
 observed events, including explicit errors and cancellation.
 
-Live execution generates text and code drafts. It has no filesystem, shell, browser
-or repository tools. Tool names in an agent definition are not executable permissions
-for this runtime. A `working` event means a model request was initiated, and does not
-claim a workspace tool was used. Drafts and provider text are displayed as plain text.
+Live execution generates text and code drafts. Without a workspace it has no filesystem,
+shell, browser or repository tools, and tool names in an agent definition are illustrative.
+A `working` event means a model request was initiated. Drafts and provider text are
+displayed as plain text.
 
-A successful mission makes `selected specialists + 2` API calls. Each call may use up to
+### Workspace tools (v0.8)
+
+Choose **Choose folder** in the Live mission card and pick a project folder with the
+browser's folder picker. No configuration file is involved. The browser reads the folder
+and keeps only text files: it leaves out dependencies and build output (`node_modules`,
+`dist`, `.git`, …), secrets (`.env*` except `.env.example`, `*.env`, keys, certificates,
+`.npmrc`, credentials), binaries such as images and archives, files over 1 MB, and
+anything past 2,000 files or 20 MB. Only the kept files are uploaded to the runtime,
+which checks the same rules again (`shared/workspace.ts`) and keeps them in a temporary
+folder for that browser session. To build something new, choose an empty folder or
+**New project**: the workspace starts empty. **Change** replaces the folder; **Remove** deletes it.
+It is also deleted when the session expires and when the runtime shuts down. The folder
+cannot change while a mission runs.
+
+Each mission that includes a specialist with a workspace tool works on its own fresh
+copy, deleted when the mission ends, so approved writes never carry over to the next mission.
+
+| Tool | Risk | What it does |
+| --- | --- | --- |
+| `list_files` | read | Lists files and folders, recursively, up to 400 entries. |
+| `read_file` | read | Reads a text file, optionally a line range, up to 20,000 characters. |
+| `search` | read | Case-insensitive text search, up to 100 matching lines. |
+| `write_file` | write | Creates or replaces one file **in the copy only**. Asks first, every time. |
+| `create_files` | write | Creates up to 20 **new** files (100,000 characters) in one call, with one approval for the batch; each file can be opened in the approval card. Refuses paths that already exist. Granted with `write_file`. |
+
+Only the names above run; others (such as `run_tests`) stay illustrative. Paths must stay
+inside the copy, and filesystem errors never reveal its location. Each specialist may spend
+up to eight model calls on tools, or 30 when it can write files, then must answer. Missions
+that can write files get a 30-minute deadline instead of ten, because approvals wait on you. Every call becomes a `tool` event
+addressed to the specialist, and its robot walks to the server racks. A write call is
+checked first (an invalid path or an existing file for `create_files` fails without asking),
+then emits an `approval` event carrying the exact files; the mission waits until you choose **Approve** or
+**Decline** in the mission card (declined after five minutes without an answer, and
+cancelled with the mission). Approved files are listed under **Approved changes** in the
+Results tab, each with a **Download** button, plus **Download all (.zip)**, which keeps the
+folder paths so the result can be unpacked as a project. There is no shell or network tool, and your
+own folder is never changed. Files the agents read go to the provider as part of the
+conversation, so only choose code you are willing to send.
+
+### Your own key (v0.8)
+
+Choose **Use your key** in the Live banner to enter an OpenAI or OpenRouter key. It is sent
+once to the local runtime and kept in that session's memory until the session expires (24
+hours) or the runtime restarts. It is never returned to the browser, stored in browser
+storage, logged or written to traces: each mission redacts it from event text. Missions in
+that session use the key and its provider's model list; agents on **Default** use the `.env`
+model when it is for the same provider, otherwise `openai/gpt-6-luna`. **Remove key** goes
+back to the `.env` configuration. Keys cannot be changed while a mission runs.
+
+### Cost and budget (v0.8)
+
+Each model call's token usage is attached to the event that finishes it (plan, tool, result
+or completion). Cost is the provider's reported figure when it gives one, otherwise an
+estimate from catalogue prices. The Results tab shows the total and a per-agent breakdown;
+the banner shows spend so far. The optional **Budget** (US$0.01–100, default $1.00) stops
+new model calls once the estimate reaches it: calls already in flight finish and are kept,
+then the mission ends with **Budget reached**. A budget is refused when a chosen model has
+no known price.
+
+A successful mission without tools makes `selected specialists + 2` API calls; each tool round adds one. Each call may use up to
 `AGENTVERSE_MAX_OUTPUT_TOKENS` output tokens (default 16,000; allowed 1,024–128,000). Reasoning
 models count their thinking against this budget. If a response stops because it reached the
 limit, the runtime retries that call once with double the budget (up to 128,000); if it still
@@ -118,16 +178,20 @@ sensitive data: avoid putting unrelated secrets in mission briefings.
 
 | Route | Purpose |
 | --- | --- |
-| `GET /api/session` | Establish/reuse a local cookie session; return selected provider, readiness, model and CSRF token. |
+| `GET /api/session` | Establish/reuse a local cookie session; return the effective provider, readiness, default model, CSRF token, whether a session key is in use (`byok`), whether keys can be entered (`keyEntry`) and the workspace `{ name, files }` or null. |
+| `PUT /api/workspace` | Use `{ name, files: [{ path, content }] }` as this session's workspace (an empty list starts a new project); require CSRF header. Paths are relative with forward slashes; invalid or repeated paths are refused; files the rules leave out are skipped. Returns the session description. `DELETE /api/workspace` removes it. 409 while a mission runs. |
+| `PUT /api/key` | Use `{ provider, apiKey }` for this session's missions; require CSRF header. Returns the session description, never the key. `DELETE /api/key` removes it. 409 while a mission runs. |
 | `GET /api/models` | List the models a mission may use and the server's default model. For OpenRouter: the curated picks plus current OpenAI and Claude text models with Structured Outputs, refreshed hourly from OpenRouter's public list (falls back to the curated list offline). For OpenAI: the curated OpenAI models. |
-| `POST /api/runs` | Start a validated mission using `{ task, agents, orchestrator? }`; require CSRF header. Each agent may set `model`; `orchestrator` is `{ name, model }`. An empty or missing model uses the `.env` default; a model outside `GET /api/models` is rejected with 400. Optional `X-Run-ID` is a UUID v4 idempotency key. |
+| `POST /api/runs` | Start a validated mission using `{ task, agents, orchestrator? }`; require CSRF header. Each agent may set `model`; `orchestrator` is `{ name, model }`. Optional `budget` is US dollars (0.01–100). An empty or missing model uses the `.env` default; a model outside `GET /api/models` is rejected with 400. Optional `X-Run-ID` is a UUID v4 idempotency key. |
 | `GET /api/runs/:id` | Retrieve a run snapshot, scoped to the current session. |
 | `GET /api/runs/:id/events?after=N` | Stream events after sequence N as SSE; terminal runs close after replay. |
 | `DELETE /api/runs/:id` | Cancel a run in the same session; require CSRF header. |
+| `POST /api/runs/:id/approvals/:callId` | Answer a pending approval with `{ approved: boolean }`; require CSRF header. 404 once answered or for another session. |
 
 Each SSE data frame is a `LiveEvent`: run ID, strictly increasing sequence number,
-timestamp, elapsed seconds, event kind, title, detail, optional actor IDs and optional
-provider response ID. Unknown kinds, missing sequences and foreign run IDs are rejected
+timestamp, elapsed seconds, event kind, title, detail, optional actor IDs, optional
+provider response ID, optional `usage` (`inputTokens`, `outputTokens`, `cost`) and, for
+approvals and their tool events, a shared `callId`; approvals also carry the `files` they would write. Unknown kinds, missing sequences and foreign run IDs are rejected
 by the client. Heartbeats keep an idle stream open. A slow subscriber is disconnected
 and can resume using its cursor.
 

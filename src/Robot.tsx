@@ -19,8 +19,8 @@ type RobotProps = {
 /** Shared by every robot in the office: where the stations are and which amenity spots are taken. */
 export type Floor = { stations: [number, number, number][]; claims: Map<string, true> }
 
-/** A trip to another station to hand over work: where to stand, in floor coordinates. */
-export type Visit = { id: string; to: Point }
+/** A trip to hand over work or use the server racks: where to stand, in floor coordinates, and optionally how long to stay, which way to face and what to do there. */
+export type Visit = { id: string; to: Point; pause?: number; face?: number; activity?: Activity }
 type Stop = { x: number; z: number; pause?: number; face?: number; activity?: Activity }
 
 /** Home spot in front of the desk, in station coordinates. */
@@ -76,7 +76,7 @@ export function Robot({ color, status, motion, playing, phase, visit, origin, fl
     // At or behind its own desk, a robot leaves through its door first.
     const atDesk = Math.abs(here.x) < 1.33 && here.z < 1.13
     const there = planRoute(atDesk ? door : [here.x + origin[0], here.z + origin[2]], visit.to, floor.stations).map(local)
-    there[there.length - 1] = { ...there[there.length - 1], pause: HANDOVER_SECONDS, face: Math.PI }
+    there[there.length - 1] = { ...there[there.length - 1], pause: visit.pause ?? HANDOVER_SECONDS, face: visit.face ?? Math.PI, activity: visit.activity }
     stroll.current.trip = [
       ...(atDesk ? [{ x: DOOR.x, z: DOOR.y }] : []),
       ...there,

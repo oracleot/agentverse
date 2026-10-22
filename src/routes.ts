@@ -41,6 +41,9 @@ export const spots: Spot[] = [
   { id: 'pod', at: [5.55, 3.9], face: -Math.PI / 4, activity: 'laptop' },
 ]
 
+/** Where a specialist stands at the server racks while it runs a tool. Not an idle outing spot. */
+export const racks: Spot = { id: 'racks', at: [4.9, -3.4], face: Math.PI, activity: 'laptop' }
+
 /** The spot in front of a station where visitors stand. */
 export const doorOf = ([x, , z]: [number, number, number]): Point => [x, z + DOOR_OFFSET]
 

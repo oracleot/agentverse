@@ -11,7 +11,7 @@
 | v0.5 | Learn · Simulate · Live modes | Done |
 | v0.6 | The office comes alive, ready to share | Features shipped; open items below |
 | v0.7 | Models per agent and a named orchestrator | In progress |
-| v0.8 | Tool calls and bring-your-own-key (BYOK) | Planned |
+| v0.8 | Tool calls and bring-your-own-key (BYOK) | In progress |
 
 Open release checks from v0.2–v0.4 are collected under v0.6 below; the original
 items stay unticked in their sections for history.
@@ -252,23 +252,41 @@ See [live-runtime.md](live-runtime.md) for configuration, verification and curre
 - [ ] Live run with mixed models after restarting the backend (`npm run dev`); the running backend predates `/api/models`.
 - [ ] Persist the team, orchestrator and models in the browser (carried from v0.6).
 
-## v0.8 — Tool calls and BYOK (planned)
+## v0.8 — Tool calls and BYOK
 
-- [ ] Tool calls: let specialists call sandboxed tools (read files, run tests) through the Responses tool-calling loop; show tool events in the office and trace.
-- [ ] Bring your own key: enter an OpenRouter or OpenAI key in the app (kept server-side, per session) instead of `.env`.
+Decisions (user, 2026-10-22): build everything listed; users choose the workspace folder in the app (no `.env`), and tools read a per-mission copy; ask before every write; the budget is a USD estimate, and in-flight calls finish when it is reached.
 
-Proposed additions (2026-10-22):
+- [x] Workspace chosen in the app: browser folder picker, filtered in the browser and again on the server, kept per session, deleted on Remove, expiry and shutdown.
+- [x] Approved writes listed in Results with a Download button, and Download all (.zip) with folder paths.
+- [x] Start from an empty folder (or New project); `create_files` batches new files under one approval; writers get 30 tool rounds and a 30-minute mission deadline.
+- [x] Tool calls: specialists call `list_files`, `read_file`, `search` and `write_file` on a per-mission workspace copy through the Responses tool-calling loop (up to eight tool rounds each); tool events appear in the trace.
+- [x] Bring your own key: enter an OpenRouter or OpenAI key in the app; kept server-side in session memory, redacted from traces, never stored in the browser.
+- [x] Cost and token tracking: `usage` from each Responses call, priced from the catalogue (or the provider's own cost); total and per agent in Results, spend so far in the banner.
+- [x] Mission budget cap: no new calls once the estimate reaches the budget; in-flight calls finish; ends with *Budget reached*.
+- [x] Tool approval: every `write_file` waits for Approve / Decline (declined after five minutes); read-only tools run without asking.
+- [x] Tool calls in the office: robots walk to the server racks for each tool call; tool and approval events keep the board card In progress.
+- [x] Parallel specialist dispatch for independent assignments.
+- [x] Persist the team, orchestrator, models and budget in the browser, with JSON export/import.
 
-- [ ] Cost and token tracking: read `usage` from each Responses call, show tokens and estimated cost per agent and per mission using catalogue prices.
-- [ ] Mission budget cap: stop a mission before it exceeds a set amount. Important once BYOK spends the user's own credits and tool loops make extra calls.
-- [ ] Tool approval: a human-in-the-loop prompt before risky tools (writes, shell); read-only tools can run without asking.
-- [ ] Tool calls in the office: robots walk to the server racks when they run a tool; tool calls appear on the trace and mission board.
-- [ ] Parallel specialist dispatch for independent assignments (carried from v0.6), so Live matches Simulate.
-- [ ] Persist the team, orchestrator and models in the browser, with JSON export/import (carried from v0.6/v0.7).
+### Release checks
 
-Later (v0.9+): streamed responses in Live, specialist-to-specialist handoffs in Live plans, a fallback model when a call fails, and public deployment (needs BYOK and per-user limits first).
+- [x] Tests (79) and production build pass.
+- [x] Browser, scripted runtime (no provider calls): enter a key, run a mission with parallel specialists, tool events, an approval card, approve a write, see cost and budget, mission completes; the key is absent from browser storage; tool walk to the racks in Simulate; team saved in the browser.
+- [x] Real OpenRouter mission in the browser (no workspace): parallel specialists, unselected QA stays idle, per-agent cost ($0.0014), board Done.
+- [x] Real OpenRouter mission in the browser with a folder chosen in the app: upload left out `.env`, `node_modules` and a PNG; the model read a file, asked to write it, was approved, and the download had the new content; Remove cleared the folder.
+- [x] Real build from an empty folder in the browser: GPT-6 Luna created a React + Vite task manager as one 4-file batch, one approval, $0.0046; the zip passed `unzip -t`, installed, built, and the app added, completed and filtered tasks.
+- [x] Real OpenRouter tool mission over HTTP (workspace = this repo, via the earlier `.env` setting, GPT-6 Luna + Claude Haiku 5.5): reads, searches, a declined write followed by an approved retry, parallel QA; repo unchanged and copy deleted ($0.0034).
+- [x] Real budget stop: $0.01 cap with GPT-6 Astra; next call blocked, in-flight QA result kept, *Budget reached* at $0.019.
+- [x] Import a team file (invalid file rejected), saved across reload.
+- [ ] Session key with a real provider key (UI flow verified with a scripted runtime; the user should enter their own key).
+- [ ] Security review of BYOK and the workspace tools before any public deployment.
+
+Later (v0.9+): streamed responses in Live, specialist-to-specialist handoffs in Live plans, a fallback model when a call fails, a sandboxed `run_tests` tool (container), and public deployment (needs per-user limits first).
 
 ### Session log
 
 - 2026-10-22: v0.7 started. Researched OpenAI and Claude models from OpenRouter's catalogue and third-party benchmarks; added per-agent models, a named orchestrator, the models endpoint and picker. Found and fixed the missing orchestrator label. 53 tests and build pass. User asked to plan BYOK alongside tool calls in v0.8.
-
+- 2026-10-22: v0.8 built from the handoff. Added the tool loop with a temporary workspace copy and write approvals, session keys, usage and cost, the budget cap, parallel dispatch, tool walks to the racks, and saved/exported teams. Verified the full flow in the browser against a scripted runtime on separate ports (the user's dev server was left running). 70 tests and build pass. Real-provider mission not yet run.
+- 2026-10-22: Real-provider testing after restart: browser mission, tool mission with decline/approve, budget stop and team import all pass. Search titles now show the query. 71 tests pass.
+- 2026-10-22: User pointed out real users cannot edit `.env`. Replaced `AGENTVERSE_WORKSPACE` with a folder picker in the Live card (filtered in the browser, stored per session, copied per mission, deleted on remove/expiry/shutdown) and added downloads for approved writes. Verified in the browser with a real OpenRouter mission. 75 tests pass.
+- 2026-10-22: Building from an empty folder: New project / empty-folder workspaces, `create_files` batch approvals, more rounds and a longer deadline for writers, zip download with folder paths. A real mission built a working React app from an empty folder. 79 tests pass.

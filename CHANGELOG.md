@@ -5,6 +5,22 @@ All notable changes to AgentVerse Studio. The format follows
 [Semantic Versioning](https://semver.org/) while the project is in `0.x` alpha.
 Planned work and release checks live in [docs/tracker.md](docs/tracker.md).
 
+## [0.8.0] — Tool calls and your own key (unreleased)
+
+- **Workspace tools.** Choose a project folder in the Live mission card and specialists can `list_files`, `read_file` and `search` it. Dependencies, build output, secrets and binaries are left out in the browser before upload; the folder is kept for your session only, and each mission works on its own copy.
+- **Build from an empty folder.** Pick an empty folder, or choose **New project**, and ask the team to build something. New files arrive in batches (`create_files`) that you approve in one step, opening each file to review it. Specialists that can write get up to 30 tool rounds and missions up to 30 minutes.
+- **Download all as a zip.** Approved changes download together as a zip that keeps folder paths.
+- **Approve every write.** `write_file` pauses the mission with an Approve / Decline card in the mission briefing. Approved writes change only the mission's copy, never your files, and appear under **Approved changes** in Results with a Download button.
+- **Use your own key.** Enter an OpenAI or OpenRouter key from the Live banner. It stays in the local runtime's memory for that session only, is never stored in the browser and is redacted from traces.
+- **Cost tracking.** Every model call's tokens and estimated cost are recorded. The Results tab shows the mission total and a per-agent breakdown, and the banner shows spend so far.
+- **Mission budget.** Set a budget (default $1.00) beside the briefing. Once the estimate reaches it, no new model calls start and the mission ends with *Budget reached*.
+- **Parallel specialists.** Live now runs the planned specialists at the same time, like Simulate.
+- **Tool walks.** A specialist running a tool walks to the server racks, in Live and in Simulate. Tool calls and approvals appear on the trace and keep their card In progress on the mission board.
+- **Your team is saved** in this browser (agents, orchestrator, models and budget, never the key), with **Export** and **Import** as JSON in the team list.
+- The starter team now lists the real tool names (`list_files`, `read_file`, `search`, `write_file`).
+- Search tool events name the query, such as *search “TODO” in server*.
+- Fixed: the Results tab footer could overlap long mission output.
+
 ## [0.7.0] — Models per agent (unreleased)
 
 - Every specialist and the orchestrator can use its own model. The inspector's **Model** picker lists recommended OpenAI and Claude models with tier and price, then the rest of OpenRouter's OpenAI and Claude catalogue; **Default** keeps the `.env` model. See the [model guide](docs/model-guide.md) for the research behind the picks.

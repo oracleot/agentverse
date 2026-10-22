@@ -6,7 +6,7 @@ import type { Agent, RunEvent, Status, Task } from './model'
 import { positions } from './model'
 import { Robot, type Floor, type Visit } from './Robot'
 import { Bookshelf, CoffeeBar, LoungePod, TaskBoard, type BoardCard } from './Amenities'
-import { doorOf } from './routes'
+import { doorOf, racks } from './routes'
 import { OfficeEnvironment, studioThemes, type StudioTheme } from './OfficeEnvironment'
 
 const stateColors: Record<Status, string> = { idle: '#91a9b5', assigned: '#f4c97d', working: '#77ebca', complete: '#a6caff', error: '#ff867d', cancelled: '#c2b7a9' }
@@ -133,12 +133,17 @@ function useFlights(event: RunEvent | undefined) {
   return flights
 }
 
+/** Seconds a specialist spends at the server racks for one tool call. */
+const TOOL_SECONDS = 2.4
+
 /**
  * When a specialist hands work back to the orchestrator or on to a peer,
- * it walks over to deliver it. Returns that trip, in the sender's own station coordinates.
+ * it walks over to deliver it; when it runs a tool, it walks to the server racks.
+ * Returns that trip, in the sender's own station coordinates.
  */
 function useVisit(event: RunEvent | undefined, agents: Agent[]) {
   return useMemo(() => {
+    if (event?.kind === 'tool' && event.to && agents.some(agent => agent.id === event.to)) return { sender: event.to, visit: { id: event.id, to: racks.at, face: racks.face, pause: TOOL_SECONDS, activity: racks.activity } }
     if (!event?.from || !event.to || event.from === event.to || event.from === 'orchestrator') return undefined
     const place = (id: string) => id === 'orchestrator' ? coordinatorPosition : positions[agents.findIndex(agent => agent.id === id)]
     const from = place(event.from)

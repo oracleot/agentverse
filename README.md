@@ -59,9 +59,9 @@ backend work; see [GitHub and deployment preparation](docs/deployment.md).
 
 ## Current limits (intentional)
 
-**Simulation mode** creates deterministic teaching events and makes no AI requests. **Live mode** uses Responses API calls through the local backend with OpenAI or OpenRouter. It returns text and code drafts, with no repository inspection, file writes or tool execution. Configured tool names remain illustrative and are disabled in live mode.
+**Simulation mode** creates deterministic teaching events and makes no AI requests. **Live mode** uses Responses API calls through the local backend with OpenAI or OpenRouter. Choose a project folder in the app, or start from an empty one, and specialists can read it (`list_files`, `read_file`, `search`), change files (`write_file`) and create new ones in batches (`create_files`). You approve every write, then download the changes from Results, one by one or as a zip; your own files are never changed. You can enter your own OpenAI or OpenRouter key in the app (kept only in the local runtime's memory), see tokens and estimated cost per agent, and cap a mission with a budget. See [the Live runtime guide](docs/live-runtime.md).
 
-**Code view edits JSON definitions**, not executable SDK TypeScript. Sandboxed tool execution, additional provider adapters, persistent live traces and accounts remain future work. Live traces retain a frozen team configuration; switch to Simulation to edit the team for the next run.
+**Code view edits JSON definitions**, not executable SDK TypeScript. Shell and test-running tools, additional provider adapters, persistent live traces and accounts remain future work. Live traces retain a frozen team configuration; switch to Simulation to edit the team for the next run.
 
 The backend binds to loopback and supports one active mission with up to six specialists. It retains the latest 20 traces in memory until restart. Each mission uses up to team size + 2 API calls. Robots and studio furnishings are procedural Three.js geometry; no model or 3D label font downloads are needed. The surrounding UI uses Google Fonts with local fallbacks.
 
@@ -85,10 +85,13 @@ The backend binds to loopback and supports one active mission with up to six spe
 - `shared/trace.ts`: Shared runtime event contract and input validation.
 - `server/responses.ts`: OpenAI/OpenRouter Responses API adapter using native fetch.
 - `server/config.ts`, `shared/providers.ts`: Explicit provider selection and provider metadata.
-- `server/orchestrate.ts`: Planning, sequential specialist dispatch and final integration.
-- `server/runs.ts`: Bounded in-memory runs, cancellation and redacted events.
-- `server/app.ts`: Session authentication and HTTP/SSE routes.
-- `src/runtime.ts`, `src/useLiveRun.ts`, `src/LiveMission.tsx`: Connection, trace consumption, Live status and recovery controls.
+- `server/orchestrate.ts`: Planning, parallel specialist dispatch with the tool loop and approvals, and final integration.
+- `src/zip.ts`: Store-only zip writer for downloading approved changes.
+- `server/tools.ts`, `shared/workspace.ts`, `src/workspaceFolder.ts`: The chosen folder (read in the browser, stored per session, copied per mission) and the `list_files`, `read_file`, `search` and `write_file` tools.
+- `server/meter.ts`: Token cost estimates and the mission budget.
+- `server/runs.ts`: Bounded in-memory runs, cancellation, pending approvals and redacted events.
+- `server/app.ts`: Session authentication, session keys and HTTP/SSE routes.
+- `src/runtime.ts`, `src/useLiveRun.ts`, `src/LiveMission.tsx`, `src/liveUsage.ts`: Connection, trace consumption, Live status, recovery, approvals, the key dialog and cost summary.
 
 ### Local runtime
 
@@ -96,4 +99,4 @@ See [live-runtime.md](docs/live-runtime.md) for the execution boundary, setup, A
 
 ## Verification note
 
-The automated suite passes 53 tests, including the Simulate missions, walking routes, the mission board, per-agent models and the model catalogue, plus backend/startup checks, selective specialist delegation, and two lesson-flow checks covering all three lessons, real event targets, progression guards, question retries and revisiting steps. `npm run build` passes frontend/backend TypeScript checking and produces the production bundle. The current browser checks for the guided walkthrough, question feedback, theme persistence, configuration preservation, scroll behavior, keyboard controls and mobile access are recorded in [the browser report](docs/browser-testing-v04.md) and [the tracker](docs/tracker.md). An actual OpenRouter browser smoke test completed planning, three specialist responses and final review in 8.8 seconds; see [verification evidence](docs/evidence/openrouter-success.png). Vite reports a large bundle warning for the Three.js application. Remaining browser release checks are listed in the tracker.
+The automated suite passes 79 tests, including the v0.8 tool loop, workspace sandbox, approvals, budget, parallel dispatch and session keys, including the Simulate missions, walking routes, the mission board, per-agent models and the model catalogue, plus backend/startup checks, selective specialist delegation, and two lesson-flow checks covering all three lessons, real event targets, progression guards, question retries and revisiting steps. `npm run build` passes frontend/backend TypeScript checking and produces the production bundle. The current browser checks for the guided walkthrough, question feedback, theme persistence, configuration preservation, scroll behavior, keyboard controls and mobile access are recorded in [the browser report](docs/browser-testing-v04.md) and [the tracker](docs/tracker.md). An actual OpenRouter browser smoke test completed planning, three specialist responses and final review in 8.8 seconds; see [verification evidence](docs/evidence/openrouter-success.png). Vite reports a large bundle warning for the Three.js application. Remaining browser release checks are listed in the tracker.

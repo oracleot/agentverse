@@ -79,12 +79,12 @@ test('a frontend-only mission dispatches only the selected specialist and leaves
   await run.done
   assert.equal(run.state, 'complete')
   assert.equal(requests.length, 3)
-  assert.equal(JSON.parse(requests[0].input).mission, mission.task)
+  assert.equal(JSON.parse(requests[0].input as string).mission, mission.task)
   assert.match(requests[0].instructions, /only.*relevant/i)
   assert.deepEqual(run.events.filter(event => event.kind === 'delegate').map(event => event.to), ['frontend'])
   assert.deepEqual(run.events.filter(event => event.kind === 'result').map(event => event.from), ['frontend'])
-  assert.equal(JSON.parse(requests[1].input).mission, mission.task)
-  assert.deepEqual(JSON.parse(requests[2].input).results.map((result: { agent: string }) => result.agent), ['Frontend'])
+  assert.equal(JSON.parse(requests[1].input as string).mission, mission.task)
+  assert.deepEqual(JSON.parse(requests[2].input as string).results.map((result: { agent: string }) => result.agent), ['Frontend'])
   const statuses = statusesAt(mission.agents, run.events, run.events.length - 1)
   assert.equal(statuses.frontend, 'complete')
   assert.equal(statuses.backend, 'idle')
@@ -269,7 +269,7 @@ test('SSE subscription detaches on disconnect; cancellation remains available', 
 test('UTF-8 mission input survives request chunks splitting a character', async () => {
   const mission = { ...input, task: 'Draft café components' }
   let seen = ''
-  const { request, session, manager } = harness(async options => { seen = options.input; throw new Error('Stop after capture') })
+  const { request, session, manager } = harness(async options => { seen = options.input as string; throw new Error('Stop after capture') })
   const encoded = Buffer.from(JSON.stringify(mission))
   const split = encoded.indexOf(Buffer.from('é')) + 1
   const created = await request('POST', '/api/runs', await session(), [encoded.subarray(0, split), encoded.subarray(split)])
@@ -288,7 +288,7 @@ test('Responses adapter sends credentials only upstream and extracts REST output
     assert.equal(body.tools, undefined)
     return Response.json({ id: 'resp_123', status: 'completed', output: [{ type: 'reasoning' }, { type: 'message', content: [{ type: 'output_text', text: 'Result' }] }] })
   }) as typeof fetch })
-  assert.deepEqual(await generate({ instructions: 'Instructions', input: 'Task', schema: { type: 'object' }, signal: new AbortController().signal }), { text: 'Result', responseId: 'resp_123' })
+  assert.deepEqual(await generate({ instructions: 'Instructions', input: 'Task', schema: { type: 'object' }, signal: new AbortController().signal }), { text: 'Result', responseId: 'resp_123', usage: { inputTokens: 0, outputTokens: 0 } })
 })
 
 test('Responses errors, refusal and incomplete output never masquerade as success', async () => {
@@ -374,7 +374,7 @@ test('responses that hit the output-token limit retry once with double the budge
       ? Response.json({ id: 'r1', status: 'incomplete', incomplete_details: { reason: 'max_output_tokens' }, output: [] })
       : Response.json({ id: 'r2', status: 'completed', output: [{ type: 'message', content: [{ type: 'output_text', text: 'Done' }] }] })
   }) as typeof fetch })
-  assert.deepEqual(await generate({ instructions: '', input: '', signal: new AbortController().signal }), { text: 'Done', responseId: 'r2' })
+  assert.deepEqual(await generate({ instructions: '', input: '', signal: new AbortController().signal }), { text: 'Done', responseId: 'r2', usage: { inputTokens: 0, outputTokens: 0 } })
   assert.deepEqual(limits, [2000, 4000])
 })
 

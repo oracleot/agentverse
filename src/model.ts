@@ -1,9 +1,9 @@
 import type { Agent, RunEvent, Status } from '../shared/trace.ts'
 export type { Agent, RunEvent, Status } from '../shared/trace.ts'
 export const initialAgents: Agent[] = [
-{id:'frontend',name:'Frontend',role:'Interface Engineer',instructions:'Build accessible React UI components and report the files changed.',tools:['read_file','write_file'],color:'#58d5ed',emoji:'✦'},
-{id:'backend',name:'Backend',role:'API Engineer',instructions:'Build data and API logic. Report endpoints and important assumptions.',tools:['read_file','write_file'],color:'#67e0b4',emoji:'⬡'},
-{id:'qa',name:'QA Tester',role:'Quality Engineer',instructions:'Review the proposed implementation, identify bugs and suggest tests.',tools:['read_file','run_tests'],color:'#ffc777',emoji:'◇'}
+{id:'frontend',name:'Frontend',role:'Interface Engineer',instructions:'Build accessible React UI components and report the files changed.',tools:['list_files','read_file','search','write_file'],color:'#58d5ed',emoji:'✦'},
+{id:'backend',name:'Backend',role:'API Engineer',instructions:'Build data and API logic. Report endpoints and important assumptions.',tools:['list_files','read_file','search','write_file'],color:'#67e0b4',emoji:'⬡'},
+{id:'qa',name:'QA Tester',role:'Quality Engineer',instructions:'Review the proposed implementation, identify bugs and suggest tests.',tools:['list_files','read_file','search','run_tests'],color:'#ffc777',emoji:'◇'}
 ]
 export const palette=['#58d5ed','#67e0b4','#ffc777','#b29cff','#ff8fac','#96b9ff']
 export const positions: [number,number,number][]=[[-3,0,1.5],[3,0,1.5],[-3,0,-2.0],[3,0,-2.0],[-5,0,-.25],[5,0,-.25]]
@@ -24,7 +24,7 @@ export function statusesAt(agents:Agent[],events:RunEvent[],index:number):Record
  if(index>=0)status.orchestrator='working'
  for(const e of events.slice(0,index+1)){
   if(e.kind==='delegate'&&e.to)status[e.to]='assigned'
-  if((e.kind==='tool'||e.kind==='working')&&e.to)status[e.to]='working'
+  if((e.kind==='tool'||e.kind==='working'||e.kind==='approval')&&e.to)status[e.to]='working'
   if(e.kind==='result'&&e.from)status[e.from]='complete'
   if(e.kind==='complete')status.orchestrator='complete'
   if(e.kind==='error'||e.kind==='cancelled'){
@@ -56,7 +56,7 @@ export function taskBoard(events:RunEvent[],index:number):Task[]{
  for(const e of events.slice(0,index+1)){
   const open=(owner?:string)=>tasks.filter(t=>t.owner===owner&&assigned.has(t.id)&&t.state!=='done')
   if(isAssignment(e)){if(!tasks.some(t=>t.id===e.id))tasks.push(card(e));assigned.add(e.id)}
-  if((e.kind==='tool'||e.kind==='working')&&e.to)open(e.to).forEach(t=>t.state='doing')
+  if((e.kind==='tool'||e.kind==='working'||e.kind==='approval')&&e.to)open(e.to).forEach(t=>t.state='doing')
   if(e.kind==='result'&&e.from)open(e.from).forEach(t=>t.state='done')
  }
  return tasks

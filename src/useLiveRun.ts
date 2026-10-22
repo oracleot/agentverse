@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
 import { terminalKinds, type LiveEvent, type RunInput } from '../shared/trace'
-import { cancelRun, connectRuntime, createRun, streamRun, RuntimeError, type RuntimeSession } from './runtime'
+import { answerApproval, cancelRun, clearKey, clearWorkspace, connectRuntime, createRun, saveKey, streamRun, uploadWorkspace, RuntimeError, type RuntimeSession } from './runtime'
+import type { WorkspaceFile } from '../shared/workspace'
+import type { Provider } from '../shared/providers'
 
 type LiveState = 'idle' | 'starting' | 'running' | 'complete' | 'error' | 'cancelled' | 'disconnected'
 
@@ -93,7 +95,7 @@ export function useLiveRun() {
     let submitted = false
     try {
       const connected = session || await connect(controller.signal)
-      if (!connected?.configured) throw new Error('Configure the selected provider’s API key and model in .env, then restart the runtime.')
+      if (!connected?.configured) throw new Error('Enter an API key, or configure the provider’s key and model in .env and restart the runtime.')
       const id = crypto.randomUUID()
       setRunId(id)
       submitted = true
@@ -128,6 +130,31 @@ export function useLiveRun() {
     if (connected && runId) await attach(runId)
   }
 
+  /** Uses a key for this session (or removes it with an empty key). The key is sent once and never kept in the browser. */
+  const useKey = async (provider: Provider, apiKey: string) => {
+    const connected = session || await connect()
+    if (!connected) throw new Error('Local runtime unavailable. Start the app with npm run dev.')
+    const updated = apiKey ? await saveKey(provider, apiKey, connected) : await clearKey(connected)
+    setSession(updated)
+    setConnection(updated.configured ? 'ready' : 'setup')
+    setError('')
+    return updated
+  }
+
+  /** Gives this session's missions a folder to work on (or removes it with no files). */
+  const useWorkspace = async (name: string, files: WorkspaceFile[] | null) => {
+    const connected = session || await connect()
+    if (!connected) throw new Error('Local runtime unavailable. Start the app with npm run dev.')
+    const updated = files ? await uploadWorkspace(name, files, connected) : await clearWorkspace(connected)
+    setSession(updated)
+    return updated
+  }
+
+  const approve = async (callId: string, approved: boolean) => {
+    if (!runId || !session) return
+    try { await answerApproval(runId, callId, approved, session) } catch (failure) { setError(failure instanceof Error ? failure.message : 'The answer could not be sent.') }
+  }
+
   /** Discards a finished trace so the team can be edited for the next mission. */
   const clear = () => {
     if (active.current) return
@@ -138,5 +165,5 @@ export function useLiveRun() {
     setError('')
   }
 
-  return { session, connection, state, events, error, runId, active: state === 'starting' || state === 'running' || state === 'disconnected', connect, start, cancel, reconnect, clear }
+  return { session, connection, state, events, error, runId, active: state === 'starting' || state === 'running' || state === 'disconnected', connect, start, cancel, reconnect, clear, useKey, useWorkspace, approve }
 }

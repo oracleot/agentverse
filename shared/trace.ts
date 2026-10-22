@@ -1,8 +1,11 @@
 import { defaultOrchestrator, isModelId, type Orchestrator } from './models.ts'
+import type { WorkspaceFile } from './workspace.ts'
 export type Status = 'idle' | 'assigned' | 'working' | 'complete' | 'error' | 'cancelled'
 /** `model` is empty or absent to use the server's default model. */
 export type Agent = { id: string; name: string; role: string; instructions: string; tools: string[]; color: string; emoji: string; model?: string }
-export const eventKinds = ['request', 'plan', 'delegate', 'working', 'tool', 'result', 'complete', 'error', 'cancelled'] as const
+export const eventKinds = ['request', 'plan', 'delegate', 'working', 'tool', 'approval', 'result', 'complete', 'error', 'cancelled'] as const
+/** Tokens a model call used, and its cost in USD: the provider's figure when it reports one, otherwise estimated from catalogue prices. */
+export type Usage = { inputTokens: number; outputTokens: number; cost: number }
 export type RunEvent = {
   id: string
   kind: typeof eventKinds[number]
@@ -18,8 +21,16 @@ export type LiveEvent = RunEvent & {
   sequence: number
   timestamp: string
   responseId?: string
+  /** Model calls that finished with this event. */
+  usage?: Usage
+  /** Links an `approval` request to the `tool` event that resolves it. */
+  callId?: string
+  /** The files an approval would write, with their complete content. */
+  files?: WorkspaceFile[]
 }
-export type RunInput = { task: string; agents: Agent[]; orchestrator: Orchestrator }
+/** `budget` caps a mission's estimated spend in USD; absent means no cap. */
+export type RunInput = { task: string; agents: Agent[]; orchestrator: Orchestrator; budget?: number }
+export const maxBudget = 100
 export type RunState = 'running' | 'complete' | 'error' | 'cancelled'
 export const terminalKinds = new Set<string>(['complete', 'error', 'cancelled'])
 
@@ -52,7 +63,8 @@ export function parseRunInput(value: unknown): RunInput {
   const lead = (input.orchestrator ?? {}) as Record<string, unknown>
   if (typeof lead !== 'object' || (lead.name !== undefined && (typeof lead.name !== 'string' || !lead.name.trim() || lead.name.length > 32))) throw new Error('Orchestrator name must contain 1–32 characters.')
   const orchestrator = { name: typeof lead.name === 'string' ? lead.name.trim() : defaultOrchestrator.name, model: parseModel(lead.model, 'orchestrator') }
-  return { task: input.task.trim(), agents, orchestrator }
+  if (input.budget !== undefined && input.budget !== null && (typeof input.budget !== 'number' || !Number.isFinite(input.budget) || input.budget < 0.01 || input.budget > maxBudget)) throw new Error(`Budget must be from $0.01 to $${maxBudget}.`)
+  return { task: input.task.trim(), agents, orchestrator, ...(typeof input.budget === 'number' ? { budget: input.budget } : {}) }
 }
 
 export function parseLiveEvent(value: unknown): LiveEvent {
@@ -62,6 +74,9 @@ export function parseLiveEvent(value: unknown): LiveEvent {
     || !eventKinds.includes(event.kind as RunEvent['kind']) || !Number.isInteger(event.sequence) || Number(event.sequence) < 1
     || typeof event.seconds !== 'number' || !Number.isFinite(event.seconds) || event.seconds < 0
     || typeof event.timestamp !== 'string' || !Number.isFinite(Date.parse(event.timestamp))
-    || (event.from !== undefined && typeof event.from !== 'string') || (event.to !== undefined && typeof event.to !== 'string')) throw new Error('Invalid runtime event.')
+    || (event.from !== undefined && typeof event.from !== 'string') || (event.to !== undefined && typeof event.to !== 'string')
+    || (event.callId !== undefined && typeof event.callId !== 'string') || (event.files !== undefined && (!Array.isArray(event.files) || !event.files.every(file => file && typeof file.path === 'string' && typeof file.content === 'string'))) || (event.usage !== undefined && !isUsage(event.usage))) throw new Error('Invalid runtime event.')
   return event as LiveEvent
 }
+
+const isUsage = (value: unknown) => !!value && typeof value === 'object' && (['inputTokens', 'outputTokens', 'cost'] as const).every(field => { const n = (value as Record<string, unknown>)[field]; return typeof n === 'number' && Number.isFinite(n) && n >= 0 })

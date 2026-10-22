@@ -27,6 +27,9 @@ export const suggestedModels: Record<string, string> = {
   qa: 'anthropic/claude-haiku-5.5',
 }
 
+/** Default model for a key entered in the app when `.env` names none for that provider: the cheapest recommended pick. */
+export const starterModel = 'openai/gpt-6-luna'
+
 export const defaultOrchestrator = { name: 'Orchestrator', model: '' }
 export type Orchestrator = typeof defaultOrchestrator
 

@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {doorOf, planRoute, spots, stationObstacle} from '../src/routes.ts'
+import {doorOf, planRoute, racks, spots, stationObstacle} from '../src/routes.ts'
 import {positions} from '../src/model.ts'
 
 const coordinator = [0, 0, -1.1]
@@ -50,7 +50,7 @@ test('a blocked path turns around the desk in the way', () => {
 })
 
 test('every amenity spot is reachable from every station and back', () => {
-  for (const spot of spots) {
+  for (const spot of [...spots, racks]) {
     for (const rect of stations.map(stationObstacle)) assert.ok(spot.at[0] <= rect.minX || spot.at[0] >= rect.maxX || spot.at[1] <= rect.minZ || spot.at[1] >= rect.maxZ, `${spot.id} is clear of desks`)
     for (const station of stations) {
       const there = planRoute(doorOf(station), spot.at, stations)

@@ -1,7 +1,9 @@
 import { parseLiveEvent, type LiveEvent, type RunInput } from '../shared/trace.ts'
 import type { Provider } from '../shared/providers.ts'
+import type { WorkspaceFile, WorkspaceInfo } from '../shared/workspace.ts'
 
-export type RuntimeSession = { csrf: string; configured: boolean; model: string; provider: Provider }
+/** `byok` is true while this session uses a key entered in the app; `keyEntry` says whether the runtime accepts one. `workspace` is the folder chosen for tools, if any. */
+export type RuntimeSession = { csrf: string; configured: boolean; model: string; provider: Provider; byok?: boolean; keyEntry?: boolean; workspace?: WorkspaceInfo | null }
 
 export class RuntimeError extends Error {
   status: number
@@ -25,6 +27,28 @@ export function connectRuntime(signal?: AbortSignal) {
 
 export function createRun(input: RunInput, session: RuntimeSession, runId: string, signal: AbortSignal) {
   return jsonRequest<{ runId: string }>('/api/runs', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': session.csrf, 'X-Run-ID': runId }, body: JSON.stringify(input), signal })
+}
+
+/** Sends a key to the local runtime, which keeps it in memory for this session only. */
+export function saveKey(provider: Provider, apiKey: string, session: RuntimeSession) {
+  return jsonRequest<RuntimeSession>('/api/key', { method: 'PUT', headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': session.csrf }, body: JSON.stringify({ provider, apiKey }) })
+}
+
+/** Uploads a chosen folder's text files; the runtime keeps them for this session only. */
+export function uploadWorkspace(name: string, files: WorkspaceFile[], session: RuntimeSession) {
+  return jsonRequest<RuntimeSession>('/api/workspace', { method: 'PUT', headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': session.csrf }, body: JSON.stringify({ name, files }) })
+}
+
+export function clearWorkspace(session: RuntimeSession) {
+  return jsonRequest<RuntimeSession>('/api/workspace', { method: 'DELETE', headers: { 'X-CSRF-Token': session.csrf } })
+}
+
+export function clearKey(session: RuntimeSession) {
+  return jsonRequest<RuntimeSession>('/api/key', { method: 'DELETE', headers: { 'X-CSRF-Token': session.csrf } })
+}
+
+export function answerApproval(runId: string, callId: string, approved: boolean, session: RuntimeSession) {
+  return jsonRequest(`/api/runs/${encodeURIComponent(runId)}/approvals/${encodeURIComponent(callId)}`, { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': session.csrf }, body: JSON.stringify({ approved }) })
 }
 
 export function cancelRun(runId: string, session: RuntimeSession) {
@@ -58,7 +82,8 @@ export async function readEventStream(body: ReadableStream<Uint8Array>, runId: s
         }
         boundary = pending.indexOf('\n\n')
       }
-      if (pending.length > 128_000) throw new Error('Runtime event exceeded the supported size.')
+      // Approval events carry up to 100,000 characters of proposed files.
+      if (pending.length > 600_000) throw new Error('Runtime event exceeded the supported size.')
       if (chunk.done) {
         if (pending.trim() && !pending.trim().startsWith(':')) throw new Error('The runtime stream ended with an incomplete event.')
         break

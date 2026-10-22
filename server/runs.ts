@@ -1,11 +1,13 @@
 import { randomUUID } from 'node:crypto'
 import { orchestrate, type TraceEntry } from './orchestrate.ts'
 import type { Generator } from './responses.ts'
+import type { Meter } from './meter.ts'
+import type { Workspace } from './tools.ts'
 import { terminalKinds, type LiveEvent, type RunInput, type RunState } from '../shared/trace.ts'
 
-export function createRedactor(secret: string) {
+export function createRedactor(...secrets: string[]) {
   return (text: string) => {
-    const scrubbed = secret ? text.split(secret).join('[REDACTED]') : text
+    const scrubbed = secrets.reduce((value, secret) => secret ? value.split(secret).join('[REDACTED]') : value, text)
     return scrubbed.replace(/\bsk-[a-zA-Z0-9_-]{8,}/g, '[REDACTED]').replace(/Bearer\s+[a-zA-Z0-9._-]+/gi, 'Bearer [REDACTED]')
   }
 }
@@ -17,8 +19,20 @@ export type Run = {
   events: LiveEvent[]
   controller: AbortController
   listeners: Set<(event: LiveEvent) => void>
+  /** Risky tool calls waiting for the user, by call ID. */
+  approvals: Map<string, (approved: boolean) => void>
   done: Promise<void>
 }
+
+/** Per-mission overrides: a session's own key (`generate` plus `secret` to redact), cost metering, a workspace for tools and a longer `deadline` (ms). */
+export type RunOptions = { generate?: Generator; secret?: string; meter?: Meter; openWorkspace?: () => Promise<Workspace>; deadline?: number }
+
+/** Time a mission may take. Missions that build files get `buildDeadline`, since approvals wait on the user. */
+export const missionDeadline = 600_000
+export const buildDeadline = 1_800_000
+
+/** An unanswered approval is declined after this long, so a forgotten prompt cannot hold a mission open. */
+export const approvalTimeout = 300_000
 
 export class RunManager {
   runs = new Map<string, Run>()
@@ -30,7 +44,7 @@ export class RunManager {
     this.redact = redact
   }
 
-  start(input: RunInput, owner: string, id: string = randomUUID()): Run {
+  start(input: RunInput, owner: string, id: string = randomUUID(), options: RunOptions = {}): Run {
     const existing = this.runs.get(id)
     if (existing) {
       if (existing.owner === owner) return existing
@@ -38,25 +52,36 @@ export class RunManager {
     }
     if ([...this.runs.values()].some(run => run.state === 'running')) throw new Error('Another mission is running. Wait for it to finish or cancel it first.')
     while (this.runs.size >= 20) this.runs.delete(this.runs.keys().next().value!)
-    const run: Run = { id, owner, state: 'running', events: [], controller: new AbortController(), listeners: new Set(), done: Promise.resolve() }
+    const run: Run = { id, owner, state: 'running', events: [], controller: new AbortController(), listeners: new Set(), approvals: new Map(), done: Promise.resolve() }
     const started = Date.now()
+    const own = options.secret ? createRedactor(options.secret) : (text: string) => text
+    const redact = (text: string) => this.redact(own(text))
     this.runs.set(run.id, run)
     const emit = (entry: TraceEntry) => {
       if (run.state !== 'running') return
       const sequence = run.events.length + 1
-      const event: LiveEvent = { ...entry, title: this.redact(entry.title).slice(0, 200), detail: this.redact(entry.detail).slice(0, 32_000), id: `${run.id}:${sequence}`, runId: run.id, sequence, source: 'live', timestamp: new Date().toISOString(), seconds: Math.round((Date.now() - started) / 100) / 10 }
+      const event: LiveEvent = { ...entry, title: redact(entry.title).slice(0, 200), detail: redact(entry.detail).slice(0, 32_000), ...(entry.files ? { files: entry.files.map(file => ({ path: file.path, content: redact(file.content) })) } : {}), id: `${run.id}:${sequence}`, runId: run.id, sequence, source: 'live', timestamp: new Date().toISOString(), seconds: Math.round((Date.now() - started) / 100) / 10 }
       run.events.push(event)
       if (terminalKinds.has(event.kind)) run.state = event.kind as RunState
       for (const listener of run.listeners) listener(event)
     }
-    const deadline = setTimeout(() => run.controller.abort(new Error('Mission exceeded the ten minute limit.')), 600_000)
+    const approve = (callId: string, signal: AbortSignal) => new Promise<boolean>((resolve, reject) => {
+      const settle = (approved: boolean) => { clearTimeout(timer); signal.removeEventListener('abort', stop); run.approvals.delete(callId); resolve(approved) }
+      const stop = () => { clearTimeout(timer); run.approvals.delete(callId); reject(signal.reason) }
+      const timer = setTimeout(() => settle(false), approvalTimeout)
+      run.approvals.set(callId, settle)
+      signal.addEventListener('abort', stop, { once: true })
+    })
+    const limit = options.deadline ?? missionDeadline
+    const deadline = setTimeout(() => run.controller.abort(new Error(`Mission exceeded the ${limit / 60_000} minute limit.`)), limit)
     run.controller.signal.addEventListener('abort', () => {
       const reason = run.controller.signal.reason
       emit({ kind: 'cancelled', title: 'Mission cancelled', detail: reason instanceof Error ? reason.message : 'The mission was cancelled. Completed results remain available.', from: 'orchestrator' })
     }, { once: true })
-    run.done = Promise.resolve().then(() => orchestrate({ input, generate: this.generate, emit, signal: run.controller.signal }))
+    run.done = Promise.resolve().then(() => orchestrate({ input, generate: options.generate ?? this.generate, emit, signal: run.controller.signal, meter: options.meter, openWorkspace: options.openWorkspace, approve }))
       .catch(error => {
-        emit({ kind: 'error', title: 'Mission failed', detail: error instanceof Error ? error.message : 'The runtime could not complete the mission.', from: 'orchestrator' })
+        const budget = error instanceof Error && error.name === 'BudgetError'
+        emit({ kind: 'error', title: budget ? 'Budget reached' : 'Mission failed', detail: error instanceof Error ? error.message : 'The runtime could not complete the mission.', from: 'orchestrator' })
       }).finally(() => clearTimeout(deadline))
     return run
   }
