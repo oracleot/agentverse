@@ -310,7 +310,8 @@ Decision (user, 2026-10-22): start v0.9 with streaming in its own worktree and o
 - [x] A page reload reattaches to the tab's mission (ID in session storage) with its team snapshot from `GET /api/runs/:id`.
 - [x] Tests: streamed parsing, retry restart, broken streams, draft batching, ordering, redaction and SSE draft frames (85 total).
 - [x] Browser, streaming scripted runtime: three parallel drafts, the orchestrator's review, reload mid-mission and after completion.
-- [ ] Real provider smoke test of streaming (OpenRouter and OpenAI).
+- [x] Real OpenRouter smoke test of streaming (2026-10-22, GPT-6 Luna, $0.00017): a direct call streamed 27 deltas that matched the final text; a one-specialist mission streamed the specialist's and the review's drafts, each ended before its trace event, no draft left open, no key in drafts or trace.
+- [ ] Real OpenAI smoke test of streaming (no OpenAI key configured here).
 - [ ] Specialist-to-specialist handoffs in Live plans.
 - [ ] Fallback model when a call fails (and a Simulate mission that shows the error pose and recovery).
 - [ ] Sandboxed `run_tests` tool (container).
@@ -319,3 +320,4 @@ Decision (user, 2026-10-22): start v0.9 with streaming in its own worktree and o
 ### Session log
 
 - 2026-10-22: Streaming and reload reattach built in worktree `worktree-v0.9-streaming`. Found while testing: sending drafts as they arrived could expose the start of a key before redaction recognised it; drafts now stop at the last whitespace. 85 tests and build pass.
+- 2026-10-22: Real OpenRouter streaming smoke test passed (direct call and a full mission) for $0.00017.
