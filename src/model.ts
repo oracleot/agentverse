@@ -34,3 +34,21 @@ export function statusesAt(agents:Agent[],events:RunEvent[],index:number):Record
  }
  return status
 }
+export type TaskState='todo'|'doing'|'done'
+export type Task={id:string;owner:string;text:string;state:TaskState}
+/** Short task name from an assignment: the first clause, without the lesson script's "Instruction:" prefix. */
+export function taskText(detail:string){
+ const text=detail.replace(/^Instruction:\s*/i,'').split(/(?<=[.:;])\s|\n/)[0].replace(/[.:;]$/,'').trim()
+ return text.length>72?`${text.slice(0,69).trimEnd()}…`:text
+}
+/** Task board at a point in the trace: one card per assignment, moving to Doing when its owner starts and Done when they return. */
+export function taskBoard(events:RunEvent[],index:number):Task[]{
+ const tasks:Task[]=[]
+ for(const e of events.slice(0,index+1)){
+  const open=(owner?:string)=>tasks.filter(t=>t.owner===owner&&t.state!=='done')
+  if(e.kind==='delegate'&&e.to&&e.to!=='orchestrator')tasks.push({id:e.id,owner:e.to,text:taskText(e.detail),state:'todo'})
+  if((e.kind==='tool'||e.kind==='working')&&e.to)open(e.to).forEach(t=>t.state='doing')
+  if(e.kind==='result'&&e.from)open(e.from).forEach(t=>t.state='done')
+ }
+ return tasks
+}

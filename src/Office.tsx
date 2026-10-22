@@ -2,9 +2,11 @@ import { Canvas, useFrame, useThree } from '@react-three/fiber'
 import { Html, Line, OrbitControls, OrthographicCamera, RoundedBox } from '@react-three/drei'
 import { useEffect, useMemo, useRef, useState, type ComponentRef, type CSSProperties } from 'react'
 import * as THREE from 'three'
-import type { Agent, RunEvent, Status } from './model'
+import type { Agent, RunEvent, Status, Task } from './model'
 import { positions } from './model'
-import { Robot } from './Robot'
+import { Robot, type Floor, type Visit } from './Robot'
+import { Bookshelf, CoffeeBar, LoungePod, TaskBoard, type BoardCard } from './Amenities'
+import { doorOf, planRoute } from './routes'
 import { OfficeEnvironment, studioThemes, type StudioTheme } from './OfficeEnvironment'
 
 const stateColors: Record<Status, string> = { idle: '#91a9b5', assigned: '#f4c97d', working: '#77ebca', complete: '#a6caff', error: '#ff867d', cancelled: '#c2b7a9' }
@@ -37,16 +39,18 @@ type StationProps = {
   motion: boolean
   playing: boolean
   phase: number
+  visit?: Visit
+  floor: Floor
   onSelect: (id: string) => void
 }
 
-function Station({ id, name, color, position, status, selected, motion, playing, phase, onSelect }: StationProps) {
+function Station({ id, name, color, position, status, selected, motion, playing, phase, visit, floor, onSelect }: StationProps) {
   const [hovered, setHovered] = useState(false)
   return <group position={position} onClick={event => { event.stopPropagation(); onSelect(id) }} onPointerOver={event => { event.stopPropagation(); setHovered(true) }} onPointerOut={() => setHovered(false)}>
     <mesh position={[0, 0.005, 0.4]} receiveShadow><cylinderGeometry args={[1.37, 1.4, 0.06, 48]} /><meshStandardMaterial color={selected ? '#486468' : '#3b5057'} roughness={0.8} /></mesh>
     <mesh position={[0, 0.04, 0.4]} rotation={[-Math.PI / 2, 0, 0]}><torusGeometry args={[1.34, selected || hovered ? 0.026 : 0.012, 6, 64]} /><meshBasicMaterial color={selected || hovered ? color : '#688284'} transparent opacity={selected || hovered ? 0.9 : 0.35} /></mesh>
     <Desk color={color} status={status} />
-    <Robot color={color} status={status} motion={motion} playing={playing} phase={phase} />
+    <Robot color={color} status={status} motion={motion} playing={playing} phase={phase} visit={visit} origin={position} floor={floor} />
     <Html position={[0, id === 'orchestrator' ? 2.45 : 2.25, 0.45]} center zIndexRange={[20, 0]}>
       <button className={`station-label ${selected ? 'selected' : ''}`} style={{ '--station-color': color } as CSSProperties} onClick={event => { event.stopPropagation(); onSelect(id) }} aria-label={`Inspect ${name}, ${status}`} aria-pressed={selected}>
         <span className="station-name">{id === 'orchestrator' && <span className="coordinator-star">✳</span>}{name}</span>
@@ -128,6 +132,23 @@ function useFlights(event: RunEvent | undefined) {
   return flights
 }
 
+/**
+ * When a specialist hands work back to the orchestrator or on to a peer,
+ * it walks over to deliver it. Returns that trip, in the sender's own station coordinates.
+ */
+function useVisit(event: RunEvent | undefined, agents: Agent[]) {
+  return useMemo(() => {
+    if (!event?.from || !event.to || event.from === event.to || event.from === 'orchestrator') return undefined
+    const stations = [coordinatorPosition, ...agents.map((_, index) => positions[index])]
+    const place = (id: string) => id === 'orchestrator' ? coordinatorPosition : positions[agents.findIndex(agent => agent.id === id)]
+    const from = place(event.from)
+    const to = place(event.to)
+    if (!from || !to) return undefined
+    const route = planRoute(doorOf(from), doorOf(to), stations).map(([x, z]): [number, number] => [x - from[0], z - from[2]])
+    return { sender: event.from, visit: { id: event.id, route } }
+  }, [event?.id, agents])
+}
+
 function CameraRig({ reset }: { reset: number }) {
   const { size, camera } = useThree()
   const controls = useRef<ComponentRef<typeof OrbitControls>>(null)
@@ -159,11 +180,19 @@ type OfficeProps = {
   motion: boolean
   theme: StudioTheme
   cameraReset: number
+  tasks: Task[]
 }
 
-export function Office({ agents, status, selected, onSelect, event, playing, motion, theme, cameraReset }: OfficeProps) {
+export function Office({ agents, status, selected, onSelect, event, playing, motion, theme, cameraReset, tasks }: OfficeProps) {
   const colors = studioThemes[theme]
   const flights = useFlights(event)
+  const trip = useVisit(event, agents)
+  const [floor] = useState<Floor>(() => ({ stations: [], claims: new Map() }))
+  floor.stations = [coordinatorPosition, ...agents.map((_, index) => positions[index])]
+  const cards = useMemo<BoardCard[]>(() => tasks.map(task => {
+    const agent = agents.find(item => item.id === task.owner)
+    return { ...task, name: agent?.name || task.owner, color: agent?.color || '#c2b0ff' }
+  }), [tasks, agents])
   const staticHandoff = !motion && event?.from && event.to && event.from !== event.to ? event : undefined
   return <Canvas shadows frameloop={motion ? 'always' : 'demand'} dpr={[1, 1.6]} gl={{ antialias: true }} aria-label="Interactive 3D agent studio. Select an agent using its label or the team navigation.">
     <color attach="background" args={[colors.background]} />
@@ -174,8 +203,12 @@ export function Office({ agents, status, selected, onSelect, event, playing, mot
     <pointLight position={[0, 4, -3.5]} intensity={18} distance={12} color="#ffcc8b" />
     <pointLight position={[5, 3, 3]} intensity={9} distance={10} color="#8de3d3" />
     <OfficeEnvironment theme={theme} />
-    <Station id="orchestrator" name="Orchestrator" color="#c2b0ff" position={coordinatorPosition} status={status.orchestrator || 'idle'} selected={selected === 'orchestrator'} onSelect={onSelect} motion={motion} playing={playing} phase={0} />
-    {agents.map((agent, index) => <Station key={agent.id} id={agent.id} name={agent.name} color={agent.color} position={positions[index]} status={status[agent.id] || 'idle'} selected={selected === agent.id} onSelect={onSelect} motion={motion} playing={playing} phase={index * 1.7 + 1} />)}
+    <TaskBoard cards={cards} />
+    <Bookshelf />
+    <CoffeeBar />
+    <LoungePod />
+    <Station id="orchestrator" name="Orchestrator" color="#c2b0ff" position={coordinatorPosition} status={status.orchestrator || 'idle'} selected={selected === 'orchestrator'} onSelect={onSelect} motion={motion} playing={playing} phase={0} floor={floor} />
+    {agents.map((agent, index) => <Station key={agent.id} id={agent.id} name={agent.name} color={agent.color} position={positions[index]} status={status[agent.id] || 'idle'} selected={selected === agent.id} onSelect={onSelect} motion={motion} playing={playing} phase={index * 1.7 + 1} visit={trip?.sender === agent.id ? trip.visit : undefined} floor={floor} />)}
     {motion ? flights.map(flight => <Handoff key={flight.event.id} event={flight.event} born={flight.born} current={flight.event.id === event?.id} agents={agents} motion />)
       : staticHandoff && <Handoff key={staticHandoff.id} event={staticHandoff} born={0} current agents={agents} motion={false} />}
   </Canvas>

@@ -1,8 +1,9 @@
 import { RoundedBox } from '@react-three/drei'
 import { useFrame } from '@react-three/fiber'
-import { useRef } from 'react'
+import { useEffect, useRef } from 'react'
 import * as THREE from 'three'
 import type { Status } from './model'
+import { doorOf, planRoute, spots, type Activity, type Point } from './routes'
 
 type RobotProps = {
   color: string
@@ -10,31 +11,75 @@ type RobotProps = {
   motion: boolean
   playing: boolean
   phase: number
+  visit?: Visit
+  origin: [number, number, number]
+  floor: Floor
 }
+
+/** Shared by every robot in the office: where the stations are and which amenity spots are taken. */
+export type Floor = { stations: [number, number, number][]; claims: Map<string, true> }
+
+/** A trip to another station to hand over work: the route there, in this station's coordinates. */
+export type Visit = { id: string; route: Point[] }
+type Stop = { x: number; z: number; pause?: number; face?: number; activity?: Activity }
 
 /** Home spot in front of the desk, in station coordinates. */
 const HOME = new THREE.Vector2(0, 0.78)
 /** Stroll stops kept on the station platform, clear of the desk and neighbouring stations. */
 const STROLL = [[0.85, 1.05], [0.35, 1.55], [-0.5, 1.45], [-0.95, 0.8], [0.1, 1.15]].map(([x, z]) => new THREE.Vector2(x, z))
 const WALK_SPEED = 0.55
+const VISIT_SPEED = 1.5
+/** Seconds a visitor stays at the other desk before walking home. */
+const HANDOVER_SECONDS = 1.6
+const DOOR = new THREE.Vector2(0, 1.55)
+/** Chance an idle robot heads for coffee, the bookshelf or the pod instead of its next stroll stop. */
+const OUTING_CHANCE = 0.3
 /** Agents without a task stroll around their station. */
 const roams = (status: Status) => status === 'idle' || status === 'cancelled'
 
 
-export function Robot({ color, status, motion, playing, phase }: RobotProps) {
+export function Robot({ color, status, motion, playing, phase, visit, origin, floor }: RobotProps) {
   const body = useRef<THREE.Group>(null)
   const head = useRef<THREE.Group>(null)
   const leftArm = useRef<THREE.Group>(null)
   const rightArm = useRef<THREE.Group>(null)
   const eyes = useRef<THREE.Group>(null)
   const antenna = useRef<THREE.Mesh>(null)
+  const mug = useRef<THREE.Group>(null)
+  const book = useRef<THREE.Group>(null)
+  const laptop = useRef<THREE.Group>(null)
   const root = useRef<THREE.Group>(null)
   const legs = useRef<(THREE.Group | null)[]>([])
   const clock = useRef(phase)
   const activity = useRef(phase)
   const stride = useRef(0)
   // Each robot starts its stroll at a different stop and waits a different time.
-  const stroll = useRef({ stop: Math.floor(phase * 3) % STROLL.length, wait: 1.5 + (phase % 2.5), heading: 0 })
+  const stroll = useRef({ stop: Math.floor(phase * 3) % STROLL.length, wait: 1.5 + (phase % 2.5), heading: 0, trip: [] as Stop[], outing: null as string | null, activity: undefined as Activity | undefined })
+
+  const local = ([x, z]: Point): Stop => ({ x: x - origin[0], z: z - origin[2] })
+  const endOuting = () => {
+    const plan = stroll.current
+    if (plan.outing) floor.claims.delete(plan.outing)
+    plan.outing = null
+    plan.activity = undefined
+  }
+  useEffect(() => endOuting, [])
+
+  // A new handoff sends the robot out of its door, along the route, and back home the same way.
+  useEffect(() => {
+    if (!visit || !motion) return
+    endOuting()
+    const out = visit.route.map(([x, z]) => ({ x, z }))
+    const last = out.length - 1
+    stroll.current.trip = [
+      { x: DOOR.x, z: DOOR.y },
+      ...out.map((stop, index) => index === last ? { ...stop, pause: HANDOVER_SECONDS, face: Math.PI } : stop),
+      ...out.slice(0, last).reverse(),
+      { x: DOOR.x, z: DOOR.y },
+      { x: HOME.x, z: HOME.y, pause: 0.6, face: 0 },
+    ]
+    stroll.current.wait = 0
+  }, [visit?.id])
 
   useFrame((_, delta) => {
     const step = Math.min(delta, 0.05)
@@ -42,8 +87,10 @@ export function Robot({ color, status, motion, playing, phase }: RobotProps) {
     if (motion && playing) activity.current += step
     const time = clock.current
     const workTime = activity.current
-    const working = status === 'working'
-    const assigned = status === 'assigned'
+    const away = stroll.current.trip.length > 0
+    const doing = stroll.current.wait > 0 ? stroll.current.activity : undefined
+    const working = status === 'working' && !away
+    const assigned = status === 'assigned' && !away
     const complete = status === 'complete'
     const error = status === 'error'
     const breathe = motion ? Math.sin(time * 2) * 0.018 : 0
@@ -57,6 +104,36 @@ export function Robot({ color, status, motion, playing, phase }: RobotProps) {
       if (!motion) {
         here.set(HOME.x, here.y, HOME.y)
         plan.heading = 0
+        plan.trip = []
+        endOuting()
+      } else if (plan.outing && !roams(status)) {
+        // Given work while out: drop everything and head straight back to the desk.
+        endOuting()
+        plan.trip = [...planRoute([here.x + origin[0], here.z + origin[2]], doorOf(origin), floor.stations).map(local), { x: HOME.x, z: HOME.y, pause: 0.3, face: 0 }]
+        plan.wait = 0
+      } else if (plan.trip.length) {
+        const stop = plan.trip[0]
+        if (plan.wait > 0) plan.wait -= step
+        else {
+          const dx = stop.x - here.x
+          const dz = stop.z - here.z
+          const distance = Math.hypot(dx, dz)
+          if (distance > 0.02) {
+            walking = true
+            plan.activity = undefined
+            const move = Math.min(distance, (plan.outing ? WALK_SPEED * 1.6 : VISIT_SPEED) * step)
+            here.x += (dx / distance) * move
+            here.z += (dz / distance) * move
+            plan.heading = Math.atan2(dx, dz)
+          } else {
+            plan.trip.shift()
+            if (stop.face !== undefined) plan.heading = stop.face
+            plan.wait = stop.pause ?? 0
+            plan.activity = stop.activity
+            // Back home: rest a moment before strolling again.
+            if (!plan.trip.length) { plan.wait = 2; if (plan.outing) endOuting() }
+          }
+        }
       } else {
         const roaming = roams(status)
         if (roaming && plan.wait > 0) plan.wait -= step
@@ -74,6 +151,17 @@ export function Robot({ color, status, motion, playing, phase }: RobotProps) {
           } else if (roaming) {
             plan.stop = (plan.stop + 1 + Math.floor(time * 7) % 2) % STROLL.length
             plan.wait = 1.8 + (time * 1.3) % 2.4
+            const free = spots.filter(spot => !floor.claims.has(spot.id))
+            if (free.length && Math.random() < OUTING_CHANCE) {
+              const spot = free[Math.floor(Math.random() * free.length)]
+              floor.claims.set(spot.id, true)
+              plan.outing = spot.id
+              const door = doorOf(origin)
+              const there = planRoute(door, spot.at, floor.stations).map(local)
+              const back = planRoute(spot.at, door, floor.stations).map(local)
+              there[there.length - 1] = { ...there[there.length - 1], pause: 8 + Math.random() * 7, face: spot.face, activity: spot.activity }
+              plan.trip = [{ x: DOOR.x, z: DOOR.y }, ...there, ...back, { x: HOME.x, z: HOME.y, pause: 0.6, face: 0 }]
+            }
           } else {
             plan.heading = 0
           }
@@ -83,7 +171,12 @@ export function Robot({ color, status, motion, playing, phase }: RobotProps) {
     }
     if (walking) stride.current += step * 9
     const swing = walking ? Math.sin(stride.current) * 0.45 : 0
-    legs.current.forEach((leg, index) => { if (leg) leg.rotation.x = THREE.MathUtils.lerp(leg.rotation.x, index ? -swing : swing, smooth) })
+    const seated = doing === 'laptop'
+    if (root.current) root.current.position.y = THREE.MathUtils.lerp(root.current.position.y, seated ? -0.18 : 0.08, smooth)
+    legs.current.forEach((leg, index) => { if (leg) leg.rotation.x = THREE.MathUtils.lerp(leg.rotation.x, seated ? -1.45 : index ? -swing : swing, smooth) })
+    if (mug.current) mug.current.visible = doing === 'coffee'
+    if (book.current) book.current.visible = doing === 'read'
+    if (laptop.current) laptop.current.visible = seated
     const bob = walking ? Math.abs(Math.sin(stride.current)) * 0.035 : 0
 
     if (body.current) {
@@ -93,14 +186,19 @@ export function Robot({ color, status, motion, playing, phase }: RobotProps) {
     }
     if (head.current) {
       head.current.rotation.z = THREE.MathUtils.lerp(head.current.rotation.z, error ? -0.22 : assigned ? -0.12 : 0, smooth)
-      head.current.rotation.x = THREE.MathUtils.lerp(head.current.rotation.x, working ? 0.16 : 0, smooth)
-      head.current.rotation.y = THREE.MathUtils.lerp(head.current.rotation.y, motion && !working && !walking ? Math.sin(time * 0.65) * 0.16 : 0, smooth)
+      head.current.rotation.x = THREE.MathUtils.lerp(head.current.rotation.x, working ? 0.16 : doing === 'read' || seated ? 0.24 : 0, smooth)
+      head.current.rotation.y = THREE.MathUtils.lerp(head.current.rotation.y, motion && !working && !walking && !doing ? Math.sin(time * 0.65) * 0.16 : 0, smooth)
     }
     if (leftArm.current && rightArm.current) {
-      leftArm.current.rotation.x = THREE.MathUtils.lerp(leftArm.current.rotation.x, working ? -1.1 + typing : 0.08 - swing * 0.7, smooth)
-      rightArm.current.rotation.x = THREE.MathUtils.lerp(rightArm.current.rotation.x, working ? -1.1 - typing : 0.08 + swing * 0.7, smooth)
-      leftArm.current.rotation.z = THREE.MathUtils.lerp(leftArm.current.rotation.z, assigned ? -0.65 : -0.12, smooth)
-      rightArm.current.rotation.z = THREE.MathUtils.lerp(rightArm.current.rotation.z, complete ? 2.45 + (motion ? Math.sin(time * 5) * 0.18 : 0) : 0.12, smooth)
+      // Idle poses: a slow sip, holding a book open, or tapping on a laptop.
+      const sip = Math.sin(time * 1.1) * 0.3
+      const tap = Math.sin(time * 11) * 0.08
+      const left = working ? -1.1 + typing : doing === 'read' ? -1.2 : seated ? -0.75 + tap : 0.08 - swing * 0.7
+      const right = working ? -1.1 - typing : doing === 'coffee' ? -1.95 + sip : doing === 'read' ? -1.2 : seated ? -0.75 - tap : 0.08 + swing * 0.7
+      leftArm.current.rotation.x = THREE.MathUtils.lerp(leftArm.current.rotation.x, left, smooth)
+      rightArm.current.rotation.x = THREE.MathUtils.lerp(rightArm.current.rotation.x, right, smooth)
+      leftArm.current.rotation.z = THREE.MathUtils.lerp(leftArm.current.rotation.z, assigned ? -0.65 : doing === 'read' ? 0.3 : -0.12, smooth)
+      rightArm.current.rotation.z = THREE.MathUtils.lerp(rightArm.current.rotation.z, complete && !away ? 2.45 + (motion ? Math.sin(time * 5) * 0.18 : 0) : doing === 'read' ? -0.3 : doing === 'coffee' ? -0.35 : 0.12, smooth)
     }
     if (eyes.current) {
       const blink = motion && time % 4.8 > 4.63 ? 0.12 : 1
@@ -137,7 +235,21 @@ export function Robot({ color, status, motion, playing, phase }: RobotProps) {
         <mesh><sphereGeometry args={[0.105, 12, 12]} /><meshStandardMaterial color="#637f8e" metalness={0.65} roughness={0.3} /></mesh>
         <RoundedBox args={[0.17, 0.3, 0.2]} radius={0.07} position={[0, -0.18, 0]} castShadow><meshStandardMaterial color="#e6e7e1" metalness={0.25} roughness={0.3} /></RoundedBox>
         <mesh position={[0, -0.39, 0]} castShadow><sphereGeometry args={[0.11, 12, 12]} /><meshStandardMaterial color={color} metalness={0.3} roughness={0.4} /></mesh>
+        {side === 1 && <group ref={mug} position={[-0.06, -0.47, 0.06]} rotation={[1.6, 0, 0]} visible={false}>
+          <mesh><cylinderGeometry args={[0.065, 0.055, 0.13, 12]} /><meshStandardMaterial color="#f2efe5" roughness={0.4} /></mesh>
+          <mesh position={[0, 0.062, 0]}><cylinderGeometry args={[0.055, 0.055, 0.005, 12]} /><meshStandardMaterial color="#4a2e20" /></mesh>
+        </group>}
       </group>)}
+      <group ref={book} position={[0, 0.72, 0.42]} rotation={[-0.55, 0, 0]} visible={false}>
+        {[-1, 1].map(side => <mesh key={side} position={[side * 0.1, 0, 0]} rotation={[0, side * -0.3, 0]}><boxGeometry args={[0.2, 0.27, 0.02]} /><meshStandardMaterial color={side < 0 ? '#5d8fb0' : '#f4f1ea'} roughness={0.7} /></mesh>)}
+      </group>
+    </group>
+    <group ref={laptop} position={[0, 0.6, 0.38]} visible={false}>
+      <mesh><boxGeometry args={[0.44, 0.025, 0.3]} /><meshStandardMaterial color="#9aa7ad" metalness={0.7} roughness={0.3} /></mesh>
+      <group position={[0, 0.01, 0.15]} rotation={[0.35, 0, 0]}>
+        <mesh position={[0, 0.15, 0]}><boxGeometry args={[0.44, 0.3, 0.015]} /><meshStandardMaterial color="#9aa7ad" metalness={0.7} roughness={0.3} /></mesh>
+        <mesh position={[0, 0.15, -0.009]} rotation={[0, Math.PI, 0]}><planeGeometry args={[0.39, 0.25]} /><meshBasicMaterial color={color} transparent opacity={0.85} /></mesh>
+      </group>
     </group>
   </group>
 }

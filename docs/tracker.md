@@ -203,13 +203,18 @@ See [live-runtime.md](live-runtime.md) for configuration, verification and curre
 - [x] Remove `_backup-before-modes/` (moved out of the project before the first commit).
 - [x] Bump `package.json` and the app badge to 0.6.0.
 - [x] Roadmap table updated with v0.5 and v0.6.
-- [ ] Initial commit and push to GitHub (see [deployment.md](deployment.md)).
+- [x] Initial commit and push to a private GitHub repository (oracleot/agentverse).
 - [ ] Code-split Three.js to clear the large-bundle warning.
 
 ### Features
 
 - [x] Idle and cancelled robots stroll around their station and walk back when assigned.
-- [ ] Walk the handoff: specialists walk to the orchestrator or a peer's desk to deliver results.
+- [x] Walk the handoff: specialists walk to the orchestrator or a peer's desk to deliver results, routed around desks (`src/routes.ts`, 4 tests).
+- [x] Browser: Backend walks to Frontend for the API contract and to the orchestrator with its result, then returns to its desk.
+- [x] Mission board: task cards per assignment move To do → Doing → Done with the trace (`taskBoard`, 4 tests); drawn on a canvas texture, no font download.
+- [x] Coffee bar, bookshelf and lounge pod; idle robots visit one spot each (sip, read, laptop) and return to work when assigned. Reachability covered by a route test.
+- [x] Browser: board fills during the task-manager mission; robots claimed separate coffee/book/pod spots and all three assigned robots were back at their desks within 10s of the mission starting.
+- [ ] Board text is small at the default zoom; consider a larger board or an on-screen board panel.
 - [ ] Persist the team and mission in the browser; JSON export/import.
 - [ ] Live: dispatch independent specialists in parallel.
 - [ ] A Simulate mission that uses the error pose and recovers.
@@ -226,5 +231,7 @@ See [live-runtime.md](live-runtime.md) for configuration, verification and curre
 
 ### Session log
 
-- 2026-10-22: Added idle strolling with a walk cycle; browser-verified in Learn and Simulate, 36 tests pass. Release hygiene: backup folder removed, version 0.6.0, roadmap updated, Git initialised.
+- 2026-10-22: Added idle strolling with a walk cycle; browser-verified in Learn and Simulate, 36 tests pass. Release hygiene: backup folder removed, version 0.6.0, roadmap updated, Git initialised and pushed.
+- 2026-10-22: Specialists now walk to the receiver's desk for results and peer handoffs, pause, and walk home. Routes go around desks using a small shortest-path planner over desk corners. 40 tests pass; browser-verified in the task-manager mission.
+- 2026-10-22: Added the mission board, coffee bar, bookshelf and lounge pod with idle visits. 45 tests and build pass. The browser pane ran with animation frames paused while hidden, so visit behaviour was checked with a timer-driven frame loop and a temporary debug hook (removed).
 

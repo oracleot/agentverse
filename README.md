@@ -5,6 +5,13 @@ A premium, **3D isometric, interactive teaching prototype** for learning how an 
 The roadmap, implementation checklist and outstanding release checks live in [docs/tracker.md](docs/tracker.md).
 For end-user instructions, see the [AgentVerse user guide](docs/user-guide.md), or open **Guide** in the app.
 
+## New in v0.6 (in progress)
+
+- Robots without a task stroll around their station and walk back when assigned.
+- Specialists walk over to deliver results to the orchestrator and hand work to peers, routing around desks, then return to their own desk.
+- A **mission board** behind the orchestrator breaks the mission into task cards that move through To do, Doing and Done as the trace plays.
+- A coffee bar, a bookshelf and a lounge pod. Idle robots wander over to sip coffee, read, or sit with a laptop, and head straight back when given work.
+
 ## New in v0.5
 
 - One **Learn · Simulate · Live** switcher in the top bar replaces the scattered Lessons button, sidebar links and the Simulation/Live toggle inside the mission card.
@@ -115,7 +122,9 @@ The backend binds to loopback and supports one active mission with up to six spe
 
 - `src/model.ts`: Typed domain models, simulated trace generation, deterministic projection of events into agent statuses.
 - `src/Office.tsx`: WebGL/R3F office scene, selectable stations, animated robots and active handoff paths.
-- `src/Robot.tsx`: Articulated robot model, state poses and smooth animation transitions.
+- `src/Robot.tsx`: Articulated robot model, state poses, idle strolling, handoff walks and smooth animation transitions.
+- `src/routes.ts`: Floor layout, amenity spots and walking routes that avoid desks and furniture.
+- `src/Amenities.tsx`: Mission board (canvas-drawn), bookshelf, coffee bar and lounge pod.
 - `src/OfficeEnvironment.tsx`: Procedural studio furnishings and lighting palette definitions.
 - `src/useReducedMotion.ts`: Reactive system motion preference.
 - `src/main.tsx`: UI shell, Learn/Simulate/Live mode state, banner, timeline controls, mission setup, editing and agent recruitment.
