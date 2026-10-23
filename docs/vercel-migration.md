@@ -40,7 +40,7 @@ Blob for uploaded workspaces.
       - a code-hashing secret
       Leave out `OPENAI_API_KEY` and `OPENROUTER_API_KEY`, because people bring
       their own keys. Never use `VITE_` names for these.
-- [ ] Run `vercel env pull .env.local` so local development can reach the
+- [x] Run `vercel env pull .env.local` so local development can reach the
       same Redis. Don't pull into `.env`: that would overwrite your local
       provider keys. Phase 2 makes `npm run dev` read `.env.local` as well.
       Git ignores both files.
@@ -62,35 +62,53 @@ Checked locally: the build passes, all 129 tests pass, and the built app
 (served at `hosted.localhost`) shows the hosted message in Live and serves the
 guide.
 
-**Test (preview deploy):** Learn and Simulate work end to end, deep links and
-refreshes load, the 3D office renders, the guide link opens, and Live fails
+**Test (preview deploy):** Learn and Simulate work end to end, refreshing loads the
+app (the app has no URL routes yet; the fallback only stops a stray path such as
+`/live` from showing Vercel's 404), the 3D office renders, the guide link opens, and Live fails
 cleanly with a clear message.
 
 ## Phase 2 — Shared state and the API function
 
-- [ ] Add a small store interface (sessions, runs index, access codes) with an
-      in-memory version for tests and `npm run dev`, and a Redis version for
-      Vercel.
-- [ ] Move sessions and CSRF tokens out of the `Map` in `server/app.ts` and
-      into the store, with a 24-hour expiry.
-- [ ] Connect over REST with `@upstash/redis`, using `KV_REST_API_URL` and
-      `KV_REST_API_TOKEN` (the names the Marketplace integration adds). Ignore
-      `KV_URL`, `REDIS_URL` and the read-only token. Start every key with
-      `agentverse:<VERCEL_ENV or local>:` so production, preview and local
-      development never share data.
-- [ ] Read allowed hosts and origins from the environment. Accept `https://`
-      origins. Decide how preview URLs are handled (default: allowed only
-      behind Vercel Deployment Protection).
-- [ ] Add `api/[...path].ts`, which wraps `createApp` in a Vercel Node function.
-      `server/index.ts` stays as the local server.
-- [ ] Mark the session cookie `Secure` when served over HTTPS.
-- [ ] Keep keys entered in the app encrypted (AES-GCM, with the secret from the
-      environment) in the session record, and expire them with it. Only
-      decrypt a key inside the step that calls the model.
+- [x] Add a store interface (`server/store.ts`): in memory for tests and for
+      `npm run dev` without Redis, and Upstash Redis when `KV_REST_API_URL` and
+      `KV_REST_API_TOKEN` are set. It uses `@upstash/redis` over REST and
+      ignores `KV_URL`, `REDIS_URL` and the read-only token. Every key starts
+      with `agentverse:<VERCEL_ENV or local>:`, so production, previews and
+      local development never share data.
+- [x] Move sessions and CSRF tokens out of the `Map` in `server/app.ts` and
+      into the store, with a 24-hour expiry. Uploaded workspaces stay in this
+      process until Phase 5.
+- [x] Read allowed origins from the environment (`hostedOrigins` in
+      `server/config.ts`). Each deployment accepts only its own Vercel URLs
+      (the deployment, the branch alias and the production domain), plus any
+      `https://` origins in `AGENTVERSE_ALLOWED_ORIGINS`, which is only needed
+      for custom domains. Previews stay behind Vercel Deployment Protection.
+- [x] Serve the runtime as a Vercel function through standalone Nitro
+      (`nitro.config.ts`). `/api/**` goes to `server/vercel.ts`, which calls
+      the same Node handler. Vite's `dist` is served as static files, unknown
+      paths load `index.html`, and `/docs/*.md` is sent as plain text.
+      `vercel.json` runs `npm run build:vercel`. Nitro is what the Workflow
+      SDK builds with, so Phase 4 adds to this setup instead of replacing it.
+      `server/index.ts` stays as the local server; `server/setup.ts` builds the
+      runtime for both.
+- [x] Mark the session cookie `Secure` when served over HTTPS.
+- [x] Keep keys entered in the app encrypted (AES-256-GCM, `server/seal.ts`)
+      in the session record. `AGENTVERSE_SECRET` is required when hosted. A key
+      sealed under an older secret is forgotten. Decrypting only inside the
+      model step comes with Phase 4.
+- [x] `npm run dev` and `npm run dev:server` also read `.env.local`, so local
+      development uses the same Redis (under `local` keys).
+- [ ] Set `AGENTVERSE_SECRET` in Vercel for Production and Preview: 32 or more
+      random characters, for example from `openssl rand -hex 32`.
 
-**Test:** `npm test` passes. On a preview deploy, `/api/session` survives
-repeated reloads (proving the state is shared), `/api/models` lists models, and
-a request from another origin gets 403.
+Checked locally: 134 tests pass (5 new). The Nitro build, run against the real
+Redis with a test host, reused sessions, listed models, stored the key sealed,
+and refused other origins and hosts. `npm run dev` still works.
+
+**Test (preview deploy):** `/api/session` survives repeated reloads (proving
+the state is shared), Live shows "Setup required" with **Use your key** instead
+of "runtime unavailable", `/api/models` lists models, a request from another
+origin gets 403, and entering a key turns Live to Ready.
 
 ## Phase 3 — Access codes
 
@@ -146,6 +164,11 @@ request limit).
 - [ ] Confirm the QuickJS `.wasm` file is bundled with the function (add
       `includeFiles` if not), and that `run_tests` works.
 - [ ] Clean up: delete Blob files when a session or run expires.
+- [ ] The Blob store is private and provides `BLOB_STORE_ID`, with no
+      `BLOB_READ_WRITE_TOKEN` pulled. Authenticate with the store ID and
+      `VERCEL_OIDC_TOKEN` (check what the current `@vercel/blob` expects).
+      Locally, the OIDC token expires after about 12 hours: run
+      `npx vercel env pull .env.local` again to refresh it.
 
 **Test:** upload a folder larger than 4.5 MB, then run a build mission:
 - approve one write and decline another
