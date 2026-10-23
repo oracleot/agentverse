@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { Check, Download, FileDiff, FolderOpen, FolderPlus, KeyRound, PenLine, Plus, RotateCcw, ShieldQuestion, X } from 'lucide-react'
+import { Check, Download, FileDiff, FolderOpen, FolderPlus, KeyRound, LockKeyhole, PenLine, Plus, RotateCcw, ShieldQuestion, X } from 'lucide-react'
 import type { useLiveRun } from './useLiveRun'
 import { Modal } from './Modal'
 import { providerInfo, type Provider } from '../shared/providers'
@@ -7,6 +7,7 @@ import type { Agent } from '../shared/trace'
 import { changedFiles, formatCost, formatTokens, missionUsage, pendingApprovals } from './liveUsage'
 import { readFolder } from './workspaceFolder'
 import { zip } from './zip'
+import { localRuntime } from './runtime'
 
 type Live = ReturnType<typeof useLiveRun>
 
@@ -15,6 +16,7 @@ export type LiveTone = 'ok' | 'busy' | 'pending' | 'warn' | 'error'
 /** One readiness label for the Live banner, combining the runtime connection and the current mission. */
 export function liveStatus(live: Live): { label: string; tone: LiveTone } {
   if (live.connection === 'checking') return { label: 'Connecting…', tone: 'pending' }
+  if (live.connection === 'locked') return { label: 'Access code needed', tone: 'warn' }
   if (live.connection === 'setup') return { label: 'Setup required', tone: 'warn' }
   if (live.connection === 'unavailable') return { label: 'Runtime offline', tone: 'error' }
   if (pendingApprovals(live.events).length) return { label: 'Waiting for you', tone: 'warn' }
@@ -160,7 +162,9 @@ export function KeyDialog({ live, onClose }: { live: Live; onClose: () => void }
   }
   return <Modal label="Use your own API key" onClose={onClose}>
     <div className="modal-head"><h2><KeyRound size={18}/> Use your own key</h2><button className="iconbtn" onClick={onClose} aria-label="Close"><X size={19}/></button></div>
-    <p>Live missions in this browser session are billed to this key. It is sent once to your local runtime and kept only in its memory until the session ends or the runtime restarts. It is never saved in the browser, shown again or written to traces.</p>
+    <p>{localRuntime
+      ? 'Live missions in this browser session are billed to this key. It is sent once to your local runtime and kept only in its memory until the session ends or the runtime restarts. It is never saved in the browser, shown again or written to traces.'
+      : 'Live missions in this browser session are billed to this key. It is sent once to AgentVerse and stored encrypted with your session, for up to a day after your last visit. It is never saved in the browser, shown again or written to traces.'}</p>
     <label htmlFor="key-provider">PROVIDER</label>
     <select id="key-provider" className="field" value={provider} disabled={busy} onChange={event => setProvider(event.target.value as Provider)}>{(Object.keys(providerInfo) as Provider[]).map(id => <option key={id} value={id}>{providerInfo[id].label}</option>)}</select>
     <label htmlFor="key-value">API KEY</label>
@@ -170,5 +174,24 @@ export function KeyDialog({ live, onClose }: { live: Live; onClose: () => void }
       {live.session?.byok && <button className="btn outline" disabled={busy} onClick={() => void submit('')}>Remove key</button>}
       <button className="btn accent" disabled={busy || !key.trim()} onClick={() => void submit(key)}><KeyRound size={14}/> Use this key</button>
     </div>
+  </Modal>
+}
+
+/** Enter the access code the host gave you. Hosted AgentVerse needs one before Live can be used; Learn and Simulate never do. */
+export function AccessDialog({ live, onClose }: { live: Live; onClose: () => void }) {
+  const [code, setCode] = useState('')
+  const [error, setError] = useState('')
+  const [busy, setBusy] = useState(false)
+  const submit = async () => {
+    setBusy(true); setError('')
+    try { await live.unlock(code); setCode(''); onClose() } catch (failure) { setError(failure instanceof Error ? failure.message : 'The code could not be checked.') } finally { setBusy(false) }
+  }
+  return <Modal label="Enter your access code" onClose={onClose}>
+    <div className="modal-head"><h2><LockKeyhole size={18}/> Enter your access code</h2><button className="iconbtn" onClick={onClose} aria-label="Close"><X size={19}/></button></div>
+    <p>Live missions on this AgentVerse are by invitation. Enter the code you were given; this browser stays signed in for a day after your last visit. Learn and Simulate work without one.</p>
+    <label htmlFor="access-code">ACCESS CODE</label>
+    <input id="access-code" className="field" autoComplete="off" autoCapitalize="characters" spellCheck={false} data-autofocus autoFocus value={code} disabled={busy} onChange={event => setCode(event.target.value)} onKeyDown={event => { if (event.key === 'Enter' && code.trim()) void submit() }} placeholder="AV-XXXX-XXXX-XXXX-XXXX"/>
+    {error && <div className="validation">{error}</div>}
+    <div className="modal-actions"><button className="btn accent" disabled={busy || !code.trim()} onClick={() => void submit()}><LockKeyhole size={14}/> Unlock Live</button></div>
   </Modal>
 }

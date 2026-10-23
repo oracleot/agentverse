@@ -37,7 +37,6 @@ Blob for uploaded workspaces.
       first need them):
       - `AGENTVERSE_ALLOWED_ORIGINS`
       - a key-encryption secret
-      - a code-hashing secret
       Leave out `OPENAI_API_KEY` and `OPENROUTER_API_KEY`, because people bring
       their own keys. Never use `VITE_` names for these.
 - [x] Run `vercel env pull .env.local` so local development can reach the
@@ -112,22 +111,37 @@ origin gets 403, and entering a key turns Live to Ready.
 
 ## Phase 3 — Access codes
 
-- [ ] Add a gate. Without a valid code, `/api/session` returns "access code
-      required", and every other `/api` route returns 401.
-- [ ] Add an access screen to the frontend that runs before Live (Learn and
-      Simulate can stay open).
-- [ ] Store codes hashed in Redis, each with a label (who it is for), a
-      creation date, an optional expiry, and a revoked flag.
-- [ ] Add `scripts/access.mjs` to create, list and revoke codes. It prints a new
-      code once.
-- [ ] Add per-code limits: one running mission, and a daily mission count that
-      protects the free-tier quotas.
-- [ ] Rate-limit failed code attempts by IP, using counters in Redis (no
-      Pro-only features needed).
+- [x] Add a gate, on whenever the runtime is hosted (locally with
+      `AGENTVERSE_REQUIRE_ACCESS=1`). `GET /api/session` reports
+      `access: required`, `POST /api/access` takes a code, and every other
+      `/api` route returns 401 until a code is entered. The code is checked on
+      every request, so revoking it or letting it expire takes effect
+      immediately.
+- [x] Add an access screen (`AccessDialog`) that opens when Live is locked, in
+      both interfaces. Learn and Simulate stay open.
+- [x] Store codes in Redis as SHA-256 hashes, each with an id, a label (who it
+      is for), a creation date, an optional expiry, a daily mission allowance
+      and a revoked flag (`server/access.ts`). Codes look like
+      `AV-XXXX-XXXX-XXXX-XXXX` (80 random bits). Case, spaces and dashes are
+      ignored. No hashing secret is needed.
+- [x] Add `npm run access -- create|list|revoke` (`scripts/access.mjs`), which
+      uses the Redis credentials in `.env.local`. `--env` picks production
+      (the default), preview or local. A new code is printed only once.
+- [x] Add per-code limits: one running mission at a time, and a daily allowance
+      (20 by default, set with `--missions`) that resets at midnight UTC.
+- [x] Throttle wrong codes: 10 per IP address per 15 minutes, counted in
+      Redis.
 
-**Test:** with no code, Live is locked. A valid code unlocks it, a revoked code
-locks that person out on their next request, and repeated wrong guesses are
-throttled.
+Checked locally: 137 tests pass (3 new for access). In the browser with the
+gate on, Live opened the access dialog, a wrong code was refused, the right
+code in lowercase unlocked Live to Ready, and after revoking the code a reload
+locked it again.
+
+**Test (preview deploy):** create a code with
+`npm run access -- create "Me" --env preview`. Live asks for it, a wrong code
+is refused, the right one unlocks Live and survives a reload, and
+`npm run access -- revoke Me --env preview` locks Live again on the next
+reload.
 
 ## Phase 4 — Missions as Vercel Workflows (no tools yet)
 

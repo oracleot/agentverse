@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { terminalKinds, type LiveDraft, type LiveEvent, type RunInput } from '../shared/trace'
-import { answerApproval, cancelRun, clearKey, clearWorkspace, connectRuntime, createRun, getRun, saveKey, streamRun, uploadWorkspace, RuntimeError, runtimeUnavailable, type RuntimeSession } from './runtime'
+import { answerApproval, cancelRun, clearKey, clearWorkspace, connectRuntime, createRun, enterAccessCode, getRun, saveKey, streamRun, uploadWorkspace, RuntimeError, runtimeUnavailable, type RuntimeSession } from './runtime'
 import type { WorkspaceFile } from '../shared/workspace'
 import type { Provider } from '../shared/providers'
 
@@ -19,9 +19,13 @@ function applyDraft(drafts: Record<string, string>, draft: LiveDraft) {
   return next
 }
 
+/** Whether a session can run missions: it may first need an access code, then a provider key. */
+const readiness = (session: RuntimeSession) => session.access === 'required' ? 'locked' as const : session.configured ? 'ready' as const : 'setup' as const
+
 export function useLiveRun() {
   const [session, setSession] = useState<RuntimeSession | null>(null)
-  const [connection, setConnection] = useState<'checking' | 'ready' | 'setup' | 'unavailable'>('checking')
+  /** `locked` means the hosted runtime needs this browser's access code before Live can be used. */
+  const [connection, setConnection] = useState<'checking' | 'ready' | 'setup' | 'locked' | 'unavailable'>('checking')
   const [state, setState] = useState<LiveState>('idle')
   const [events, setEvents] = useState<LiveEvent[]>([])
   const [error, setError] = useState('')
@@ -40,7 +44,7 @@ export function useLiveRun() {
       const connected = await connectRuntime(signal)
       if (signal?.aborted) return null
       setSession(connected)
-      setConnection(connected.configured ? 'ready' : 'setup')
+      setConnection(readiness(connected))
       setError('')
       return connected
     } catch (failure) {
@@ -151,6 +155,8 @@ export function useLiveRun() {
       active.current = uncertain
       setState(uncertain ? 'disconnected' : 'error')
       if (!uncertain) { setRunId(null); remember(null) }
+      // A revoked or expired access code: reconnect, which locks Live again and asks for a code.
+      if (failure instanceof RuntimeError && failure.status === 401) void connect()
       setError(uncertain ? 'The start response was lost. Reconnect to recover this mission before starting another.' : failure instanceof Error ? failure.message : 'The mission could not start.')
     }
   }
@@ -176,7 +182,18 @@ export function useLiveRun() {
     if (!connected) throw new Error(runtimeUnavailable)
     const updated = apiKey ? await saveKey(provider, apiKey, connected) : await clearKey(connected)
     setSession(updated)
-    setConnection(updated.configured ? 'ready' : 'setup')
+    setConnection(readiness(updated))
+    setError('')
+    return updated
+  }
+
+  /** Enters an access code; on success Live unlocks for this browser session. */
+  const unlock = async (code: string) => {
+    const connected = session || await connect()
+    if (!connected) throw new Error(runtimeUnavailable)
+    const updated = await enterAccessCode(code, connected)
+    setSession(updated)
+    setConnection(readiness(updated))
     setError('')
     return updated
   }
@@ -208,5 +225,5 @@ export function useLiveRun() {
     setError('')
   }
 
-  return { session, connection, state, events, drafts, restored, error, runId, active: state === 'starting' || state === 'running' || state === 'disconnected', connect, start, cancel, reconnect, clear, useKey, useWorkspace, approve }
+  return { session, connection, state, events, drafts, restored, error, runId, active: state === 'starting' || state === 'running' || state === 'disconnected', connect, start, cancel, reconnect, clear, useKey, useWorkspace, unlock, approve }
 }

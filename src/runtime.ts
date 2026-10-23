@@ -2,8 +2,11 @@ import { parseLiveDraft, parseLiveEvent, parseRunInput, type LiveDraft, type Liv
 import type { Provider } from '../shared/providers.ts'
 import type { WorkspaceFile, WorkspaceInfo } from '../shared/workspace.ts'
 
-/** `byok` is true while this session uses a key entered in the app; `keyEntry` says whether the runtime accepts one. `workspace` is the folder chosen for tools, if any. */
-export type RuntimeSession = { csrf: string; configured: boolean; model: string; provider: Provider; byok?: boolean; keyEntry?: boolean; workspace?: WorkspaceInfo | null }
+/**
+ * `byok` is true while this session uses a key entered in the app; `keyEntry` says whether the runtime accepts one. `workspace` is the folder chosen for tools, if any.
+ * `access` is set when the runtime needs an access code (hosted): `required` until one is entered, then `granted`, with `accessLabel` naming whose code it is.
+ */
+export type RuntimeSession = { csrf: string; configured: boolean; model: string; provider: Provider; byok?: boolean; keyEntry?: boolean; workspace?: WorkspaceInfo | null; access?: 'required' | 'granted'; accessLabel?: string }
 
 /** True when the app is served from this computer by `npm run dev` or `npm run preview`, rather than hosted. */
 export const localRuntime = typeof location !== 'undefined' && ['localhost', '127.0.0.1', '[::1]'].includes(location.hostname)
@@ -38,6 +41,11 @@ export function createRun(input: RunInput, session: RuntimeSession, runId: strin
 export async function getRun(runId: string, signal?: AbortSignal) {
   const run = await jsonRequest<{ runId: string; input: unknown }>(`/api/runs/${encodeURIComponent(runId)}`, { signal })
   return { runId: run.runId, input: parseRunInput(run.input) }
+}
+
+/** Enters an access code for this session. */
+export function enterAccessCode(code: string, session: RuntimeSession) {
+  return jsonRequest<RuntimeSession>('/api/access', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': session.csrf }, body: JSON.stringify({ code }) })
 }
 
 /** Sends a key to the local runtime, which keeps it in memory for this session only. */

@@ -13,7 +13,8 @@
     "build": "tsc -b && tsc -p tsconfig.server.json && vite build",
     "test": "node --test server/*.test.ts scripts/*.test.mjs",
     "preview": "vite preview --host 127.0.0.1 --port 5173 --strictPort",
-    "build:vercel": "npm run build && nitro build"
+    "build:vercel": "npm run build && nitro build",
+    "access": "node --env-file-if-exists=.env.local scripts/access.mjs"
   },
   "dependencies": {
     "@jitl/quickjs-wasmfile-release-sync": "^0.32.0",

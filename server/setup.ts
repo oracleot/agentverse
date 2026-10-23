@@ -15,6 +15,6 @@ export function createRuntime(environment: Record<string, string | undefined>, o
   const catalogues = { openai: createCatalogue({ provider: 'openai' }), openrouter: createCatalogue({ provider: 'openrouter' }) }
   // A key entered in the app uses the configured model when it is for the same provider, otherwise the starter model.
   const connect = (key: SessionKey) => createResponses({ apiKey: key.apiKey, model: key.provider === provider && model ? model : starterModel, provider: key.provider, maxOutputTokens, keyHint: 'Check the key you entered in AgentVerse.' })
-  const app = createApp({ manager, model, configured: config.configured, provider, origins, store: createStore(environment), sealer: createSealer(readSecret(environment, hosted)), catalogue: catalogues[provider], catalogues, connect })
+  const app = createApp({ manager, model, configured: config.configured, provider, origins, access: hosted || environment.AGENTVERSE_REQUIRE_ACCESS === '1', store: createStore(environment), sealer: createSealer(readSecret(environment, hosted)), catalogue: catalogues[provider], catalogues, connect })
   return { app, manager, config }
 }

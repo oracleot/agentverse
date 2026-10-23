@@ -8,6 +8,10 @@ import { RunManager } from './runs.ts'
 import { createStore, memoryStore, type Store } from './store.ts'
 import { createSealer } from './seal.ts'
 import { hostedOrigins, readSecret } from './config.ts'
+import { createCode, listCodes, normalizeCode, revokeCode } from './access.ts'
+import { parseRunInput } from '../shared/trace.ts'
+import { initialAgents } from '../src/model.ts'
+import { defaultOrchestrator } from '../shared/models.ts'
 import type { Generator } from './responses.ts'
 
 class ResponseCapture extends EventEmitter {
@@ -28,9 +32,9 @@ const apiKey = 'sk-or-v1-' + 'a'.repeat(40)
 const never: Generator = async () => { throw new Error('must not run') }
 
 /** One "instance" of the hosted runtime. Two built on the same store and secret act like two Vercel instances. */
-function instance(store: Store, secret = 'x'.repeat(32)) {
-  const connect = (_key: SessionKey) => never
-  const app = createApp({ manager: new RunManager(never), model: '', configured: false, provider: 'openrouter', origins: new Set([origin]), store, sealer: createSealer(secret), connect })
+function instance(store: Store, secret = 'x'.repeat(32), access = false, generate = never) {
+  const connect = (_key: SessionKey) => generate
+  const app = createApp({ manager: new RunManager(generate), model: '', configured: false, provider: 'openrouter', origins: new Set([origin]), store, sealer: createSealer(secret), access, connect, catalogue: { list: async () => [{ id: 'm', label: 'M', vendor: 'V', input: 1, output: 1 }] as never }, catalogues: { openrouter: { list: async () => [{ id: 'm', label: 'M', vendor: 'V', input: 1, output: 1 }] as never } } })
   return async (method: string, url: string, headers: Record<string, string> = {}, body?: unknown) => {
     const incoming = Readable.from(body === undefined ? [] : [Buffer.from(JSON.stringify(body))]) as unknown as IncomingMessage
     Object.assign(incoming, { method, url, headers: { host: new URL(origin).host, ...headers } })
@@ -49,7 +53,7 @@ test('the memory store copies values and forgets them when they expire', async (
   await store.set('gone', 1, 0.001)
   await new Promise(resolve => setTimeout(resolve, 5))
   assert.equal(await store.get('gone'), undefined)
-  assert.equal(store.size!(), 1)
+  assert.equal(store.size!(''), 1)
 })
 
 test('Redis is used only when the Vercel integration variables are set', () => {
@@ -103,4 +107,67 @@ test('hosted sessions are Secure, refuse other origins, and keep keys sealed acr
   // After the secret changes, the old sealed key is forgotten rather than used.
   const rotated = instance(store, 'y'.repeat(32))
   assert.equal((await rotated('GET', '/api/session', { cookie: headers.cookie })).json().byok, false)
+})
+
+test('access codes are typed loosely, stored only as hashes, and can be revoked by id or name', async () => {
+  const store = memoryStore()
+  const { code, record } = await createCode(store, { label: 'Ada' })
+  assert.match(code, /^AV-[0-9A-HJKMNP-TV-Z]{4}(-[0-9A-HJKMNP-TV-Z]{4}){3}$/)
+  assert.equal(normalizeCode(code.toLowerCase().replace(/-/g, ' ')), code.slice(3).replace(/-/g, ''))
+  assert.equal(normalizeCode('AV-1234'), null)
+  assert.ok(!JSON.stringify(await store.get('access:index')).includes(code.slice(3).replace(/-/g, '')))
+  await createCode(store, { label: 'Grace' })
+  assert.deepEqual((await listCodes(store)).map(code => code.label), ['Ada', 'Grace'])
+  assert.equal((await revokeCode(store, 'Ada')).id, record.id)
+  await assert.rejects(revokeCode(store, 'Nobody'), /No code/)
+})
+
+const mission = parseRunInput({ task: 'Plan a launch', agents: initialAgents.slice(0, 1), orchestrator: { ...defaultOrchestrator, model: 'm' } })
+
+test('a hosted runtime locks everything but connecting until a valid access code is entered', async () => {
+  const store = memoryStore()
+  const { code, record } = await createCode(store, { label: 'Ada', missionsPerDay: 1 })
+  let finish = () => {}
+  const generate: Generator = async () => { await new Promise<void>(resolve => { finish = resolve }); throw new Error('stopped') }
+  const request = instance(store, 'x'.repeat(32), true, generate)
+  const created = await request('GET', '/api/session')
+  assert.equal(created.json().access, 'required')
+  const headers = { cookie: created.headers.get('set-cookie')!.split(';')[0], 'x-csrf-token': created.json().csrf, 'content-type': 'application/json', origin, 'x-real-ip': '203.0.113.7' }
+  assert.equal((await request('GET', '/api/models', headers)).status, 401)
+  assert.equal((await request('PUT', '/api/key', headers, { provider: 'openrouter', apiKey })).json().access, 'required')
+  assert.equal((await request('POST', '/api/access', { ...headers, 'x-csrf-token': 'wrong' }, { code })).status, 403, 'needs the session token')
+  assert.equal((await request('POST', '/api/access', headers, { code: 'AV-0000-0000-0000-0000' })).status, 403)
+
+  const unlocked = await request('POST', '/api/access', headers, { code: code.toLowerCase() })
+  assert.equal(unlocked.status, 200)
+  assert.deepEqual([unlocked.json().access, unlocked.json().accessLabel], ['granted', 'Ada'])
+  assert.equal((await request('GET', '/api/models', headers)).status, 200)
+  assert.equal((await request('PUT', '/api/key', headers, { provider: 'openrouter', apiKey })).json().access, 'granted')
+
+  // One mission at a time per code, then the daily allowance.
+  assert.equal((await request('POST', '/api/runs', headers, mission)).status, 201)
+  assert.equal((await request('POST', '/api/runs', headers, mission)).status, 409)
+  finish()
+  await new Promise(resolve => setTimeout(resolve, 10))
+  assert.equal(await store.get(`access:running:${(await store.get<{ access: string }>(`session:${headers.cookie.split('=')[1]}`))!.access}`), undefined, 'the running mark clears when the mission ends')
+  const over = await request('POST', '/api/runs', headers, mission)
+  assert.equal(over.status, 429)
+  assert.match(over.json().error, /1 missions for today/)
+
+  // Revoking locks the session again on its next request.
+  await revokeCode(store, record.id)
+  const after = await request('GET', '/api/session', { cookie: headers.cookie })
+  assert.equal(after.json().access, 'required')
+  assert.equal((await request('GET', '/api/models', headers)).status, 401)
+})
+
+test('wrong access codes are throttled by address', async () => {
+  const store = memoryStore()
+  const { code } = await createCode(store, { label: 'Ada' })
+  const request = instance(store, 'x'.repeat(32), true)
+  const created = await request('GET', '/api/session')
+  const headers = { cookie: created.headers.get('set-cookie')!.split(';')[0], 'x-csrf-token': created.json().csrf, 'content-type': 'application/json', origin, 'x-real-ip': '198.51.100.9' }
+  for (let attempt = 0; attempt < 10; attempt++) assert.equal((await request('POST', '/api/access', headers, { code: 'AV-0000-0000-0000-0000' })).status, 403)
+  assert.equal((await request('POST', '/api/access', headers, { code })).status, 429, 'even the right code waits')
+  assert.equal((await request('POST', '/api/access', { ...headers, 'x-real-ip': '198.51.100.10' }, { code })).status, 200, 'other addresses are not affected')
 })

@@ -1,7 +1,7 @@
 import { randomBytes, timingSafeEqual } from 'node:crypto'
 import type { IncomingMessage, ServerResponse } from 'node:http'
 import { parseRunInput, type LiveDraft } from '../shared/trace.ts'
-import { buildDeadline, RunManager } from './runs.ts'
+import { buildDeadline, missionDeadline, RunManager } from './runs.ts'
 import { providerInfo, type Provider } from '../shared/providers.ts'
 import { modelsFor, starterModel } from '../shared/models.ts'
 import type { Catalogue } from './catalogue.ts'
@@ -11,11 +11,12 @@ import { copyWorkspace, storeWorkspace, toolsFor, type Workspace } from './tools
 import { workspaceLimits } from '../shared/workspace.ts'
 import { memoryStore, type Store } from './store.ts'
 import { createSealer, type Sealer } from './seal.ts'
+import { accessAttempts, checkCode, usableCode, type AccessCode } from './access.ts'
 
 /** A key the user entered in the app. It is saved with the session only in sealed (encrypted) form. */
 export type SessionKey = { provider: Provider; apiKey: string }
-/** What the store keeps for a browser. `key.sealed` is the session's own API key, encrypted. */
-type Session = { id: string; csrf: string; expires: number; key?: { provider: Provider; sealed: string } }
+/** What the store keeps for a browser. `key.sealed` is the session's own API key, encrypted; `access` is the hash of the access code it entered. */
+type Session = { id: string; csrf: string; expires: number; key?: { provider: Provider; sealed: string }; access?: string }
 /** How long a session lasts after its browser last connected. */
 const sessionSeconds = 86_400
 type RuntimeConfig = {
@@ -24,6 +25,8 @@ type RuntimeConfig = {
   origins: Set<string>
   /** Where sessions are kept: memory by default, Redis when hosted. `sealer` encrypts the API keys saved with them. */
   store?: Store; sealer?: Sealer
+  /** Require an access code (see access.ts) before anything but connecting. The hosted runtime always does. */
+  access?: boolean
   /** Models for the `.env` provider; `catalogues` covers a provider chosen with a session key. */
   catalogue?: Pick<Catalogue, 'list'>; catalogues?: Partial<Record<Provider, Pick<Catalogue, 'list'>>>
   /** Builds a model client for a session's own key. Without it, keys cannot be entered. */
@@ -48,7 +51,7 @@ async function readJson(request: IncomingMessage, response: ServerResponse, limi
   try { return JSON.parse(Buffer.concat(chunks).toString('utf8')) } catch { json(response, 400, { error: 'Invalid JSON.' }); return undefined }
 }
 
-export function createApp({ manager, model, configured, provider = 'openai', origins, store = memoryStore(), sealer = createSealer(), catalogue = { list: async () => modelsFor(provider) }, catalogues = {}, connect }: RuntimeConfig) {
+export function createApp({ manager, model, configured, provider = 'openai', origins, store = memoryStore(), sealer = createSealer(), access = false, catalogue = { list: async () => modelsFor(provider) }, catalogues = {}, connect }: RuntimeConfig) {
   /** The origin each allowed Host belongs to, so a request's Origin can be checked against its Host. */
   const allowed = new Map([...origins].map(origin => [new URL(origin).host, new URL(origin).origin]))
   /**
@@ -72,10 +75,16 @@ export function createApp({ manager, model, configured, provider = 'openai', ori
       catalogue: chosen === provider ? catalogue : catalogues[chosen] ?? { list: async () => modelsFor(chosen) },
     }
   }
-  const describe = (session: Session) => {
+  /** `access` is absent when no code is needed; otherwise whether this session has entered a usable one, and whose it is. */
+  const describe = (session: Session, code?: AccessCode) => {
     const { provider, model, configured } = effective(session)
     const workspace = workspaces.get(session.id)?.workspace
-    return { csrf: session.csrf, model, configured, provider, byok: Boolean(session.key), keyEntry: Boolean(connect), workspace: workspace ? { name: workspace.name, files: workspace.files } : null }
+    return { csrf: session.csrf, model, configured, provider, byok: Boolean(session.key), keyEntry: Boolean(connect), workspace: workspace ? { name: workspace.name, files: workspace.files } : null, ...(access ? { access: code ? 'granted' : 'required', accessLabel: code?.label } : {}) }
+  }
+  /** The caller's address, for throttling wrong codes. Vercel sets x-real-ip; locally it is the socket's. */
+  const addressOf = (request: IncomingMessage) => {
+    const forwarded = request.headers['x-real-ip'] ?? request.headers['x-forwarded-for']
+    return (Array.isArray(forwarded) ? forwarded[0] : forwarded)?.split(',')[0].trim() || request.socket?.remoteAddress || 'unknown'
   }
   const handle = async (request: IncomingMessage, response: ServerResponse) => {
     const host = request.headers.host || ''
@@ -93,9 +102,12 @@ export function createApp({ manager, model, configured, provider = 'openai', ori
     let session = cookie && /^[\da-f]{64}$/.test(cookie) ? await store.get<Session>(`session:${cookie}`) : undefined
     // A key sealed under another secret (after the secret changed) cannot be used: forget it.
     if (session?.key && !keyOf(session)) { delete session.key; await save(session) }
+    // The session's access code is checked on every request, so a revoked or expired code stops working at once.
+    let code = access && session?.access ? await usableCode(store, session.access) : undefined
+    if (session?.access && access && !code) { delete session.access; await save(session) }
     if (url.pathname === '/api/session' && request.method === 'GET') {
       if (!session) {
-        if (store.size && store.size() >= 32) { json(response, 429, { error: 'Too many local sessions. Restart the runtime to clear them.' }); return }
+        if (store.size && store.size('session:') >= 32) { json(response, 429, { error: 'Too many local sessions. Restart the runtime to clear them.' }); return }
         session = { id: randomBytes(32).toString('hex'), csrf: randomBytes(32).toString('hex'), expires: now }
       }
       session.expires = now + sessionSeconds * 1000
@@ -103,7 +115,7 @@ export function createApp({ manager, model, configured, provider = 'openai', ori
       const kept = workspaces.get(session.id)
       if (kept) kept.expires = session.expires
       response.setHeader('Set-Cookie', `agentverse_session=${session.id}; HttpOnly; SameSite=Strict; Path=/api; Max-Age=${sessionSeconds}${expected.startsWith('https:') ? '; Secure' : ''}`)
-      json(response, 200, describe(session))
+      json(response, 200, describe(session, code))
       return
     }
     if (!session) { json(response, 401, { error: 'Reconnect to the runtime to start a new session.' }); return }
@@ -113,6 +125,21 @@ export function createApp({ manager, model, configured, provider = 'openai', ori
         json(response, 403, { error: 'Invalid session token. Reconnect to the runtime.' }); return
       }
     }
+    if (url.pathname === '/api/access' && access) {
+      if (request.method !== 'POST') { json(response, 405, { error: 'Method not allowed.' }); return }
+      const failures = `access:failures:${addressOf(request)}`
+      if ((await store.get<number>(failures) ?? 0) >= accessAttempts.limit) { json(response, 429, { error: 'Too many wrong access codes. Try again in 15 minutes.' }); return }
+      const body = await readJson(request, response, 1_000) as Record<string, unknown> | undefined
+      if (body === undefined) return
+      const checked = await checkCode(store, body?.code)
+      if (!checked) { await store.increment(failures, accessAttempts.seconds); json(response, 403, { error: 'That access code is not valid. Check it and try again.' }); return }
+      session.access = checked.hash
+      code = checked.record
+      await save(session)
+      json(response, 200, describe(session, code))
+      return
+    }
+    if (access && !code) { json(response, 401, { error: 'Enter your access code to use Live.', access: 'required' }); return }
     const active = effective(session)
     const info = providerInfo[active.provider]
     if (url.pathname === '/api/models' && request.method === 'GET') {
@@ -122,7 +149,7 @@ export function createApp({ manager, model, configured, provider = 'openai', ori
     const running = [...manager.runs.values()].some(run => run.owner === session.id && run.state === 'running')
     if (url.pathname === '/api/workspace') {
       if (running) { json(response, 409, { error: 'Wait for the mission to finish before changing the workspace.' }); return }
-      if (request.method === 'DELETE') { await workspaces.get(session.id)?.workspace.dispose(); workspaces.delete(session.id); json(response, 200, describe(session)); return }
+      if (request.method === 'DELETE') { await workspaces.get(session.id)?.workspace.dispose(); workspaces.delete(session.id); json(response, 200, describe(session, code)); return }
       if (request.method !== 'PUT') { json(response, 405, { error: 'Method not allowed.' }); return }
       // Text files plus JSON escaping of up to 20 MB of content.
       const body = await readJson(request, response, workspaceLimits.bytes * 1.5) as Record<string, unknown> | undefined
@@ -135,7 +162,7 @@ export function createApp({ manager, model, configured, provider = 'openai', ori
         if (!stored.files && body.files.length) { await stored.dispose(); json(response, 400, { error: 'That folder has no text files the agents can read. To start a new project, choose an empty folder.' }); return }
         await workspaces.get(session.id)?.workspace.dispose()
         workspaces.set(session.id, { workspace: stored, expires: session.expires })
-        json(response, 200, describe(session))
+        json(response, 200, describe(session, code))
       } catch (error) {
         json(response, 400, { error: error instanceof Error ? error.message : 'The folder could not be stored.' })
       }
@@ -143,7 +170,7 @@ export function createApp({ manager, model, configured, provider = 'openai', ori
     }
     if (url.pathname === '/api/key') {
       if (running) { json(response, 409, { error: 'Wait for the mission to finish before changing the key.' }); return }
-      if (request.method === 'DELETE') { delete session.key; await save(session); json(response, 200, describe(session)); return }
+      if (request.method === 'DELETE') { delete session.key; await save(session); json(response, 200, describe(session, code)); return }
       if (request.method !== 'PUT') { json(response, 405, { error: 'Method not allowed.' }); return }
       if (!connect) { json(response, 404, { error: 'This runtime does not accept keys from the app.' }); return }
       const body = await readJson(request, response, 4_000) as Record<string, unknown> | undefined
@@ -153,7 +180,7 @@ export function createApp({ manager, model, configured, provider = 'openai', ori
       if (typeof body.apiKey !== 'string' || !/^[\x21-\x7e]{20,300}$/.test(body.apiKey.trim())) { json(response, 400, { error: `That does not look like a ${providerInfo[chosen].label} API key.` }); return }
       session.key = { provider: chosen, sealed: sealer.seal(body.apiKey.trim()) }
       await save(session)
-      json(response, 200, describe(session))
+      json(response, 200, describe(session, code))
       return
     }
     if (url.pathname === '/api/runs' && request.method === 'POST') {
@@ -174,12 +201,24 @@ export function createApp({ manager, model, configured, provider = 'openai', ori
         if (unpriced) { json(response, 400, { error: `No price is known for ${unpriced}, so a budget cannot be enforced. Choose a listed model or remove the budget.` }); return }
         const key = connect ? keyOf(session) : undefined
         const workspace = workspaces.get(session.id)?.workspace
+        const building = Boolean(workspace && input.agents.some(agent => toolsFor(agent.tools).some(tool => tool.risk === 'write')))
+        // Per access code: one mission at a time, and a daily allowance. A retried start of the same mission is not counted again.
+        const limited = code && session.access && !(typeof requestedId === 'string' && manager.get(requestedId, session.id)) ? session.access : undefined
+        if (limited) {
+          if (await store.get(`access:running:${limited}`)) { json(response, 409, { error: 'A mission is already running with this access code. Wait for it to finish or cancel it first.' }); return }
+          const today = new Date().toISOString().slice(0, 10)
+          if (await store.increment(`access:missions:${limited}:${today}`, 2 * 86_400) > code!.missionsPerDay) { json(response, 429, { error: `This access code has used its ${code!.missionsPerDay} missions for today. The allowance resets at midnight UTC.` }); return }
+        }
         const run = manager.start(input, session.id, requestedId, {
           ...(key ? { generate: connect!(key), secret: key.apiKey } : {}),
           meter: createMeter({ price, defaultModel: active.model, budget: input.budget }),
           ...(workspace && input.agents.some(agent => toolsFor(agent.tools).length) ? { openWorkspace: () => copyWorkspace(workspace) } : {}),
-          ...(workspace && input.agents.some(agent => toolsFor(agent.tools).some(tool => tool.risk === 'write')) ? { deadline: buildDeadline } : {}),
+          ...(building ? { deadline: buildDeadline } : {}),
         })
+        if (limited) {
+          await store.set(`access:running:${limited}`, run.id, (building ? buildDeadline : missionDeadline) / 1000)
+          void run.done.finally(() => store.delete(`access:running:${limited}`))
+        }
         json(response, 201, { runId: run.id })
       } catch (error) {
         const message = error instanceof Error ? error.message : 'Invalid mission.'

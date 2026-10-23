@@ -1,11 +1,11 @@
 import React, {Suspense, lazy, useEffect, useState, type CSSProperties} from 'react'
-import {Activity, ArrowRight, BookOpen, Check, ChevronDown, ChevronUp, CircleHelp, Code2, Compass, Download, FileCode, FileText, FlaskConical, FolderOpen, GitBranch, KeyRound, LayoutTemplate, LocateFixed, Maximize2, MessageSquare, Minimize2, Moon, MoonStar, PanelLeftClose, PanelLeftOpen, Pause, Play, Plus, Radio, RotateCcw, Settings2, ShieldAlert, ShieldQuestion, SkipBack, SkipForward, Sparkles, Square, Sun, Sunrise, Target, Terminal, TriangleAlert, Upload, Users, X} from 'lucide-react'
+import {Activity, ArrowRight, BookOpen, Check, ChevronDown, ChevronUp, CircleHelp, Code2, Compass, Download, FileCode, FileText, FlaskConical, FolderOpen, GitBranch, KeyRound, LockKeyhole, LayoutTemplate, LocateFixed, Maximize2, MessageSquare, Minimize2, Moon, MoonStar, PanelLeftClose, PanelLeftOpen, Pause, Play, Plus, Radio, RotateCcw, Settings2, ShieldAlert, ShieldQuestion, SkipBack, SkipForward, Sparkles, Square, Sun, Sunrise, Target, Terminal, TriangleAlert, Upload, Users, X} from 'lucide-react'
 import type {Studio} from '../main'
 import {Modal} from '../Modal'
 import {LessonGuide} from '../LessonGuide'
 import {LessonPicker} from '../LessonPicker'
 import {lessons, parts} from '../lessons'
-import {ChangedFiles, CostSummary, KeyDialog, LiveDrafts, LiveMission, WorkspaceBar} from '../LiveMission'
+import {AccessDialog, ChangedFiles, CostSummary, KeyDialog, LiveDrafts, LiveMission, WorkspaceBar} from '../LiveMission'
 import {formatCost, formatTokens, pendingApprovals} from '../liveUsage'
 import {ModelPicker} from '../ModelPicker'
 import {defaultOrchestrator} from '../../shared/models'
@@ -178,7 +178,8 @@ export function NextApp({s, onSwitchUi}: {s: Studio; onSwitchUi: () => void}) {
     <div className="nx-head-end">
       {s.simStale && <span className="nx-pill warn"><TriangleAlert size={12}/> Changed · run again</span>}
       {mode === 'live' && live.events.length > 0 && <span className="nx-pill"><span className="nx-faint">Spent</span> <strong className="nx-mono">{formatCost(s.liveCost)}</strong></span>}
-      {mode === 'live' && live.session?.keyEntry && <button className="nx-pill is-button" disabled={live.active} onClick={() => s.setShowKey(true)}><KeyRound size={12}/>{live.session.byok ? 'Your key' : 'Use your key'}</button>}
+      {mode === 'live' && live.connection === 'locked' && <button className="nx-pill is-button" onClick={() => s.setShowAccess(true)}><LockKeyhole size={12}/>Access code</button>}
+      {mode === 'live' && live.session?.keyEntry && live.connection !== 'locked' && <button className="nx-pill is-button" disabled={live.active} onClick={() => s.setShowKey(true)}><KeyRound size={12}/>{live.session.byok ? 'Your key' : 'Use your key'}</button>}
     </div>
   </div>
 
@@ -271,10 +272,11 @@ export function NextApp({s, onSwitchUi}: {s: Studio; onSwitchUi: () => void}) {
           <div><span className="nx-label">Provider</span><strong>{s.providerName || 'AI provider'}</strong>{live.session?.model && <span className="nx-mono nx-faint">{live.session.model}</span>}</div>
           <span className={`status-pill tone-${s.status.tone}`}><i/>{s.status.label}</span>
         </div>
+        {live.connection === 'locked' && <p className="nx-callout warn"><LockKeyhole size={14}/><span>Live is by invitation. Enter your access code to use it.</span><button className="nx-btn" onClick={() => s.setShowAccess(true)}>Enter code</button></p>}
         {live.connection === 'setup' && s.provider && <p className="nx-callout warn"><KeyRound size={14}/><span>{localRuntime ? <>{live.session?.keyEntry ? 'Enter an API key, or set' : 'Set'} <code>{s.provider.keyVariable}</code> and <code>{s.provider.modelVariable}</code> in .env, then restart <code>npm run dev</code>.</> : 'Enter your API key to run Live missions.'}</span></p>}
         <LiveMission live={live} locked={s.liveLocked} agents={displayAgents} onNewMission={s.newLiveMission}/>
         <span className="nx-label">Workspace</span>
-        <WorkspaceBar live={live} disabled={live.active || live.connection === 'unavailable' || live.connection === 'checking'}/>
+        <WorkspaceBar live={live} disabled={live.active || live.connection === 'unavailable' || live.connection === 'checking' || live.connection === 'locked'}/>
         {s.liveMission && !live.active && (s.liveMissionProject?.name ?? '') !== (s.workspace ?? '') && <div className="nx-callout"><FlaskConical size={14}/><span>{s.liveMissionProject ? `Simulate runs this mission on the sample project ${s.liveMissionProject.name}.` : 'Simulate runs this mission without a workspace, so agents have no tools.'}</span><button className="nx-btn" disabled={live.connection === 'unavailable' || live.connection === 'checking'} onClick={() => void s.applyMissionWorkspace(s.liveMission!)}>{s.liveMissionProject ? 'Use it' : 'Remove'}</button></div>}
         <p className="nx-fine"><ShieldAlert size={13}/><span>Sends your briefing and team instructions to {s.providerName || 'your provider'}. {s.workspace ? `Specialists with read_file, list_files or search can read ${s.workspace}; write_file asks you first and changes only a copy you can download.` : 'Without a workspace, agents return text and code drafts only.'} The budget stops new model calls once the estimate reaches it.</span></p>
       </div>
@@ -331,6 +333,7 @@ export function NextApp({s, onSwitchUi}: {s: Studio; onSwitchUi: () => void}) {
     </div>
 
     {s.showKey && <KeyDialog live={live} onClose={() => s.setShowKey(false)}/>}
+    {s.showAccess && <AccessDialog live={live} onClose={() => s.setShowAccess(false)}/>}
     {s.showAdd && <Modal label="Recruit an agent" className="nx-modal" onClose={() => s.setShowAdd(false)}>
       <div className="modal-head"><div><span className="nx-label">New specialist</span><h2>Recruit an agent</h2></div><button className="nx-icon" onClick={() => s.setShowAdd(false)} aria-label="Close recruitment"><X size={17}/></button></div>
       <p>Give your team another skill. A new workstation appears in the office, and Simulate and Live both use it.</p>
