@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { orchestrate, maxFixRounds, type TraceEntry } from './orchestrate.ts'
-import { copyWorkspace, storeWorkspace } from './tools.ts'
+import { copyWorkspace, storeWorkspace, tooling } from './tools.ts'
 import { createMeter, priceList } from './meter.ts'
 import type { GenerateInput, Generated, Generator } from './responses.ts'
 import type { RunInput } from '../shared/trace.ts'
@@ -35,7 +35,7 @@ async function run(input: RunInput, generate: Generator, files: { path: string; 
   const meter = createMeter({ price: priceList(recommendedModels), defaultModel: 'openai/gpt-6.1-sol', budget })
   let error: unknown
   try {
-    await orchestrate({ input: { ...input, ...(budget ? { budget } : {}) }, generate, emit: event => events.push(event), signal: new AbortController().signal, meter, openWorkspace: () => copyWorkspace(folder), approve: async () => true })
+    await orchestrate({ input: { ...input, ...(budget ? { budget } : {}) }, generate, emit: event => events.push(event), signal: new AbortController().signal, meter, openWorkspace: () => copyWorkspace(folder), tools: tooling, approve: async () => true })
   } catch (caught) { error = caught } finally { await folder.dispose() }
   return { events, error }
 }

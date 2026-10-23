@@ -1,9 +1,11 @@
 import { copyFile, mkdir, mkdtemp, readdir, readFile, rm, stat, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { dirname, isAbsolute, join, relative, resolve, sep } from 'node:path'
-import type { ToolSpec } from './responses.ts'
-import { runTests, sandboxLimits, testFilePattern } from './sandbox.ts'
-import { cleanPath, skipReason, unwritableReason, workspaceLimits as limits, type WorkspaceFile } from '../shared/workspace.ts'
+import { runTests } from './sandbox.ts'
+import { describeCall, testFilePattern, toolLimits, toolNamesFor, toolSpecs, sandboxLimits, type ToolDefinition } from './toolspecs.ts'
+import { cleanPath, cleanWorkspace, unwritableReason, type WorkspaceFile } from '../shared/workspace.ts'
+
+export { describeCall, toolLimits }
 
 /**
  * A user chooses a folder in the app; the browser uploads its text files and the
@@ -14,33 +16,22 @@ import { cleanPath, skipReason, unwritableReason, workspaceLimits as limits, typ
  */
 export type Workspace = { root: string; name: string; files: number; skipped: number; dispose: () => Promise<void> }
 /** A write tool's `preview` lists the files it would write, for the approval prompt; it throws when the arguments are invalid. */
-export type Tool = ToolSpec & { risk: 'read' | 'write'; run: (args: Record<string, unknown>, root: string) => Promise<string>; preview?: (args: Record<string, unknown>, root: string) => Promise<WorkspaceFile[]> }
-
-/** Tool output limits. Writes stay small enough to show in full in the approval prompt and trace. */
-export const toolLimits = { output: 20_000, listing: 400, matches: 100, write: 30_000, batchFiles: 20, batch: 100_000 }
+export type Tool = ToolDefinition & { run: (args: Record<string, unknown>, root: string) => Promise<string>; preview?: (args: Record<string, unknown>, root: string) => Promise<WorkspaceFile[]> }
 
 const temporary = () => mkdtemp(join(tmpdir(), 'agentverse-workspace-'))
 const disposer = (root: string) => () => rm(root, { recursive: true, force: true })
 
 /** Keeps an uploaded folder for a session. Invalid paths are refused; files the rules leave out are counted as skipped. */
 export async function storeWorkspace(name: string, files: WorkspaceFile[]): Promise<Workspace> {
+  const { kept, skipped } = cleanWorkspace(files)
   const root = await temporary()
-  let kept = 0, bytes = 0, skipped = 0
-  const seen = new Set<string>()
-  try {
-    for (const file of files) {
-      const path = cleanPath(file?.path)
-      if (!path || typeof file.content !== 'string' || seen.has(path)) throw new Error('The folder contains an invalid or repeated file path.')
-      seen.add(path)
-      const size = Buffer.byteLength(file.content)
-      if (skipReason(path, size) || file.content.includes('\0') || kept >= limits.files || bytes + size > limits.bytes) { skipped++; continue }
-      await mkdir(dirname(join(root, path)), { recursive: true })
-      await writeFile(join(root, path), file.content)
-      kept++
-      bytes += size
-    }
-  } catch (error) { await rm(root, { recursive: true, force: true }); throw error }
-  return { root, name, files: kept, skipped, dispose: disposer(root) }
+  try { await writeFiles(root, kept) } catch (error) { await rm(root, { recursive: true, force: true }); throw error }
+  return { root, name, files: kept.length, skipped, dispose: disposer(root) }
+}
+
+/** Writes files into a folder, creating the folders they need. */
+export async function writeFiles(root: string, files: WorkspaceFile[]) {
+  for (const file of files) await save(root, file)
 }
 
 /** A mission's own copy of a stored workspace, so its writes never reach the session's folder or later missions. */
@@ -78,9 +69,7 @@ async function* filesUnder(root: string, folder: string): AsyncGenerator<string>
 
 export const tools: Record<string, Tool> = {
   list_files: {
-    name: 'list_files', risk: 'read',
-    description: 'List files and folders in the workspace, recursively. Folders end with a slash.',
-    parameters: { type: 'object', properties: { path: { type: 'string', description: 'Folder relative to the workspace root. Defaults to the root.' } } },
+    ...toolSpecs.list_files,
     async run(args, root) {
       const { full, rel } = inside(root, args.path)
       if (!(await stat(full)).isDirectory()) throw new Error(`${rel} is not a folder.`)
@@ -90,9 +79,7 @@ export const tools: Record<string, Tool> = {
     },
   },
   read_file: {
-    name: 'read_file', risk: 'read',
-    description: 'Read a text file from the workspace, optionally only some lines.',
-    parameters: { type: 'object', required: ['path'], properties: { path: { type: 'string' }, start_line: { type: 'integer', minimum: 1 }, end_line: { type: 'integer', minimum: 1 } } },
+    ...toolSpecs.read_file,
     async run(args, root) {
       const { full } = inside(root, args.path)
       const text = await readFile(full, 'utf8')
@@ -104,9 +91,7 @@ export const tools: Record<string, Tool> = {
     },
   },
   search: {
-    name: 'search', risk: 'read',
-    description: 'Find lines containing some text (case-insensitive) across workspace files.',
-    parameters: { type: 'object', required: ['query'], properties: { query: { type: 'string' }, path: { type: 'string', description: 'Folder to search. Defaults to the root.' } } },
+    ...toolSpecs.search,
     async run(args, root) {
       if (typeof args.query !== 'string' || !args.query.trim()) throw new Error('Give some text to search for.')
       const needle = args.query.toLowerCase()
@@ -123,9 +108,7 @@ export const tools: Record<string, Tool> = {
     },
   },
   run_tests: {
-    name: 'run_tests', risk: 'read',
-    description: `Run the workspace's test files (*.test.ts, *.spec.ts and .js) and get each test's pass or failure. Tests run in a sandbox with the JavaScript language only: no packages, network, timers or files beyond the workspace modules they import. Use test, it, describe and expect as globals, or import them from vitest or node:test; node:assert works too. JSX is not supported. Up to ${sandboxLimits.files} files per call.`,
-    parameters: { type: 'object', properties: { path: { type: 'string', description: 'A test file, or a folder to search for test files. Defaults to the root.' } } },
+    ...toolSpecs.run_tests,
     async run(args, root) {
       const { full, rel } = inside(root, args.path)
       const files: string[] = []
@@ -137,9 +120,7 @@ export const tools: Record<string, Tool> = {
     },
   },
   write_file: {
-    name: 'write_file', risk: 'write',
-    description: 'Create or replace one text file in the workspace copy. Use it to change an existing file; the user approves each call. Their own files are never changed.',
-    parameters: { type: 'object', required: ['path', 'content'], properties: { path: { type: 'string' }, content: { type: 'string', description: 'The complete new file content.' } } },
+    ...toolSpecs.write_file,
     async preview(args, root) { return [writable(root, args.path, args.content)] },
     async run(args, root) {
       const [file] = await this.preview!(args, root)
@@ -148,9 +129,7 @@ export const tools: Record<string, Tool> = {
     },
   },
   create_files: {
-    name: 'create_files', risk: 'write',
-    description: `Create several new text files at once, such as the files of a new app or feature. The user approves the whole batch in one step. Every path must be new; use write_file to change an existing file. Up to ${toolLimits.batchFiles} files and ${toolLimits.batch} characters per call; call it again for more.`,
-    parameters: { type: 'object', required: ['files'], properties: { files: { type: 'array', items: { type: 'object', required: ['path', 'content'], properties: { path: { type: 'string' }, content: { type: 'string', description: 'The complete file content.' } } } } } },
+    ...toolSpecs.create_files,
     async preview(args, root) {
       if (!Array.isArray(args.files) || !args.files.length || args.files.length > toolLimits.batchFiles) throw new Error(`Give 1 to ${toolLimits.batchFiles} files.`)
       const files = args.files.map(file => writable(root, file?.path, file?.content))
@@ -180,17 +159,8 @@ const save = async (root: string, file: WorkspaceFile) => { await mkdir(dirname(
 const exists = (path: string) => stat(path).then(() => true, () => false)
 const lines = (text: string) => text.split('\n').length
 
-/** The executable tools named in an agent's list; other names stay illustrative. Permission to write files includes creating several at once. */
-export const toolsFor = (names: string[]) => [...new Set(names.flatMap(name => name === 'write_file' ? [name, 'create_files'] : [name]))].filter(name => Object.hasOwn(tools, name)).map(name => tools[name])
-
-/** A short trace title for a call, such as "read_file src/App.tsx" or "search “TODO” in server". */
-export function describeCall(name: string, args: Record<string, unknown>) {
-  const path = typeof args.path === 'string' && args.path.trim() && args.path.trim() !== '.' ? args.path.trim().slice(0, 120) : ''
-  if (Array.isArray(args.files)) return name === 'create_files' ? `create ${args.files.length} file${args.files.length === 1 ? '' : 's'}` : name
-  const query = typeof args.query === 'string' ? `“${args.query.slice(0, 80)}”` : ''
-  const target = query ? `${query}${path ? ` in ${path}` : ''}` : path
-  return `${name}${target ? ` ${target}` : ''}`
-}
+/** The executable tools named in an agent's list; other names stay illustrative. */
+export const toolsFor = (names: string[]) => toolNamesFor(names).map(name => tools[name])
 
 /** Runs a tool and returns its output, or an error the model can act on. Filesystem errors never reveal the copy's location. */
 export async function runTool(tool: Tool, args: Record<string, unknown>, root: string): Promise<{ ok: boolean; output: string }> {
@@ -202,3 +172,7 @@ export async function runTool(tool: Tool, args: Record<string, unknown>, root: s
     return { ok: false, output: `Error: ${message}` }
   }
 }
+
+/** The tool helpers `orchestrate` needs, passed to it so it never imports the file system itself (see orchestrate.ts). */
+export type Tooling = { toolsFor: typeof toolsFor; describeCall: typeof describeCall; runTool: typeof runTool }
+export const tooling: Tooling = { toolsFor, describeCall, runTool }

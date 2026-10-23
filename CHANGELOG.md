@@ -5,6 +5,16 @@ All notable changes to AgentVerse Studio. The format follows
 [Semantic Versioning](https://semver.org/) while the project is in `0.x` alpha.
 Planned work and release checks live in [docs/tracker.md](docs/tracker.md).
 
+## Unreleased — Hosted on Vercel
+
+- **AgentVerse can be hosted.** The app and the Live runtime deploy together to Vercel for a small, invited group. Learn and Simulate work for anyone; Live needs an access code. See [Deploying AgentVerse on Vercel](docs/deployment.md).
+- **Access codes.** Each person gets their own code, created, listed and revoked with `npm run access`. A code runs one mission at a time and has a daily allowance (20 by default). Live asks for it in both interfaces.
+- **Bring your own key.** The hosted runtime has no provider key. Keys entered in the app are encrypted with the session and decrypted only for each model call.
+- **Durable missions.** Hosted missions run as Vercel Workflows: they keep going when the tab closes, survive redeploys, stream drafts and events, and reconnect every four minutes without a visible break. Cancel stops them.
+- **Workspaces, approvals and `run_tests` when hosted.** Chosen folders upload straight to a private Blob store, up to the usual 20 MB. Each mission works on its own copy, deleted when it ends. Approvals wait for you and are declined after five minutes, as locally.
+- **Limits and cleanup.** 120 requests a minute per address, throttled wrong codes, and an hourly sweep of folders and mission files nothing uses any more.
+- Local development is unchanged: `npm run dev` runs missions in memory and also reads `.env.local`.
+
 ## Unreleased — Learn from scratch
 
 - **Part 1 · What an agent is.** Four new lessons for developers new to LLMs: *One model call*, *Give it tools*, *The agent loop* and *Guardrails and approval*. Each follows one specialist through its own scripted mission.

@@ -40,7 +40,7 @@ class ResponseCapture extends EventEmitter {
 
 function harness(generate = successfulGenerator(), configured = true, provider: Provider = 'openai', catalogue?: Catalogue) {
   const manager = new RunManager(generate)
-  const app = createApp({ manager, model: 'test-model', configured, provider, hosts: new Set(['127.0.0.1:5173']), catalogue })
+  const app = createApp({ manager, model: 'test-model', configured, provider, origins: new Set(['http://127.0.0.1:5173']), catalogue })
   const request = async (method: string, url: string, headers: Record<string, string> = {}, body: Buffer[] = []) => {
     const incoming = Readable.from(body) as unknown as IncomingMessage
     incoming.method = method

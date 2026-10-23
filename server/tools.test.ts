@@ -237,7 +237,7 @@ class ResponseCapture extends EventEmitter {
 
 function harness(options: Partial<Parameters<typeof createApp>[0]> = {}) {
   const manager = new RunManager(async () => { throw new Error('The .env key must not be used') }, createRedactor('env-key'))
-  const app = createApp({ manager, model: 'openai/gpt-6.1-sol', configured: false, provider: 'openrouter', hosts: new Set(['127.0.0.1:5173']), ...options })
+  const app = createApp({ manager, model: 'openai/gpt-6.1-sol', configured: false, provider: 'openrouter', origins: new Set(['http://127.0.0.1:5173']), ...options })
   const request = async (method: string, url: string, headers: Record<string, string> = {}, body?: unknown) => {
     const incoming = Readable.from(body === undefined ? [] : [Buffer.from(JSON.stringify(body))]) as unknown as IncomingMessage
     Object.assign(incoming, { method, url, headers: { host: '127.0.0.1:5173', ...headers } })

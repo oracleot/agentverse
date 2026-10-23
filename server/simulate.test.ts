@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { maxFixRounds, orchestrate, type TraceEntry } from './orchestrate.ts'
-import { copyWorkspace, describeCall as liveDescribeCall, runTool, storeWorkspace, tools, toolsFor } from './tools.ts'
+import { copyWorkspace, describeCall as liveDescribeCall, runTool, storeWorkspace, tooling, tools, toolsFor } from './tools.ts'
 import type { Generator } from './responses.ts'
 import type { Agent, RunEvent } from '../shared/trace.ts'
 import { defaultOrchestrator, type Orchestrator } from '../shared/models.ts'
@@ -52,7 +52,7 @@ async function runLive(scenario: Scenario, agents: Agent[], orchestrator: Orches
     generate,
     emit: entry => entries.push(entry),
     signal: new AbortController().signal,
-    ...(project ? { openWorkspace: async () => copyWorkspace(await storeWorkspace(project.name, project.files)) } : {}),
+    ...(project ? { openWorkspace: async () => copyWorkspace(await storeWorkspace(project.name, project.files)), tools: tooling } : {}),
     approve: async callId => !pending.get(entries.find(entry => entry.kind === 'approval' && entry.callId === callId)!.to!)?.declined,
   })
   return entries

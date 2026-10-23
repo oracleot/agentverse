@@ -9,3 +9,7 @@ dist/
 .DS_Store
 *.log
 coverage/
+.env*
+.output/
+/.swc
+.workflow-data/

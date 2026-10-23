@@ -32,6 +32,27 @@ export function cleanPath(path: unknown) {
 }
 
 /**
+ * The files of an uploaded folder a workspace keeps. Invalid or repeated paths are refused; files the rules
+ * leave out, and any past the count or size limits, are counted as skipped.
+ */
+export function cleanWorkspace(files: unknown[]): { kept: WorkspaceFile[]; skipped: number } {
+  const kept: WorkspaceFile[] = []
+  const seen = new Set<string>()
+  const encoder = new TextEncoder()
+  let bytes = 0, skipped = 0
+  for (const file of files as Partial<WorkspaceFile>[]) {
+    const path = cleanPath(file?.path)
+    if (!path || typeof file.content !== 'string' || seen.has(path)) throw new Error('The folder contains an invalid or repeated file path.')
+    seen.add(path)
+    const size = encoder.encode(file.content).length
+    if (skipReason(path, size) || file.content.includes('\0') || kept.length >= workspaceLimits.files || bytes + size > workspaceLimits.bytes) { skipped++; continue }
+    kept.push({ path, content: file.content })
+    bytes += size
+  }
+  return { kept, skipped }
+}
+
+/**
  * Why an agent may not write a path, or null to allow it. Writes stay out of the folders
  * and secret files uploads leave out: approved files are downloaded into the user's project,
  * where a `.git` hook, editor task or `.npmrc` could run code or redirect installs.
