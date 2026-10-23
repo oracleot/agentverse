@@ -88,7 +88,7 @@ export const lessons: Lesson[] = [
           'To give a model a tool, you send it a name, a plain-English description and a JSON Schema for the arguments. The model reads these to decide when a tool would help.',
           'The model never sees the function that does the work. Here is the definition of `read_file`:',
         ],
-        snippet: {file: 'server/tools.ts', code: [
+        snippet: {file: 'server/toolspecs.ts', code: [
           'read_file: {',
           '  name: \'read_file\', risk: \'read\',',
           '  description: \'Read a text file from the workspace, optionally only some lines.\',',

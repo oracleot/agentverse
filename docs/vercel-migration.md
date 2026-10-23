@@ -178,8 +178,8 @@ reload.
 - [x] Local development is unchanged: `npm run dev` still runs missions in
       memory with `RunManager`. The workflow path is used when hosted, and can
       be tried locally with `npx nitro dev` and the hosted variables.
-- [ ] Hosted missions have no workspace tools yet; a chosen folder is ignored.
-      That's Phase 5.
+- [x] Hosted missions have no workspace tools yet; a chosen folder is ignored.
+      That's Phase 5 (done there).
 
 Checked locally under `nitro dev`, with Redis, an access code and a real
 OpenRouter key:
@@ -200,22 +200,61 @@ OpenRouter key:
 
 ## Phase 5 — Workspaces and approvals
 
-- [ ] Upload a chosen folder straight from the browser to Blob (a client upload
-      with a token from `/api/workspace`). This gets past the 4.5 MB request
-      limit.
-- [ ] For each mission, copy the workspace into a run-owned Blob prefix. A step
-      that runs tools materialises the files it needs in `/tmp`, then writes any
-      changes back.
-- [ ] Turn approvals into workflow hooks. The approvals endpoint resumes the
-      hook. Unanswered approvals are still declined after 5 minutes.
-- [ ] Confirm the QuickJS `.wasm` file is bundled with the function (add
-      `includeFiles` if not), and that `run_tests` works.
-- [ ] Clean up: delete Blob files when a session or run expires.
-- [ ] The Blob store is private and provides `BLOB_STORE_ID`, with no
-      `BLOB_READ_WRITE_TOKEN` pulled. Authenticate with the store ID and
-      `VERCEL_OIDC_TOKEN` (check what the current `@vercel/blob` expects).
-      Locally, the OIDC token expires after about 12 hours: run
+- [x] Upload a chosen folder straight from the browser to Blob. When the
+      session reports `upload: 'blob'`, the browser sends the folder as one JSON
+      file with `uploadPresigned` (`@vercel/blob/client`, loaded only then).
+      `POST /api/workspace/upload` signs a URL that allows one PUT of JSON to
+      `uploads/<random UUID>.json` within 10 minutes, and records which session
+      asked. `PUT /api/workspace { name, upload }` then checks the upload with
+      the same rules as locally (`cleanWorkspace` in `shared/workspace.ts`) and
+      keeps the result as `workspaces/<id>.json`. The session record holds it,
+      so any instance sees it.
+- [x] For each mission, copy the workspace into a run-owned Blob prefix
+      (`runs/<runId>/base.json`). Tool calls are steps (`useTool` in
+      `workflows/mission.ts`): each one materialises the run's files in this
+      instance's `/tmp` (the base once per instance, then any written files
+      whose ETag changed), runs the tool there, and saves a write tool's files
+      to `runs/<runId>/files/`. Tool definitions moved to
+      `server/toolspecs.ts`, which imports no Node modules, so the workflow can
+      use them. Blob failures throw and the step retries; tool errors come back
+      as values.
+- [x] Turn approvals into workflow hooks (`approvalToken`). The workflow writes
+      the approval event, then races the hook against a 5-minute `sleep`, and
+      disposes the hook either way. The approvals endpoint resumes it after
+      checking that the hook belongs to this mission's workflow; a late answer
+      gets 404.
+- [x] Bundle the QuickJS `.wasm` file with the function. Nitro bundled the
+      engine without its `.wasm`, which it loads from beside its own module, so
+      `traceDeps` in `nitro.config.ts` keeps the package as a traced dependency.
+      `run_tests` works in a workflow step.
+- [x] Clean up. A mission deletes its run files when it finishes, and cancel
+      deletes them too. Replacing or removing a workspace deletes the old one.
+      At most once an hour, `GET /api/session` sweeps uploads never accepted,
+      workspaces whose session has expired (`workspace:<id>` in Redis lasts as
+      long as the session), and files of runs that are no longer running.
+- [x] Authenticate with Blob using `BLOB_STORE_ID` and `VERCEL_OIDC_TOKEN`:
+      `@vercel/blob` 2.8.1 supports this, with no `BLOB_READ_WRITE_TOKEN`
+      needed. Locally, the OIDC token expires after about 12 hours: run
       `npx vercel env pull .env.local` again to refresh it.
+- [x] Building missions get the 30-minute deadline when hosted too, as they do
+      locally, since approvals wait on the user.
+
+Checked locally under `nitro dev`, with the real Redis, Blob store (OIDC) and
+an OpenRouter key:
+- A 4.47 MB folder went from a presigned upload to an accepted workspace.
+- A building mission ran `run_tests` (1 failed), then three write approvals:
+  - the approved fix was written;
+  - the declined one was reported as declined;
+  - the third was declined automatically after 5 minutes, across a stream
+    reconnect.
+- `run_tests` then passed, and the mission completed.
+- A late answer to an approval got 404.
+- The run's Blob files were gone afterwards, and removing the workspace
+  deleted it.
+- 139 tests pass (1 new for the hosted workspace and approval routes).
+
+Locally everything runs in one process, so a file written on one instance and
+read on another is only exercised on Vercel.
 
 **Test:** upload a folder larger than 4.5 MB, then run a build mission:
 - approve one write and decline another

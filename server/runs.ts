@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto'
 import { createRedactor } from './redact.ts'
+import { approvalTimeout, buildDeadline, missionDeadline } from './limits.ts'
 import { orchestrate, type Draft, type TraceEntry } from './orchestrate.ts'
 import type { Generator } from './responses.ts'
 import type { Meter } from './meter.ts'
@@ -32,12 +33,7 @@ export type RunOptions = { generate?: Generator; secret?: string; meter?: Meter;
 export const draftInterval = 100
 export const draftLimit = 200_000
 
-/** Time a mission may take. Missions that build files get `buildDeadline`, since approvals wait on the user. */
-export const missionDeadline = 600_000
-export const buildDeadline = 1_800_000
-
-/** An unanswered approval is declined after this long, so a forgotten prompt cannot hold a mission open. */
-export const approvalTimeout = 300_000
+export { approvalTimeout, buildDeadline, missionDeadline }
 
 export class RunManager {
   runs = new Map<string, Run>()

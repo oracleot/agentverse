@@ -3,6 +3,7 @@ import { join } from 'node:path'
 import { stripTypeScriptTypes } from 'node:module'
 import { newQuickJSWASMModuleFromVariant, shouldInterruptAfterDeadline, type QuickJSContext, type QuickJSHandle, type QuickJSRuntime, type QuickJSWASMModule } from 'quickjs-emscripten-core'
 import variant from '@jitl/quickjs-wasmfile-release-sync'
+import { sandboxLimits, testFilePattern } from './toolspecs.ts'
 
 /**
  * Runs a workspace's test files without a shell or child process. Each file runs in its
@@ -13,8 +14,7 @@ import variant from '@jitl/quickjs-wasmfile-release-sync'
  * TypeScript is stripped of its types first; JSX is not supported. Output is
  * deterministic (no durations), so Simulate can show what Live prints.
  */
-export const sandboxLimits = { files: 20, msPerFile: 2000, memory: 64 * 1024 * 1024, stack: 1024 * 1024, moduleBytes: 200_000 }
-export const testFilePattern = /\.(test|spec)\.(ts|mts|js|mjs)$/
+export { sandboxLimits, testFilePattern }
 
 let engine: Promise<QuickJSWASMModule> | undefined
 // The variant's types are read as CommonJS under NodeNext; at runtime the ESM default is the variant itself.

@@ -5,8 +5,9 @@ import type { WorkspaceFile, WorkspaceInfo } from '../shared/workspace.ts'
 /**
  * `byok` is true while this session uses a key entered in the app; `keyEntry` says whether the runtime accepts one. `workspace` is the folder chosen for tools, if any.
  * `access` is set when the runtime needs an access code (hosted): `required` until one is entered, then `granted`, with `accessLabel` naming whose code it is.
+ * `upload: 'blob'` means a chosen folder goes straight to Blob storage (hosted), rather than in the request.
  */
-export type RuntimeSession = { csrf: string; configured: boolean; model: string; provider: Provider; byok?: boolean; keyEntry?: boolean; workspace?: WorkspaceInfo | null; access?: 'required' | 'granted'; accessLabel?: string }
+export type RuntimeSession = { csrf: string; configured: boolean; model: string; provider: Provider; byok?: boolean; keyEntry?: boolean; workspace?: WorkspaceInfo | null; access?: 'required' | 'granted'; accessLabel?: string; upload?: 'blob' }
 
 /** True when the app is served from this computer by `npm run dev` or `npm run preview`, rather than hosted. */
 export const localRuntime = typeof location !== 'undefined' && ['localhost', '127.0.0.1', '[::1]'].includes(location.hostname)
@@ -53,9 +54,22 @@ export function saveKey(provider: Provider, apiKey: string, session: RuntimeSess
   return jsonRequest<RuntimeSession>('/api/key', { method: 'PUT', headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': session.csrf }, body: JSON.stringify({ provider, apiKey }) })
 }
 
-/** Uploads a chosen folder's text files; the runtime keeps them for this session only. */
-export function uploadWorkspace(name: string, files: WorkspaceFile[], session: RuntimeSession) {
-  return jsonRequest<RuntimeSession>('/api/workspace', { method: 'PUT', headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': session.csrf }, body: JSON.stringify({ name, files }) })
+/**
+ * Uploads a chosen folder's text files; the runtime keeps them for this session only. The hosted runtime has the
+ * browser send them straight to its private Blob store, with a URL it signs for this one upload, since a request
+ * to it is limited to 4.5 MB; the folder is then named to the runtime, which checks it.
+ */
+export async function uploadWorkspace(name: string, files: WorkspaceFile[], session: RuntimeSession) {
+  const headers = { 'Content-Type': 'application/json', 'X-CSRF-Token': session.csrf }
+  if (session.upload !== 'blob') return jsonRequest<RuntimeSession>('/api/workspace', { method: 'PUT', headers, body: JSON.stringify({ name, files }) })
+  const { uploadPresigned } = await import('@vercel/blob/client')
+  const upload = crypto.randomUUID()
+  try {
+    await uploadPresigned(`uploads/${upload}.json`, new Blob([JSON.stringify({ files })], { type: 'application/json' }), { access: 'private', contentType: 'application/json', handleUploadUrl: '/api/workspace/upload', headers: { 'X-CSRF-Token': session.csrf } })
+  } catch {
+    throw new Error('The folder could not be uploaded. Check your connection and try again.')
+  }
+  return jsonRequest<RuntimeSession>('/api/workspace', { method: 'PUT', headers, body: JSON.stringify({ name, upload }) })
 }
 
 export function clearWorkspace(session: RuntimeSession) {

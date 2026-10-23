@@ -1,6 +1,7 @@
 import type { ServerResponse } from 'node:http'
-import { getRun, start } from 'workflow/api'
-import { mission, type MissionJob } from '../workflows/mission.ts'
+import { getHookByToken, getRun, resumeHook, start } from 'workflow/api'
+import { approvalToken, mission, type MissionJob } from '../workflows/mission.ts'
+import { deleteRun } from './blobs.ts'
 import { createStore, type Store } from './store.ts'
 import { terminalKinds, type LiveDraft, type LiveEvent, type RunInput, type RunState } from '../shared/trace.ts'
 
@@ -10,7 +11,7 @@ import { terminalKinds, type LiveDraft, type LiveEvent, type RunInput, type RunS
  * `ended` is a terminal event the workflow itself could not write, because it was cancelled or failed; a stream
  * numbers it after the last event it sent.
  */
-export type MissionRecord = { id: string; owner: string; input: RunInput; state: RunState; workflow: string; started: number; access?: string; ended?: LiveEvent }
+export type MissionRecord = { id: string; owner: string; input: RunInput; state: RunState; workflow: string; started: number; access?: string; ended?: LiveEvent; workspace?: boolean }
 
 /** How long a finished mission can still be reopened. */
 const keepSeconds = 2 * 86_400
@@ -44,7 +45,7 @@ export function createMissions(store: Store) {
     if (await running(job.owner)) throw new Error('Another mission is running. Wait for it to finish or cancel it first.')
     const { id, access, ...rest } = job
     const run = await start(mission, [{ ...rest, runId: id }])
-    const record: MissionRecord = { id, owner: job.owner, input: job.input, state: 'running', workflow: run.runId, started: Date.now(), ...(access ? { access } : {}) }
+    const record: MissionRecord = { id, owner: job.owner, input: job.input, state: 'running', workflow: run.runId, started: Date.now(), ...(access ? { access } : {}), ...(job.workspace ? { workspace: true } : {}) }
     await store.set(recordKey(id), record, keepSeconds)
     await store.set(runningKey(job.owner), id, job.deadline / 1000 + 60)
     return record
@@ -59,7 +60,21 @@ export function createMissions(store: Store) {
     const run = getRun(record.workflow)
     if (await run.status === 'running' || await run.status === 'pending') await run.cancel({ cancelReason: 'Cancelled in AgentVerse' }).catch(() => {})
     await settleMission(record.id, record.owner, 'cancelled', store, terminal(record, 'cancelled', 'The mission was cancelled. Completed results remain available.'))
+    // A cancelled workflow never reaches its last step, which would have deleted the run's files.
+    if (record.workspace) await deleteRun(record.id).catch(() => {})
     return 'cancelled' as const
+  }
+
+  /** Answers a waiting approval by resuming its hook. False when the mission is no longer waiting for it. */
+  const approve = async (record: MissionRecord, callId: string, approved: boolean) => {
+    try {
+      const hook = await getHookByToken(approvalToken(record.id, callId))
+      if (hook.runId !== record.workflow) return false
+      await resumeHook(hook, { approved })
+      return true
+    } catch {
+      return false
+    }
   }
 
   /**
@@ -139,7 +154,7 @@ export function createMissions(store: Store) {
     close()
   }
 
-  return { find, running, begin, cancel, stream }
+  return { find, running, begin, cancel, approve, stream }
 }
 
 export type Missions = ReturnType<typeof createMissions>

@@ -12,6 +12,9 @@ export default defineConfig({
   compatibilityDate: '2026-10-01',
   vercel: { entryFormat: 'node' },
   publicAssets: [{ dir: 'dist', baseURL: '/' }],
+  // The sandbox's QuickJS engine loads its .wasm file from beside its own module, so the package stays a
+  // traced dependency (copied whole into the function) instead of being bundled without the file.
+  traceDeps: ['@jitl/quickjs-wasmfile-release-sync*'],
   routes: { '/api/**': { handler: './server/vercel.ts', format: 'node' } },
   routeRules: {
     '/docs/**': { headers: { 'Content-Type': 'text/plain; charset=utf-8' } },

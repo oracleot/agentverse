@@ -3,7 +3,7 @@ import { test } from 'node:test'
 import { EventEmitter } from 'node:events'
 import { Readable } from 'node:stream'
 import type { IncomingMessage, ServerResponse } from 'node:http'
-import { createApp, type SessionKey } from './app.ts'
+import { createApp, type SessionKey, type WorkspaceBlobs } from './app.ts'
 import { RunManager } from './runs.ts'
 import { createStore, memoryStore, type Store } from './store.ts'
 import { createSealer } from './seal.ts'
@@ -33,9 +33,9 @@ const apiKey = 'sk-or-v1-' + 'a'.repeat(40)
 const never: Generator = async () => { throw new Error('must not run') }
 
 /** One "instance" of the hosted runtime. Two built on the same store and secret act like two Vercel instances. */
-function instance(store: Store, secret = 'x'.repeat(32), access = false, generate = never, missions?: Missions) {
+function instance(store: Store, secret = 'x'.repeat(32), access = false, generate = never, missions?: Missions, blobs?: WorkspaceBlobs) {
   const connect = (_key: SessionKey) => generate
-  const app = createApp({ manager: new RunManager(generate), model: '', configured: false, provider: 'openrouter', origins: new Set([origin]), store, sealer: createSealer(secret), access, connect, ...(missions ? { missions } : {}), catalogue: { list: async () => [{ id: 'm', label: 'M', vendor: 'V', input: 1, output: 1 }] as never }, catalogues: { openrouter: { list: async () => [{ id: 'm', label: 'M', vendor: 'V', input: 1, output: 1 }] as never } } })
+  const app = createApp({ manager: new RunManager(generate), model: '', configured: false, provider: 'openrouter', origins: new Set([origin]), store, sealer: createSealer(secret), access, connect, ...(missions ? { missions } : {}), ...(blobs ? { blobs } : {}), catalogue: { list: async () => [{ id: 'm', label: 'M', vendor: 'V', input: 1, output: 1 }] as never }, catalogues: { openrouter: { list: async () => [{ id: 'm', label: 'M', vendor: 'V', input: 1, output: 1 }] as never } } })
   return async (method: string, url: string, headers: Record<string, string> = {}, body?: unknown) => {
     const incoming = Readable.from(body === undefined ? [] : [Buffer.from(JSON.stringify(body))]) as unknown as IncomingMessage
     Object.assign(incoming, { method, url, headers: { host: new URL(origin).host, ...headers } })
@@ -184,6 +184,7 @@ test('hosted missions go to the workflow runner, with only the chosen models and
     running: async owner => [...records.values()].some(record => record.owner === owner && record.state === 'running'),
     begin: async job => { jobs.push(job); const record: MissionRecord = { id: job.id, owner: job.owner, input: job.input, state: 'running', workflow: 'wrun_1', started: 0 }; records.set(job.id, record); return record },
     cancel: async record => { record.state = 'cancelled'; return 'cancelled' },
+    approve: async () => false,
     stream: async (_record, after, response) => { streamed.push(after); response.writeHead(200); response.end() },
   }
   const request = instance(store, 'x'.repeat(32), true, never, missions)
@@ -204,4 +205,56 @@ test('hosted missions go to the workflow runner, with only the chosen models and
   assert.equal((await request('POST', `/api/runs/${id}/approvals/call_1`, headers, { approved: true })).status, 404)
   assert.equal((await request('DELETE', `/api/runs/${id}`, headers)).json().state, 'cancelled')
   assert.equal((await request('GET', '/api/runs/00000000-0000-4000-8000-000000000000', headers)).status, 404)
+})
+
+test('hosted workspaces go through Blob, and missions with tools get the workspace and approvals', async () => {
+  const store = memoryStore()
+  const { code } = await createCode(store, { label: 'Ada' })
+  const calls: string[] = []
+  const blobs: WorkspaceBlobs = {
+    signUpload: async (_request, body, _store, owner) => { calls.push(`sign ${(body as { payload: { pathname: string } }).payload.pathname} ${owner.length}`); return { type: 'blob.generate-presigned-url', presignedUrlPayload: {} as never } },
+    acceptUpload: async (_store, _owner, id, name) => { calls.push(`accept ${id}`); if (id !== 'u1') throw new Error('Upload the folder again.'); return { id: 'u1', name, files: 3, skipped: 1 } },
+    touchWorkspace: async (_store, _owner, id) => { calls.push(`touch ${id}`) },
+    deleteWorkspace: async (_store, id) => { calls.push(`delete ${id}`) },
+    sweep: async () => { calls.push('sweep') },
+  }
+  const records = new Map<string, MissionRecord>()
+  const jobs: { workspace?: string; deadline: number }[] = []
+  const answers: [string, boolean][] = []
+  const missions: Missions = {
+    find: async (id, owner) => records.get(id)?.owner === owner ? records.get(id) : undefined,
+    running: async owner => [...records.values()].some(record => record.owner === owner && record.state === 'running'),
+    begin: async job => { jobs.push(job); const record: MissionRecord = { id: job.id, owner: job.owner, input: job.input, state: 'running', workflow: 'wrun_1', started: 0 }; records.set(job.id, record); return record },
+    cancel: async record => { record.state = 'cancelled'; return 'cancelled' },
+    approve: async (_record, callId, approved) => { answers.push([callId, approved]); return callId === 'call-1' },
+    stream: async (_record, _after, response) => { response.writeHead(200); response.end() },
+  }
+  const request = instance(store, 'x'.repeat(32), true, never, missions, blobs)
+  const created = await request('GET', '/api/session')
+  assert.equal(created.json().upload, 'blob', 'the browser is told to upload to Blob')
+  const headers = { cookie: created.headers.get('set-cookie')!.split(';')[0], 'x-csrf-token': created.json().csrf, 'content-type': 'application/json', origin }
+  await request('POST', '/api/access', headers, { code })
+  await request('PUT', '/api/key', headers, { provider: 'openrouter', apiKey })
+
+  assert.equal((await request('POST', '/api/workspace/upload', headers, { type: 'blob.generate-presigned-url', payload: { pathname: 'uploads/x.json' } })).status, 200)
+  assert.equal((await request('PUT', '/api/workspace', headers, { name: 'demo', upload: 'nope' })).status, 400)
+  const stored = await request('PUT', '/api/workspace', headers, { name: 'demo', upload: 'u1' })
+  assert.deepEqual(stored.json().workspace, { name: 'demo', files: 3 })
+  assert.deepEqual((await request('GET', '/api/session', { cookie: headers.cookie })).json().workspace, { name: 'demo', files: 3 }, 'the session keeps it across instances')
+  assert.ok(calls.includes('touch u1'))
+
+  const builder = parseRunInput({ task: 'Build it', agents: [{ ...initialAgents[0], tools: ['read_file', 'write_file'] }], orchestrator: { ...defaultOrchestrator, model: 'm' } })
+  const id = '6f1c2a3b-4d5e-4f60-8a7b-9c0d1e2f3a4b'
+  assert.equal((await request('POST', '/api/runs', { ...headers, 'x-run-id': id }, builder)).status, 201)
+  assert.deepEqual([jobs[0].workspace, jobs[0].deadline], ['u1', 1_800_000], 'a building mission gets the workspace and the longer deadline')
+  assert.equal((await request('PUT', '/api/workspace', headers, { name: 'other', upload: 'u1' })).status, 409, 'no workspace changes while it runs')
+  assert.equal((await request('POST', `/api/runs/${id}/approvals/call-1`, headers, { approved: true })).status, 200)
+  assert.equal((await request('POST', `/api/runs/${id}/approvals/call-9`, headers, { approved: false })).status, 404)
+  assert.deepEqual(answers, [['call-1', true], ['call-9', false]])
+  await request('DELETE', `/api/runs/${id}`, headers)
+  assert.equal((await request('POST', `/api/runs/${id}/approvals/call-1`, headers, { approved: true })).status, 404, 'a finished mission waits for nothing')
+
+  const removed = await request('DELETE', '/api/workspace', headers)
+  assert.equal(removed.json().workspace, null)
+  assert.ok(calls.includes('delete u1'))
 })

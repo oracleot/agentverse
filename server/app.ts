@@ -13,11 +13,15 @@ import { memoryStore, type Store } from './store.ts'
 import { createSealer, type Sealer } from './seal.ts'
 import { accessAttempts, checkCode, usableCode, type AccessCode } from './access.ts'
 import type { Missions } from './missions.ts'
+import type * as Blobs from './blobs.ts'
+
+/** Hosted workspace storage (blobs.ts), passed in so tests can replace it. */
+export type WorkspaceBlobs = Pick<typeof Blobs, 'signUpload' | 'acceptUpload' | 'touchWorkspace' | 'deleteWorkspace' | 'sweep'>
 
 /** A key the user entered in the app. It is saved with the session only in sealed (encrypted) form. */
 export type SessionKey = { provider: Provider; apiKey: string }
 /** What the store keeps for a browser. `key.sealed` is the session's own API key, encrypted; `access` is the hash of the access code it entered. */
-type Session = { id: string; csrf: string; expires: number; key?: { provider: Provider; sealed: string }; access?: string }
+type Session = { id: string; csrf: string; expires: number; key?: { provider: Provider; sealed: string }; access?: string; workspace?: Blobs.StoredWorkspace }
 /** How long a session lasts after its browser last connected. */
 const sessionSeconds = 86_400
 type RuntimeConfig = {
@@ -28,8 +32,8 @@ type RuntimeConfig = {
   store?: Store; sealer?: Sealer
   /** Require an access code (see access.ts) before anything but connecting. The hosted runtime always does. */
   access?: boolean
-  /** Hosted: missions run as workflows (missions.ts) instead of in `manager`, without workspace tools for now. */
-  missions?: Missions
+  /** Hosted: missions run as workflows (missions.ts) instead of in `manager`, and uploaded folders are kept in Blob (`blobs`). */
+  missions?: Missions; blobs?: WorkspaceBlobs
   /** Models for the `.env` provider; `catalogues` covers a provider chosen with a session key. */
   catalogue?: Pick<Catalogue, 'list'>; catalogues?: Partial<Record<Provider, Pick<Catalogue, 'list'>>>
   /** Builds a model client for a session's own key. Without it, keys cannot be entered. */
@@ -54,12 +58,13 @@ async function readJson(request: IncomingMessage, response: ServerResponse, limi
   try { return JSON.parse(Buffer.concat(chunks).toString('utf8')) } catch { json(response, 400, { error: 'Invalid JSON.' }); return undefined }
 }
 
-export function createApp({ manager, model, configured, provider = 'openai', origins, store = memoryStore(), sealer = createSealer(), access = false, missions, catalogue = { list: async () => modelsFor(provider) }, catalogues = {}, connect }: RuntimeConfig) {
+export function createApp({ manager, model, configured, provider = 'openai', origins, store = memoryStore(), sealer = createSealer(), access = false, missions, blobs, catalogue = { list: async () => modelsFor(provider) }, catalogues = {}, connect }: RuntimeConfig) {
   /** The origin each allowed Host belongs to, so a request's Origin can be checked against its Host. */
   const allowed = new Map([...origins].map(origin => [new URL(origin).host, new URL(origin).origin]))
   /**
-   * Uploaded folders stay in this process's temporary folder, by session, until the session expires.
-   * Hosted, a session's requests can reach different instances, so this moves to Blob storage later.
+   * Locally, uploaded folders stay in this process's temporary folder, by session, until the session expires.
+   * Hosted, a session's requests can reach different instances, so the folder is kept in Blob and the session
+   * records it (`session.workspace`).
    */
   const workspaces = new Map<string, { workspace: Workspace; expires: number }>()
   const save = (session: Session) => store.set(`session:${session.id}`, session, (session.expires - Date.now()) / 1000)
@@ -81,8 +86,8 @@ export function createApp({ manager, model, configured, provider = 'openai', ori
   /** `access` is absent when no code is needed; otherwise whether this session has entered a usable one, and whose it is. */
   const describe = (session: Session, code?: AccessCode) => {
     const { provider, model, configured } = effective(session)
-    const workspace = workspaces.get(session.id)?.workspace
-    return { csrf: session.csrf, model, configured, provider, byok: Boolean(session.key), keyEntry: Boolean(connect), workspace: workspace ? { name: workspace.name, files: workspace.files } : null, ...(access ? { access: code ? 'granted' : 'required', accessLabel: code?.label } : {}) }
+    const workspace = blobs ? session.workspace : workspaces.get(session.id)?.workspace
+    return { csrf: session.csrf, model, configured, provider, byok: Boolean(session.key), keyEntry: Boolean(connect), workspace: workspace ? { name: workspace.name, files: workspace.files } : null, ...(blobs ? { upload: 'blob' } : {}), ...(access ? { access: code ? 'granted' : 'required', accessLabel: code?.label } : {}) }
   }
   /** The caller's address, for throttling wrong codes. Vercel sets x-real-ip; locally it is the socket's. */
   const addressOf = (request: IncomingMessage) => {
@@ -117,6 +122,10 @@ export function createApp({ manager, model, configured, provider = 'openai', ori
       await save(session)
       const kept = workspaces.get(session.id)
       if (kept) kept.expires = session.expires
+      if (blobs) {
+        if (session.workspace) await blobs.touchWorkspace(store, session.id, session.workspace.id)
+        await blobs.sweep(store).catch(error => console.error('Blob sweep failed:', error instanceof Error ? error.message : error))
+      }
       response.setHeader('Set-Cookie', `agentverse_session=${session.id}; HttpOnly; SameSite=Strict; Path=/api; Max-Age=${sessionSeconds}${expected.startsWith('https:') ? '; Secure' : ''}`)
       json(response, 200, describe(session, code))
       return
@@ -150,6 +159,34 @@ export function createApp({ manager, model, configured, provider = 'openai', ori
       return
     }
     const running = missions ? await missions.running(session.id) : [...manager.runs.values()].some(run => run.owner === session.id && run.state === 'running')
+    if (url.pathname === '/api/workspace/upload' && blobs) {
+      if (request.method !== 'POST') { json(response, 405, { error: 'Method not allowed.' }); return }
+      if (running) { json(response, 409, { error: 'Wait for the mission to finish before changing the workspace.' }); return }
+      const body = await readJson(request, response, 4_000)
+      if (body === undefined) return
+      try { json(response, 200, await blobs.signUpload(request, body as Parameters<WorkspaceBlobs['signUpload']>[1], store, session.id)) } catch (error) { json(response, 400, { error: error instanceof Error ? error.message : 'The upload could not be prepared.' }) }
+      return
+    }
+    if (url.pathname === '/api/workspace' && blobs) {
+      if (running) { json(response, 409, { error: 'Wait for the mission to finish before changing the workspace.' }); return }
+      if (request.method !== 'PUT' && request.method !== 'DELETE') { json(response, 405, { error: 'Method not allowed.' }); return }
+      // The folder itself went straight to Blob (`/api/workspace/upload`); this names the upload to keep.
+      const body = request.method === 'PUT' ? await readJson(request, response, 1_000) as Record<string, unknown> | undefined : {}
+      if (body === undefined) return
+      const name = typeof body?.name === 'string' ? body.name.trim().replace(/[^\w .@()+-]/g, '').slice(0, workspaceLimits.name) : ''
+      if (request.method === 'PUT' && !name) { json(response, 400, { error: 'Choose a folder.' }); return }
+      try {
+        const stored = request.method === 'PUT' ? await blobs.acceptUpload(store, session.id, body.upload, name) : undefined
+        if (session.workspace) await blobs.deleteWorkspace(store, session.workspace.id)
+        session.workspace = stored
+        if (!stored) delete session.workspace
+        await save(session)
+        json(response, 200, describe(session, code))
+      } catch (error) {
+        json(response, 400, { error: error instanceof Error ? error.message : 'The folder could not be stored.' })
+      }
+      return
+    }
     if (url.pathname === '/api/workspace') {
       if (running) { json(response, 409, { error: 'Wait for the mission to finish before changing the workspace.' }); return }
       if (request.method === 'DELETE') { await workspaces.get(session.id)?.workspace.dispose(); workspaces.delete(session.id); json(response, 200, describe(session, code)); return }
@@ -203,8 +240,10 @@ export function createApp({ manager, model, configured, provider = 'openai', ori
         const unpriced = input.budget !== undefined && [...new Set(chosen.map(id => id || active.model))].find(id => !price(id))
         if (unpriced) { json(response, 400, { error: `No price is known for ${unpriced}, so a budget cannot be enforced. Choose a listed model or remove the budget.` }); return }
         const key = connect ? keyOf(session) : undefined
-        const workspace = workspaces.get(session.id)?.workspace
+        const workspace = blobs ? session.workspace : workspaces.get(session.id)?.workspace
+        const tooled = Boolean(workspace && input.agents.some(agent => toolsFor(agent.tools).length))
         const building = Boolean(workspace && input.agents.some(agent => toolsFor(agent.tools).some(tool => tool.risk === 'write')))
+        const deadline = building ? buildDeadline : missionDeadline
         // Per access code: one mission at a time, and a daily allowance. A retried start of the same mission is not counted again.
         const retried = typeof requestedId === 'string' && Boolean(missions ? await missions.find(requestedId, session.id) : manager.get(requestedId, session.id))
         const limited = code && session.access && !retried ? session.access : undefined
@@ -215,19 +254,19 @@ export function createApp({ manager, model, configured, provider = 'openai', ori
         }
         if (missions) {
           const used = new Set(chosen.map(id => id || active.model))
-          const record = await missions.begin({ id: typeof requestedId === 'string' ? requestedId : randomUUID(), owner: session.id, input, provider: active.provider, model: active.model, models: models.filter(option => used.has(option.id)), deadline: missionDeadline, ...(limited ? { access: limited } : {}) })
-          if (limited) await store.set(`access:running:${limited}`, record.id, missionDeadline / 1000 + 60)
+          const record = await missions.begin({ id: typeof requestedId === 'string' ? requestedId : randomUUID(), owner: session.id, input, provider: active.provider, model: active.model, models: models.filter(option => used.has(option.id)), deadline, ...(tooled && session.workspace ? { workspace: session.workspace.id } : {}), ...(limited ? { access: limited } : {}) })
+          if (limited) await store.set(`access:running:${limited}`, record.id, deadline / 1000 + 60)
           json(response, 201, { runId: record.id })
           return
         }
         const run = manager.start(input, session.id, requestedId, {
           ...(key ? { generate: connect!(key), secret: key.apiKey } : {}),
           meter: createMeter({ price, defaultModel: active.model, budget: input.budget }),
-          ...(workspace && input.agents.some(agent => toolsFor(agent.tools).length) ? { openWorkspace: () => copyWorkspace(workspace) } : {}),
+          ...(tooled ? { openWorkspace: () => copyWorkspace(workspaces.get(session.id)!.workspace) } : {}),
           ...(building ? { deadline: buildDeadline } : {}),
         })
         if (limited) {
-          await store.set(`access:running:${limited}`, run.id, (building ? buildDeadline : missionDeadline) / 1000)
+          await store.set(`access:running:${limited}`, run.id, deadline / 1000)
           void run.done.finally(() => store.delete(`access:running:${limited}`))
         }
         json(response, 201, { runId: run.id })
@@ -239,13 +278,14 @@ export function createApp({ manager, model, configured, provider = 'openai', ori
     }
     const approval = url.pathname.match(/^\/api\/runs\/([\w-]+)\/approvals\/([\w-]+)$/)
     if (approval && request.method === 'POST') {
-      const run = manager.get(approval[1], session.id)
-      const settle = run?.approvals.get(approval[2])
-      if (!settle) { json(response, 404, { error: 'This request is no longer waiting for approval.' }); return }
+      const gone = () => json(response, 404, { error: 'This request is no longer waiting for approval.' })
+      const record = missions ? await missions.find(approval[1], session.id) : undefined
+      const settle = missions ? undefined : manager.get(approval[1], session.id)?.approvals.get(approval[2])
+      if (missions ? record?.state !== 'running' : !settle) { gone(); return }
       const body = await readJson(request, response, 1_000) as Record<string, unknown> | undefined
       if (body === undefined) return
       if (typeof body?.approved !== 'boolean') { json(response, 400, { error: 'Expected approved: true or false.' }); return }
-      settle(body.approved)
+      if (record) { if (!await missions!.approve(record, approval[2], body.approved)) { gone(); return } } else settle!(body.approved)
       json(response, 200, { approved: body.approved })
       return
     }
