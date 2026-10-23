@@ -18,6 +18,8 @@ import {defaultOrchestrator, isModelId, type Orchestrator} from '../shared/model
 import {ModelPicker, useModels} from './ModelPicker'
 import {compileScenario, defaultScenarioId, findScenario, formatSeconds, scenarioFacts, scenarioForBriefing, scenarios, type Scenario} from './scenarios'
 import {findProject} from './sampleProjects'
+import {NextApp} from './next/NextApp'
+import {useShell} from './next/useShell'
 import './style.css'
 
 // Three.js is most of the bundle: load the 3D office separately so the interface appears first.
@@ -55,7 +57,8 @@ function loadTeam(): SavedTeam {try {const saved = localStorage.getItem(teamStor
 function parseBudget(value: string) {if (!value.trim()) return undefined; const amount = Number(value); return Number.isFinite(amount) && amount >= 0.01 && amount <= maxBudget ? amount : null}
 function loadMode(): AppMode {try {const saved = localStorage.getItem('agentverse.mode'); if (saved === 'learn' || saved === 'simulate' || saved === 'live') return saved} catch { /* Fall back to Learn. */ } return 'learn'}
 
-function App() {
+/** All of the office's state and actions, shared by the classic and new interfaces. */
+function useStudio() {
   const [mode, setMode] = useState<AppMode>(loadMode)
   const [saved] = useState(loadTeam)
   const [agents, setAgents] = useState<Agent[]>(saved.agents)
@@ -237,6 +240,13 @@ function App() {
   const timelineHint = learning ? 'EXPLORE FREELY · THE GUIDE MOVES THE LESSON ON' : mode === 'live' ? (live.active ? 'STREAMING · PAUSING THE VIEW DOES NOT CANCEL' : live.events.length ? 'RECORDED TRACE' : 'NO MISSION YET') : 'SCRIPTED REPLAY'
   const emptyTimeline = learning ? (activeLesson ? 'Use the guide to watch a moment, or explore the trace here.' : 'Choose a lesson to load its trace.') : mode === 'live' ? 'Run a live mission to see real events here.' : 'Pick a mission and press Run simulation, or select an event to explore.'
 
+  return {modes, missionOptions, speeds, mode, setMode, agents, setAgents, selected, setSelected, task, setTask, scenarioId, events, speed, setSpeed, cursor, setCursor, playing, setPlaying, tab, setTab, panel, setPanel, edit, setEdit, error, notice, setNotice, showAdd, setShowAdd, newName, setNewName, showHelp, setShowHelp, activeLessonId, lessonProgress, lessonPreview, setLessonPreview, uiTheme, toggleUiTheme, completedLessons, sidebar, setSidebar, theme, setTheme, motionEnabled, setMotionEnabled, cameraReset, setCameraReset, followLive, setFollowLive, orchestrator, setOrchestrator, budget, setBudget, liveBudget, showKey, setShowKey, importer, live, providerName, provider, status, liveCost, workspace, reducedMotion, motion, scroller, officeRef, fullscreen, learning, activeLesson, lessonIndex, timeline, liveLocked, displayAgents, lead, modelList, readOnly, scenario, simStale, facts, liveMission, liveMissionProject, event, eventUsage, current, statuses, tasks, lessonTargetId, toggleFullscreen, switchMode, start, rewind, runMission, chooseScenario, applyMissionWorkspace, chooseLiveMission, tryMissionLive, newLiveMission, startLesson, backToLessons, simulateLesson, tryLessonLive, lessonAction, inspectEvent, watchLessonStep, saveCode, patch, exportTeam, importTeam, addAgent, heading, timelineTitle, timelineHint, emptyTimeline}
+}
+export type Studio = ReturnType<typeof useStudio>
+
+/** The original interface, kept behind the interface toggle. */
+function ClassicApp({s, onSwitchUi}: {s: Studio; onSwitchUi: () => void}) {
+  const {mode, agents, selected, setSelected, task, setTask, scenarioId, speed, setSpeed, cursor, setCursor, playing, setPlaying, tab, setTab, panel, setPanel, edit, setEdit, error, notice, showAdd, setShowAdd, newName, setNewName, showHelp, setShowHelp, activeLessonId, lessonProgress, lessonPreview, setLessonPreview, uiTheme, toggleUiTheme, completedLessons, sidebar, setSidebar, theme, setTheme, setMotionEnabled, cameraReset, setCameraReset, followLive, setFollowLive, setOrchestrator, budget, setBudget, liveBudget, showKey, setShowKey, importer, live, providerName, provider, status, liveCost, workspace, reducedMotion, motion, scroller, officeRef, fullscreen, learning, activeLesson, lessonIndex, timeline, liveLocked, displayAgents, lead, modelList, readOnly, scenario, simStale, facts, liveMission, liveMissionProject, event, eventUsage, current, statuses, tasks, lessonTargetId, toggleFullscreen, switchMode, start, rewind, runMission, chooseScenario, applyMissionWorkspace, chooseLiveMission, tryMissionLive, newLiveMission, startLesson, backToLessons, simulateLesson, tryLessonLive, lessonAction, inspectEvent, watchLessonStep, saveCode, patch, exportTeam, importTeam, addAgent, heading, timelineTitle, timelineHint, emptyTimeline} = s
   const timelineControls = (mode === 'live' && live.active
     ? <><button className="btn outline" aria-pressed={followLive} onClick={() => {setFollowLive(value => !value); setPlaying(false)}}>{followLive ? <><Pause size={13}/> Pause view</> : <><Activity size={13}/> Follow live</>}</button><button className="btn danger" disabled={!live.runId} onClick={() => void live.cancel()}><Square size={12}/> Cancel mission</button></>
           : <><button className="iconbtn" disabled={cursor < 0} aria-label="Previous event" onClick={() => {setLessonPreview(false); setFollowLive(false); setPlaying(false); setCursor(x => Math.max(-1, x - 1))}}><ArrowLeft size={17}/></button><button className="iconbtn play-btn" disabled={!timeline.length} aria-label={playing || lessonPreview ? 'Pause replay' : 'Play replay'} onClick={() => {setFollowLive(false); if (lessonPreview) {setLessonPreview(false); setPlaying(false)} else if (playing) setPlaying(false); else start()}}>{playing || lessonPreview ? <Pause size={16}/> : <Play size={16} fill="currentColor"/>}</button><button className="iconbtn" aria-label="Next event" disabled={cursor >= timeline.length - 1} onClick={() => {setLessonPreview(false); setFollowLive(false); setPlaying(false); setCursor(x => Math.min(timeline.length - 1, x + 1))}}><ArrowRight size={17}/></button>{(mode !== 'live' || live.events.length > 0) && <label className="speed-control" title="Playback speed"><select aria-label="Playback speed" value={speed} onChange={e => setSpeed(Number(e.target.value))}>{speeds.map(value => <option key={value} value={value}>{value}×</option>)}</select></label>}<button className="iconbtn" aria-label="Reset timeline" disabled={!timeline.length && mode !== 'simulate'} onClick={rewind}><RotateCcw size={16}/></button></>)
@@ -244,7 +254,7 @@ function App() {
     <header className="topbar">
       <div className="mark"><span className="mark-symbol">⬡</span><span>AGENT<span className="word-accent">VERSE</span></span><span className="version">ALPHA / 0.9</span></div>
       <div className="mode-switch" role="group" aria-label="Mode">{modes.map(item => {const Icon = item.icon; return <button key={item.id} data-for={item.id} aria-pressed={mode === item.id} disabled={live.active && mode !== item.id} title={live.active && mode !== item.id ? 'Cancel the live mission or wait for it to finish before switching' : item.hint} onClick={() => switchMode(item.id)}><Icon size={15}/><span>{item.label}</span>{item.id === 'live' && live.active && <i className="live-pulse" aria-label="Mission running"/>}</button>})}</div>
-      <div className="top-actions"><button className="btn theme-toggle" aria-label={`Switch to ${uiTheme === 'dark' ? 'light' : 'dark'} theme`} title={`Switch to ${uiTheme === 'dark' ? 'light' : 'dark'} theme`} onClick={toggleUiTheme}>{uiTheme === 'dark' ? <Moon size={15}/> : <Sun size={15}/>}<span>{uiTheme === 'dark' ? 'Dark' : 'Light'}</span></button><button className="btn muted" onClick={() => setShowHelp(true)}><CircleHelp size={15}/> <span>Guide</span></button></div>
+      <div className="top-actions"><button className="btn theme-toggle" aria-label={`Switch to ${uiTheme === 'dark' ? 'light' : 'dark'} theme`} title={`Switch to ${uiTheme === 'dark' ? 'light' : 'dark'} theme`} onClick={toggleUiTheme}>{uiTheme === 'dark' ? <Moon size={15}/> : <Sun size={15}/>}<span>{uiTheme === 'dark' ? 'Dark' : 'Light'}</span></button><button className="btn muted" onClick={() => setShowHelp(true)}><CircleHelp size={15}/> <span>Guide</span></button><button className="btn accent ui-switch" title="Switch to the new interface" onClick={onSwitchUi}><Sparkles size={15}/> <span>New UI</span></button></div>
     </header>
 
     <div className="mode-banner" role="status">
@@ -338,6 +348,12 @@ function App() {
       <section className="guide-card"><h3><Compass size={15}/> Explore the office</h3><ul><li>Drag the floor to orbit; scroll over it to zoom.</li><li>Select a robot on the floor or in the team list to inspect it.</li><li>Use Lighting, Motion and Reset camera to adjust the view.</li></ul></section>
     </div><div className="modal-tip"><ShieldAlert size={17}/> Simulate and Live share one team. Lessons always use their own prepared team, so they never change yours. The full guide is in <a className="guide-link" href="/docs/user-guide.md" target="_blank" rel="noreferrer">docs/user-guide.md</a>.</div><button className="btn accent full" onClick={() => setShowHelp(false)}>Back to the office <FastForward size={16}/></button></Modal>}
   </div>
+}
+
+function App() {
+  const studio = useStudio()
+  const [shell, toggleShell] = useShell()
+  return shell === 'classic' ? <ClassicApp s={studio} onSwitchUi={toggleShell}/> : <NextApp s={studio} onSwitchUi={toggleShell}/>
 }
 
 createRoot(document.getElementById('root')!).render(<React.StrictMode><App/></React.StrictMode>)
