@@ -1,7 +1,7 @@
 import type { GenerateInput, Generator, InputItem, ToolSpec } from './responses.ts'
 import type { Agent, LiveEvent, RunInput } from '../shared/trace.ts'
 import type { Meter } from './meter.ts'
-import { describeCall, runTool, toolsFor, type Tool, type Workspace } from './tools.ts'
+import type { Tool, Tooling, Workspace } from './tools.ts'
 import type { WorkspaceFile } from '../shared/workspace.ts'
 
 export type TraceEntry = Pick<LiveEvent, 'kind' | 'title' | 'detail'> & Partial<Pick<LiveEvent, 'from' | 'to' | 'responseId' | 'usage' | 'callId' | 'files'>>
@@ -14,7 +14,11 @@ type Plan = { summary: string; assignments: Assignment[] }
 type FixRound = { note: string; fixes: Assignment[] }
 /** Streams text an agent is writing: `restart` empties its draft, `done` ends it. */
 export type Draft = (agentId: string, text: string, mode?: 'append' | 'restart' | 'done') => void
-type Context = { input: RunInput; generate: Generator; emit: (event: TraceEntry) => void; signal: AbortSignal; meter?: Meter; openWorkspace?: () => Promise<Workspace>; approve?: Approve; draft?: Draft }
+/**
+ * `tools` runs workspace tools for a mission that has `openWorkspace`. It is passed in rather than imported, because tools
+ * use the file system and the hosted runtime runs this function inside a workflow, where Node modules are unavailable.
+ */
+type Context = { input: RunInput; generate: Generator; emit: (event: TraceEntry) => void; signal: AbortSignal; meter?: Meter; openWorkspace?: () => Promise<Workspace>; tools?: Tooling; approve?: Approve; draft?: Draft }
 
 /** How the trace names a model: the chosen one, or the server's default. */
 const modelName = (model?: string) => model || 'the default model'
@@ -26,7 +30,7 @@ export const maxBuildRounds = 30
 /** Times the orchestrator may send work back after reviewing it, before it must answer. */
 export const maxFixRounds = 2
 
-export async function orchestrate({ input, generate, emit, signal, meter, openWorkspace, approve, draft }: Context) {
+export async function orchestrate({ input, generate, emit, signal, meter, openWorkspace, tools, approve, draft }: Context) {
   const agents = new Map(input.agents.map(agent => [agent.id, agent]))
   const lead = input.orchestrator
   const assignments = { type: 'array', items: { type: 'object', additionalProperties: false, required: ['agentId', 'task', 'needs'], properties: { agentId: { type: 'string', enum: [...agents.keys()] }, task: { type: 'string' }, needs: { type: 'array', items: { type: 'string', enum: [...agents.keys()] } } } } }
@@ -52,20 +56,20 @@ export async function orchestrate({ input, generate, emit, signal, meter, openWo
     meter?.check()
     const onText = writer && draft ? (text: string, restart?: boolean) => draft(writer, text, restart ? 'restart' : 'append') : undefined
     let result
-    try { result = await generate({ ...request, signal, ...(onText ? { onText } : {}) }) } finally { if (onText) draft!(writer!, '', 'done') }
+    try { result = await generate({ ...request, signal, ...(onText ? { onText } : {}), ...(writer ? { writer } : {}) }) } finally { if (onText) draft!(writer!, '', 'done') }
     const usage = meter?.charge(request.model, result.usage)
     signal.throwIfAborted()
     return { ...result, usage }
   }
   signal.throwIfAborted()
   emit({ kind: 'request', title: 'Mission received', detail: input.task, to: 'orchestrator' })
-  const tooled = openWorkspace && input.agents.some(agent => toolsFor(agent.tools).length)
+  const tooled = openWorkspace && tools && input.agents.some(agent => tools.toolsFor(agent.tools).length)
   const workspace = tooled ? await openWorkspace() : undefined
   try {
     signal.throwIfAborted()
     if (workspace) emit({ kind: 'working', title: 'Workspace ready', detail: `A fresh copy of ${workspace.name} (${workspace.files ? `${workspace.files} files` : 'empty: a new project'}) for this mission. Approved writes change only this copy; download them from Results.`, to: 'orchestrator' })
     emit({ kind: 'working', title: `${lead.name} planning`, detail: `Requesting a delegation plan from ${modelName(lead.model)}.`, to: 'orchestrator' })
-    const planned = await call({ model: lead.model, instructions: `You are ${lead.name}, coordinating a specialist team. ${boundary} Return a concise plan assigning only specialists whose expertise is relevant to the mission. Choose the smallest sufficient subset of the supplied specialists based on their roles and instructions, with exactly one useful assignment per selected specialist and at least one specialist selected. Leave unrelated specialists unassigned. Respect explicit scope constraints: a purely client-side frontend comparison should go to the frontend specialist, without backend or QA assignments unless the mission actually needs their expertise. Do not invent implementation, testing, or review work just to involve every specialist; you review their results yourself and can send fixes back afterwards. Selected specialists work in parallel. When one truly needs another's result before starting, such as a frontend that needs the backend's API contract, or QA that tests the backend's change, list that specialist in its needs: it starts once they return and receives their result. needs may only name specialists listed before it; otherwise leave needs empty. Explain the selection in the plan summary.`, input: JSON.stringify({ mission: input.task, specialists: input.agents.map(({ id, name, role, instructions, tools }) => ({ id, name, role, instructions, ...(workspace ? { workspaceTools: toolsFor(tools).map(tool => tool.name) } : {}) })) }), schema })
+    const planned = await call({ model: lead.model, instructions: `You are ${lead.name}, coordinating a specialist team. ${boundary} Return a concise plan assigning only specialists whose expertise is relevant to the mission. Choose the smallest sufficient subset of the supplied specialists based on their roles and instructions, with exactly one useful assignment per selected specialist and at least one specialist selected. Leave unrelated specialists unassigned. Respect explicit scope constraints: a purely client-side frontend comparison should go to the frontend specialist, without backend or QA assignments unless the mission actually needs their expertise. Do not invent implementation, testing, or review work just to involve every specialist; you review their results yourself and can send fixes back afterwards. Selected specialists work in parallel. When one truly needs another's result before starting, such as a frontend that needs the backend's API contract, or QA that tests the backend's change, list that specialist in its needs: it starts once they return and receives their result. needs may only name specialists listed before it; otherwise leave needs empty. Explain the selection in the plan summary.`, input: JSON.stringify({ mission: input.task, specialists: input.agents.map(({ id, name, role, instructions, tools: names }) => ({ id, name, role, instructions, ...(workspace ? { workspaceTools: tools!.toolsFor(names).map(tool => tool.name) } : {}) })) }), schema })
     let plan: Plan
     try { plan = JSON.parse(planned.text) } catch { throw new Error('The orchestrator returned an invalid plan.') }
     if (!plan || typeof plan.summary !== 'string' || !plan.summary.trim() || !validBatch(plan.assignments)) throw new Error('The orchestrator returned an incomplete or invalid team assignment.')
@@ -85,12 +89,12 @@ export async function orchestrate({ input, generate, emit, signal, meter, openWo
       try { files = await tool.preview!(args, workspace!.root) } catch (error) { return `Error: ${error instanceof Error ? error.message : 'Invalid files.'}` }
       // The files travel once, in `files`; the text lists them.
       const detail = files.map(file => `${file.path} · ${file.content.split('\n').length} lines`).join('\n')
-      if (!(await ask(callId, `${agent.name} asks to ${describeCall(tool.name, args)}`, detail, agent.id, files))) return 'The user declined this action. Continue without it.'
-      return (await runTool(tool, args, workspace!.root)).output
+      if (!(await ask(callId, `${agent.name} asks to ${tools!.describeCall(tool.name, args)}`, detail, agent.id, files))) return 'The user declined this action. Continue without it.'
+      return (await tools!.runTool(tool, args, workspace!.root)).output
     }
     /** One specialist's tool loop. `context` carries the round, results handed over by other specialists, and its own earlier result. */
     const work = async (agent: Agent, task: string, context: Record<string, unknown>) => {
-      const available = workspace ? toolsFor(agent.tools) : []
+      const available = workspace ? tools!.toolsFor(agent.tools) : []
       const names = available.map(tool => tool.name)
       const rounds = available.some(tool => tool.risk === 'write') ? maxBuildRounds : maxToolRounds
       emit({ kind: 'working', title: `${agent.name} working`, detail: `Response requested from ${modelName(agent.model)}. ${names.length ? `Workspace tools: ${names.join(', ')}.` : 'Workspace tools are unavailable to this specialist.'}`, to: agent.id })
@@ -110,11 +114,11 @@ export async function orchestrate({ input, generate, emit, signal, meter, openWo
           const tool = available.find(item => item.name === request.name)
           let args: Record<string, unknown> = {}
           try { const parsed = JSON.parse(request.arguments); if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) args = parsed } catch { /* Handled below as unreadable arguments. */ }
-          const title = `${agent.name}: ${describeCall(request.name, args)}`
+          const title = `${agent.name}: ${tools!.describeCall(request.name, args)}`
           let output: string
           if (!tool) output = `Error: ${request.name} is not one of your tools.`
           else if (tool.risk === 'write') output = await write(tool, args, agent, callId)
-          else output = (await runTool(tool, args, workspace!.root)).output
+          else output = (await tools!.runTool(tool, args, workspace!.root)).output
           signal.throwIfAborted()
           emit({ kind: 'tool', title, detail: output, to: agent.id, callId, usage })
           usage = undefined

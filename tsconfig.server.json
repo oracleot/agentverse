@@ -1,1 +1,1 @@
-{"extends":"./tsconfig.json","compilerOptions":{"module":"NodeNext","moduleResolution":"NodeNext","lib":["ES2022","DOM"]},"include":["server","shared"]}
+{"extends":"./tsconfig.json","compilerOptions":{"module":"NodeNext","moduleResolution":"NodeNext","lib":["ES2022","DOM"]},"include":["server","shared","workflows"]}

@@ -202,3 +202,7 @@ export async function runTool(tool: Tool, args: Record<string, unknown>, root: s
     return { ok: false, output: `Error: ${message}` }
   }
 }
+
+/** The tool helpers `orchestrate` needs, passed to it so it never imports the file system itself (see orchestrate.ts). */
+export type Tooling = { toolsFor: typeof toolsFor; describeCall: typeof describeCall; runTool: typeof runTool }
+export const tooling: Tooling = { toolsFor, describeCall, runTool }

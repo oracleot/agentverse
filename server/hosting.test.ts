@@ -13,6 +13,7 @@ import { parseRunInput } from '../shared/trace.ts'
 import { initialAgents } from '../src/model.ts'
 import { defaultOrchestrator } from '../shared/models.ts'
 import type { Generator } from './responses.ts'
+import type { MissionRecord, Missions } from './missions.ts'
 
 class ResponseCapture extends EventEmitter {
   status = 200
@@ -32,9 +33,9 @@ const apiKey = 'sk-or-v1-' + 'a'.repeat(40)
 const never: Generator = async () => { throw new Error('must not run') }
 
 /** One "instance" of the hosted runtime. Two built on the same store and secret act like two Vercel instances. */
-function instance(store: Store, secret = 'x'.repeat(32), access = false, generate = never) {
+function instance(store: Store, secret = 'x'.repeat(32), access = false, generate = never, missions?: Missions) {
   const connect = (_key: SessionKey) => generate
-  const app = createApp({ manager: new RunManager(generate), model: '', configured: false, provider: 'openrouter', origins: new Set([origin]), store, sealer: createSealer(secret), access, connect, catalogue: { list: async () => [{ id: 'm', label: 'M', vendor: 'V', input: 1, output: 1 }] as never }, catalogues: { openrouter: { list: async () => [{ id: 'm', label: 'M', vendor: 'V', input: 1, output: 1 }] as never } } })
+  const app = createApp({ manager: new RunManager(generate), model: '', configured: false, provider: 'openrouter', origins: new Set([origin]), store, sealer: createSealer(secret), access, connect, ...(missions ? { missions } : {}), catalogue: { list: async () => [{ id: 'm', label: 'M', vendor: 'V', input: 1, output: 1 }] as never }, catalogues: { openrouter: { list: async () => [{ id: 'm', label: 'M', vendor: 'V', input: 1, output: 1 }] as never } } })
   return async (method: string, url: string, headers: Record<string, string> = {}, body?: unknown) => {
     const incoming = Readable.from(body === undefined ? [] : [Buffer.from(JSON.stringify(body))]) as unknown as IncomingMessage
     Object.assign(incoming, { method, url, headers: { host: new URL(origin).host, ...headers } })
@@ -170,4 +171,37 @@ test('wrong access codes are throttled by address', async () => {
   for (let attempt = 0; attempt < 10; attempt++) assert.equal((await request('POST', '/api/access', headers, { code: 'AV-0000-0000-0000-0000' })).status, 403)
   assert.equal((await request('POST', '/api/access', headers, { code })).status, 429, 'even the right code waits')
   assert.equal((await request('POST', '/api/access', { ...headers, 'x-real-ip': '198.51.100.10' }, { code })).status, 200, 'other addresses are not affected')
+})
+
+test('hosted missions go to the workflow runner, with only the chosen models and the access code', async () => {
+  const store = memoryStore()
+  const { code } = await createCode(store, { label: 'Ada' })
+  const records = new Map<string, MissionRecord>()
+  const jobs: unknown[] = []
+  const streamed: number[] = []
+  const missions: Missions = {
+    find: async (id, owner) => records.get(id)?.owner === owner ? records.get(id) : undefined,
+    running: async owner => [...records.values()].some(record => record.owner === owner && record.state === 'running'),
+    begin: async job => { jobs.push(job); const record: MissionRecord = { id: job.id, owner: job.owner, input: job.input, state: 'running', workflow: 'wrun_1', started: 0 }; records.set(job.id, record); return record },
+    cancel: async record => { record.state = 'cancelled'; return 'cancelled' },
+    stream: async (_record, after, response) => { streamed.push(after); response.writeHead(200); response.end() },
+  }
+  const request = instance(store, 'x'.repeat(32), true, never, missions)
+  const created = await request('GET', '/api/session')
+  const headers = { cookie: created.headers.get('set-cookie')!.split(';')[0], 'x-csrf-token': created.json().csrf, 'content-type': 'application/json', origin }
+  await request('POST', '/api/access', headers, { code })
+  await request('PUT', '/api/key', headers, { provider: 'openrouter', apiKey })
+  const id = '6f1c2a3b-4d5e-4f60-8a7b-9c0d1e2f3a4b'
+  const started = await request('POST', '/api/runs', { ...headers, 'x-run-id': id }, mission)
+  assert.deepEqual([started.status, started.json().runId], [201, id])
+  const job = jobs[0] as { owner: string; models: { id: string }[]; access?: string; deadline: number }
+  assert.deepEqual(job.models.map(model => model.id), ['m'])
+  assert.ok(job.access && job.deadline === 600_000)
+  assert.equal((await request('PUT', '/api/key', headers, { provider: 'openrouter', apiKey })).status, 409, 'no key changes while it runs')
+  assert.equal((await request('GET', `/api/runs/${id}`, headers)).json().state, 'running')
+  await request('GET', `/api/runs/${id}/events?after=4`, headers)
+  assert.deepEqual(streamed, [4])
+  assert.equal((await request('POST', `/api/runs/${id}/approvals/call_1`, headers, { approved: true })).status, 404)
+  assert.equal((await request('DELETE', `/api/runs/${id}`, headers)).json().state, 'cancelled')
+  assert.equal((await request('GET', '/api/runs/00000000-0000-4000-8000-000000000000', headers)).status, 404)
 })

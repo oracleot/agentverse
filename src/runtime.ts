@@ -80,11 +80,13 @@ export const streamIdleLimit = 45_000
 /** `onDraft` receives streamed text, sent as `event: draft` frames beside the numbered trace events. */
 export type StreamOptions = { idleLimit?: number; onDraft?: (draft: LiveDraft) => void }
 
-export async function readEventStream(body: ReadableStream<Uint8Array>, runId: string, after: number, onEvent: (event: LiveEvent) => void, signal: AbortSignal, { idleLimit = streamIdleLimit, onDraft }: StreamOptions = {}) {
+/** Resolves `retry` when the runtime ended the stream on purpose (the hosted one does every few minutes) and the caller should reconnect at once. */
+export async function readEventStream(body: ReadableStream<Uint8Array>, runId: string, after: number, onEvent: (event: LiveEvent) => void, signal: AbortSignal, { idleLimit = streamIdleLimit, onDraft }: StreamOptions = {}): Promise<'retry' | undefined> {
   const reader = body.getReader()
   const decoder = new TextDecoder()
   let pending = ''
   let sequence = after
+  let retry = false
   const abort = () => { void reader.cancel().catch(() => {}) }
   signal.addEventListener('abort', abort, { once: true })
   try {
@@ -101,7 +103,8 @@ export async function readEventStream(body: ReadableStream<Uint8Array>, runId: s
         const frame = pending.slice(0, boundary)
         pending = pending.slice(boundary + 2)
         const data = frame.split('\n').filter(line => line.startsWith('data:')).map(line => line.slice(5).trimStart()).join('\n')
-        if (data && frame.split('\n').includes('event: draft')) onDraft?.(parseLiveDraft(JSON.parse(data)))
+        if (frame.split('\n').includes('event: retry')) retry = true
+        else if (data && frame.split('\n').includes('event: draft')) onDraft?.(parseLiveDraft(JSON.parse(data)))
         else if (data) {
           const event = parseLiveEvent(JSON.parse(data))
           if (event.runId !== runId || event.sequence !== sequence + 1) throw new Error('The runtime trace has a gap or belongs to a different mission. Reconnect to recover it.')
@@ -117,6 +120,7 @@ export async function readEventStream(body: ReadableStream<Uint8Array>, runId: s
         break
       }
     }
+    return retry ? 'retry' : undefined
   } finally {
     signal.removeEventListener('abort', abort)
     await reader.cancel().catch(() => {})
@@ -127,5 +131,5 @@ export async function readEventStream(body: ReadableStream<Uint8Array>, runId: s
 export async function streamRun(runId: string, after: number, onEvent: (event: LiveEvent) => void, signal: AbortSignal, onDraft?: (draft: LiveDraft) => void) {
   const response = await fetch(`/api/runs/${encodeURIComponent(runId)}/events?after=${after}`, { credentials: 'same-origin', headers: { Accept: 'text/event-stream' }, signal })
   if (!response.ok || !response.body || !response.headers.get('content-type')?.includes('text/event-stream')) throw new RuntimeError(response.status === 404 ? 'This trace is no longer in the runtime. It may have restarted.' : 'The live stream is unavailable. Reconnect to recover the trace.', response.status)
-  await readEventStream(response.body, runId, after, onEvent, signal, { onDraft })
+  return readEventStream(response.body, runId, after, onEvent, signal, { onDraft })
 }

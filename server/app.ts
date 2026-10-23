@@ -1,4 +1,4 @@
-import { randomBytes, timingSafeEqual } from 'node:crypto'
+import { randomBytes, randomUUID, timingSafeEqual } from 'node:crypto'
 import type { IncomingMessage, ServerResponse } from 'node:http'
 import { parseRunInput, type LiveDraft } from '../shared/trace.ts'
 import { buildDeadline, missionDeadline, RunManager } from './runs.ts'
@@ -12,6 +12,7 @@ import { workspaceLimits } from '../shared/workspace.ts'
 import { memoryStore, type Store } from './store.ts'
 import { createSealer, type Sealer } from './seal.ts'
 import { accessAttempts, checkCode, usableCode, type AccessCode } from './access.ts'
+import type { Missions } from './missions.ts'
 
 /** A key the user entered in the app. It is saved with the session only in sealed (encrypted) form. */
 export type SessionKey = { provider: Provider; apiKey: string }
@@ -27,6 +28,8 @@ type RuntimeConfig = {
   store?: Store; sealer?: Sealer
   /** Require an access code (see access.ts) before anything but connecting. The hosted runtime always does. */
   access?: boolean
+  /** Hosted: missions run as workflows (missions.ts) instead of in `manager`, without workspace tools for now. */
+  missions?: Missions
   /** Models for the `.env` provider; `catalogues` covers a provider chosen with a session key. */
   catalogue?: Pick<Catalogue, 'list'>; catalogues?: Partial<Record<Provider, Pick<Catalogue, 'list'>>>
   /** Builds a model client for a session's own key. Without it, keys cannot be entered. */
@@ -51,7 +54,7 @@ async function readJson(request: IncomingMessage, response: ServerResponse, limi
   try { return JSON.parse(Buffer.concat(chunks).toString('utf8')) } catch { json(response, 400, { error: 'Invalid JSON.' }); return undefined }
 }
 
-export function createApp({ manager, model, configured, provider = 'openai', origins, store = memoryStore(), sealer = createSealer(), access = false, catalogue = { list: async () => modelsFor(provider) }, catalogues = {}, connect }: RuntimeConfig) {
+export function createApp({ manager, model, configured, provider = 'openai', origins, store = memoryStore(), sealer = createSealer(), access = false, missions, catalogue = { list: async () => modelsFor(provider) }, catalogues = {}, connect }: RuntimeConfig) {
   /** The origin each allowed Host belongs to, so a request's Origin can be checked against its Host. */
   const allowed = new Map([...origins].map(origin => [new URL(origin).host, new URL(origin).origin]))
   /**
@@ -146,7 +149,7 @@ export function createApp({ manager, model, configured, provider = 'openai', ori
       json(response, 200, { models: await active.catalogue.list(), defaultModel: active.model })
       return
     }
-    const running = [...manager.runs.values()].some(run => run.owner === session.id && run.state === 'running')
+    const running = missions ? await missions.running(session.id) : [...manager.runs.values()].some(run => run.owner === session.id && run.state === 'running')
     if (url.pathname === '/api/workspace') {
       if (running) { json(response, 409, { error: 'Wait for the mission to finish before changing the workspace.' }); return }
       if (request.method === 'DELETE') { await workspaces.get(session.id)?.workspace.dispose(); workspaces.delete(session.id); json(response, 200, describe(session, code)); return }
@@ -203,11 +206,19 @@ export function createApp({ manager, model, configured, provider = 'openai', ori
         const workspace = workspaces.get(session.id)?.workspace
         const building = Boolean(workspace && input.agents.some(agent => toolsFor(agent.tools).some(tool => tool.risk === 'write')))
         // Per access code: one mission at a time, and a daily allowance. A retried start of the same mission is not counted again.
-        const limited = code && session.access && !(typeof requestedId === 'string' && manager.get(requestedId, session.id)) ? session.access : undefined
+        const retried = typeof requestedId === 'string' && Boolean(missions ? await missions.find(requestedId, session.id) : manager.get(requestedId, session.id))
+        const limited = code && session.access && !retried ? session.access : undefined
         if (limited) {
           if (await store.get(`access:running:${limited}`)) { json(response, 409, { error: 'A mission is already running with this access code. Wait for it to finish or cancel it first.' }); return }
           const today = new Date().toISOString().slice(0, 10)
           if (await store.increment(`access:missions:${limited}:${today}`, 2 * 86_400) > code!.missionsPerDay) { json(response, 429, { error: `This access code has used its ${code!.missionsPerDay} missions for today. The allowance resets at midnight UTC.` }); return }
+        }
+        if (missions) {
+          const used = new Set(chosen.map(id => id || active.model))
+          const record = await missions.begin({ id: typeof requestedId === 'string' ? requestedId : randomUUID(), owner: session.id, input, provider: active.provider, model: active.model, models: models.filter(option => used.has(option.id)), deadline: missionDeadline, ...(limited ? { access: limited } : {}) })
+          if (limited) await store.set(`access:running:${limited}`, record.id, missionDeadline / 1000 + 60)
+          json(response, 201, { runId: record.id })
+          return
         }
         const run = manager.start(input, session.id, requestedId, {
           ...(key ? { generate: connect!(key), secret: key.apiKey } : {}),
@@ -239,6 +250,20 @@ export function createApp({ manager, model, configured, provider = 'openai', ori
       return
     }
     const match = url.pathname.match(/^\/api\/runs\/([\w-]+)(\/events)?$/)
+    if (missions && match) {
+      const record = await missions.find(match[1], session.id)
+      if (!record) { json(response, 404, { error: 'Mission not found. Finished missions are kept for two days.' }); return }
+      if (request.method === 'DELETE' && !match[2]) { json(response, 200, { state: await missions.cancel(record) }); return }
+      if (request.method === 'GET' && !match[2]) { json(response, 200, { runId: record.id, state: record.state, events: [], input: record.input }); return }
+      if (request.method === 'GET' && match[2] === '/events') {
+        const after = Number(url.searchParams.get('after') || 0)
+        if (!Number.isSafeInteger(after) || after < 0) { json(response, 400, { error: 'Invalid trace cursor.' }); return }
+        await missions.stream(record, after, response)
+        return
+      }
+      json(response, 405, { error: 'Method not allowed.' })
+      return
+    }
     const run = match ? manager.get(match[1], session.id) : undefined
     if (!run) { json(response, 404, { error: 'Mission not found. Runtime traces are kept in memory until restart.' }); return }
     if (request.method === 'DELETE' && !match![2]) {

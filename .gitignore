@@ -11,3 +11,5 @@ dist/
 coverage/
 .env*
 .output/
+/.swc
+.workflow-data/

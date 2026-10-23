@@ -12,7 +12,9 @@ export type InputItem = Record<string, unknown>
  * streams and each piece of text is passed on as it arrives; `restart` means earlier text was
  * discarded, as when a response is retried.
  */
-export type GenerateInput = { instructions: string; input: string | InputItem[]; schema?: Record<string, unknown>; signal: AbortSignal; model?: string; tools?: ToolSpec[]; toolChoice?: 'auto' | 'none'; onText?: (text: string, restart?: boolean) => void }
+export type GenerateInput = { instructions: string; input: string | InputItem[]; schema?: Record<string, unknown>; signal: AbortSignal; model?: string; tools?: ToolSpec[]; toolChoice?: 'auto' | 'none'; onText?: (text: string, restart?: boolean) => void
+  /** The agent whose draft this call writes, if any. Generators may ignore it; the hosted workflow streams drafts by it. */
+  writer?: string }
 /** Tokens billed for a call (retries included), and the provider's own cost in USD when it reports one. */
 export type Tokens = { inputTokens: number; outputTokens: number; cost?: number }
 /** `calls` lists requested tool calls; `text` may then be empty. `items` replays the calls in the next request's input. */

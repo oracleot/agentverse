@@ -1,16 +1,12 @@
 import { randomUUID } from 'node:crypto'
+import { createRedactor } from './redact.ts'
 import { orchestrate, type Draft, type TraceEntry } from './orchestrate.ts'
 import type { Generator } from './responses.ts'
 import type { Meter } from './meter.ts'
-import type { Workspace } from './tools.ts'
+import { tooling, type Workspace } from './tools.ts'
 import { terminalKinds, type LiveDraft, type LiveEvent, type RunInput, type RunState } from '../shared/trace.ts'
 
-export function createRedactor(...secrets: string[]) {
-  return (text: string) => {
-    const scrubbed = secrets.reduce((value, secret) => secret ? value.split(secret).join('[REDACTED]') : value, text)
-    return scrubbed.replace(/\bsk-[a-zA-Z0-9_-]{8,}/g, '[REDACTED]').replace(/Bearer\s+[a-zA-Z0-9._-]+/gi, 'Bearer [REDACTED]')
-  }
-}
+export { createRedactor }
 
 export type Run = {
   id: string
@@ -116,7 +112,7 @@ export class RunManager {
       // A plain abort() leaves the generic "This operation was aborted"; only a real reason, such as the deadline, is worth showing.
       emit({ kind: 'cancelled', title: 'Mission cancelled', detail: reason instanceof Error && reason.name !== 'AbortError' ? reason.message : 'The mission was cancelled. Completed results remain available.', from: 'orchestrator' })
     }, { once: true })
-    run.done = Promise.resolve().then(() => orchestrate({ input, generate: options.generate ?? this.generate, emit, signal: run.controller.signal, meter: options.meter, openWorkspace: options.openWorkspace, approve, draft }))
+    run.done = Promise.resolve().then(() => orchestrate({ input, generate: options.generate ?? this.generate, emit, signal: run.controller.signal, meter: options.meter, openWorkspace: options.openWorkspace, tools: tooling, approve, draft }))
       .catch(error => {
         const budget = error instanceof Error && error.name === 'BudgetError'
         emit({ kind: 'error', title: budget ? 'Budget reached' : 'Mission failed', detail: error instanceof Error ? error.message : 'The runtime could not complete the mission.', from: 'orchestrator' })

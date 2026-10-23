@@ -94,7 +94,9 @@ export function useLiveRun() {
     setDrafts({})
     active.current = true
     try {
-      await streamRun(id, trace.current.length, event => {
+      // The hosted runtime ends each stream after a few minutes and asks for a reconnect: carry on from the last event.
+      let next: 'retry' | undefined = 'retry'
+      while (next === 'retry' && active.current && !controller.signal.aborted) next = await streamRun(id, trace.current.length, event => {
         trace.current = [...trace.current, event]
         setEvents(trace.current)
         if (terminalKinds.has(event.kind)) {

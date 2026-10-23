@@ -1,6 +1,7 @@
 import type { IncomingMessage, ServerResponse } from 'node:http'
 import { hostedOrigins } from './config.ts'
 import { createRuntime } from './setup.ts'
+import { createMissions } from './missions.ts'
 
 /**
  * The runtime as a Vercel function. Nitro (nitro.config.ts) routes /api/** here as a Node handler.
@@ -9,7 +10,7 @@ import { createRuntime } from './setup.ts'
 let runtime: ReturnType<typeof createRuntime> | undefined
 export default async function handler(request: IncomingMessage, response: ServerResponse) {
   try {
-    runtime ??= createRuntime(process.env, hostedOrigins(process.env), true)
+    runtime ??= createRuntime(process.env, hostedOrigins(process.env), true, createMissions)
     await runtime.app(request, response)
   } catch (error) {
     console.error(error instanceof Error ? error.message : error)

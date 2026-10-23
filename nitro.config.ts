@@ -1,11 +1,14 @@
 import { defineConfig } from 'nitro'
 
 /**
- * Builds the Vercel deployment: Vite's `dist` as static files and the runtime (server/vercel.ts) as the
- * function behind /api. Local development does not use Nitro; `npm run dev` runs server/index.ts.
+ * Builds the Vercel deployment: Vite's `dist` as static files, the runtime (server/vercel.ts) as the function
+ * behind /api, and the mission workflow (workflows/mission.ts) through the Workflow SDK's module.
+ * Local development does not use Nitro; `npm run dev` runs server/index.ts, which runs missions in memory.
+ * To try the hosted path locally, run `npx nitro dev` with the hosted environment variables.
  */
 export default defineConfig({
   serverDir: false,
+  modules: ['workflow/nitro'],
   compatibilityDate: '2026-10-01',
   vercel: { entryFormat: 'node' },
   publicAssets: [{ dir: 'dist', baseURL: '/' }],

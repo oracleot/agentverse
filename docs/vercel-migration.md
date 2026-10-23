@@ -145,25 +145,58 @@ reload.
 
 ## Phase 4 — Missions as Vercel Workflows (no tools yet)
 
-- [ ] Add the `workflow` package (follow the Workflow SDK's Vite guide).
-- [ ] Turn `orchestrate` into a workflow. Each model call becomes a step, and
-      the plan, fix rounds and final review become workflow logic.
-- [ ] Write trace events and drafts to the run's stream (`getWritable`). The
-      events endpoint reads from the `after` cursor
-      (`getReadable({ startIndex })`).
-- [ ] Store a run's owner, input and state in Redis, so `GET /api/runs/:id` and
-      reloads work.
-- [ ] Cancel: `DELETE /api/runs/:id` cancels the workflow run. Enforce the
-      10-minute and 30-minute mission limits inside the workflow.
-- [ ] Never pass API keys as workflow inputs (team owners can read run data).
-      Each step loads the session's encrypted key from Redis by session ID.
-- [ ] Remove the single-mission-per-server lock. Replace it with one running
-      mission per access code.
+- [x] Add the `workflow` package with its Nitro module (`workflow/nitro` in
+      `nitro.config.ts`). The Vite plugin route would have needed Vite 7 or
+      later, so it isn't used.
+- [x] Run `orchestrate` unchanged inside a workflow (`workflows/mission.ts`).
+      Each model call is a step, so no single function call outlives Hobby's
+      300 seconds (one call is capped at 120 seconds, with at most one retry).
+      Tool helpers are now passed into `orchestrate` instead of imported,
+      because workflow code cannot load Node modules.
+- [x] Steps write trace events to the run's stream (one chunk per event) and
+      drafts to a `drafts` stream. Workflow code can't write to streams, so
+      events wait until the next step, and the final step writes the rest and
+      closes the streams.
+- [x] Model errors come back from a step as values, so a failed call is never
+      retried and billed twice.
+- [x] The API key never enters the workflow, whose inputs are stored. Each model
+      step loads the session's sealed key from Redis and decrypts it there.
+- [x] `server/missions.ts` keeps a mission record in Redis (owner, input,
+      state, workflow id) for 2 days, so any instance can find, stream or
+      cancel it. Hosted `GET /api/runs/:id` returns the record.
+- [x] The events endpoint reads from the `after` cursor. Parallel steps can
+      write events out of order, so it holds them until the gap fills. Drafts
+      already written are folded into each agent's current text, so a reload
+      shows the draft so far. Streams end after 240 seconds with
+      `event: retry`, and the browser reconnects automatically.
+- [x] Cancel stops the workflow. A cancelled or failed run can't write its own
+      end event, so the record stores one and streams send it last. Model calls
+      already in flight still finish, and are billed.
+- [x] The 10-minute mission limit runs inside the workflow (a `sleep` race).
+- [x] Replace the single-mission-per-server lock with one running mission per
+      session and per access code.
+- [x] Local development is unchanged: `npm run dev` still runs missions in
+      memory with `RunManager`. The workflow path is used when hosted, and can
+      be tried locally with `npx nitro dev` and the hosted variables.
+- [ ] Hosted missions have no workspace tools yet; a chosen folder is ignored.
+      That's Phase 5.
 
-**Test:** run a three-specialist mission without tools on a preview deploy.
-Watch the stream, reload partway through and confirm it resumes, cancel a
-second mission, and let a third run longer than 5 minutes (past the Hobby
-request limit).
+Checked locally under `nitro dev`, with Redis, an access code and a real
+OpenRouter key:
+- A mission ran end to end: plan, two specialists in parallel, review,
+  complete. Drafts streamed live.
+- A second start while it ran was refused.
+- Reconnecting from event 3 resumed in the right place.
+- Cancelling mid-mission ended both the live and a reopened stream with
+  "Mission cancelled", and no further steps ran.
+- 138 tests pass (1 new for the hosted routes).
+
+**Test (preview deploy):**
+- Run a three-specialist mission without tools. Watch drafts stream, then
+  reload partway through and confirm it resumes.
+- Cancel a second mission.
+- Let a third run past 5 minutes (past Hobby's request limit). The stream
+  reconnects every 4 minutes without a visible break.
 
 ## Phase 5 — Workspaces and approvals
 
