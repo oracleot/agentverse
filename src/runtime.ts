@@ -5,6 +5,11 @@ import type { WorkspaceFile, WorkspaceInfo } from '../shared/workspace.ts'
 /** `byok` is true while this session uses a key entered in the app; `keyEntry` says whether the runtime accepts one. `workspace` is the folder chosen for tools, if any. */
 export type RuntimeSession = { csrf: string; configured: boolean; model: string; provider: Provider; byok?: boolean; keyEntry?: boolean; workspace?: WorkspaceInfo | null }
 
+/** True when the app is served from this computer by `npm run dev` or `npm run preview`, rather than hosted. */
+export const localRuntime = typeof location !== 'undefined' && ['localhost', '127.0.0.1', '[::1]'].includes(location.hostname)
+/** What to show when the runtime cannot be reached: how to start it locally, or that the hosted one is down. */
+export const runtimeUnavailable = localRuntime ? 'Local runtime unavailable. Start the app with npm run dev.' : 'The hosted runtime is unavailable. Learn and Simulate still work; try Live again later.'
+
 export class RuntimeError extends Error {
   status: number
   constructor(message: string, status: number) {
@@ -16,7 +21,7 @@ export class RuntimeError extends Error {
 async function jsonRequest<T>(url: string, options?: RequestInit): Promise<T> {
   const response = await fetch(url, { credentials: 'same-origin', ...options })
   let data: Record<string, unknown>
-  try { data = await response.json() } catch { throw new Error('Local runtime unavailable. Start the app with npm run dev.') }
+  try { data = await response.json() } catch { throw new Error(runtimeUnavailable) }
   if (!response.ok) throw new RuntimeError(typeof data.error === 'string' ? data.error : 'The runtime request failed.', response.status)
   return data as T
 }

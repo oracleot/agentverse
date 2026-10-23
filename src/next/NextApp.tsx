@@ -11,6 +11,7 @@ import {ModelPicker} from '../ModelPicker'
 import {defaultOrchestrator} from '../../shared/models'
 import {maxBudget, type RunEvent} from '../../shared/trace'
 import {findScenario, formatSeconds} from '../scenarios'
+import {localRuntime} from '../runtime'
 import './next.css'
 
 const Office = lazy(() => import('../Office').then(module => ({default: module.Office})))
@@ -270,7 +271,7 @@ export function NextApp({s, onSwitchUi}: {s: Studio; onSwitchUi: () => void}) {
           <div><span className="nx-label">Provider</span><strong>{s.providerName || 'AI provider'}</strong>{live.session?.model && <span className="nx-mono nx-faint">{live.session.model}</span>}</div>
           <span className={`status-pill tone-${s.status.tone}`}><i/>{s.status.label}</span>
         </div>
-        {live.connection === 'setup' && s.provider && <p className="nx-callout warn"><KeyRound size={14}/><span>{live.session?.keyEntry ? 'Enter an API key, or set' : 'Set'} <code>{s.provider.keyVariable}</code> and <code>{s.provider.modelVariable}</code> in .env, then restart <code>npm run dev</code>.</span></p>}
+        {live.connection === 'setup' && s.provider && <p className="nx-callout warn"><KeyRound size={14}/><span>{localRuntime ? <>{live.session?.keyEntry ? 'Enter an API key, or set' : 'Set'} <code>{s.provider.keyVariable}</code> and <code>{s.provider.modelVariable}</code> in .env, then restart <code>npm run dev</code>.</> : 'Enter your API key to run Live missions.'}</span></p>}
         <LiveMission live={live} locked={s.liveLocked} agents={displayAgents} onNewMission={s.newLiveMission}/>
         <span className="nx-label">Workspace</span>
         <WorkspaceBar live={live} disabled={live.active || live.connection === 'unavailable' || live.connection === 'checking'}/>

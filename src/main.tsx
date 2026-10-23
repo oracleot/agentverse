@@ -20,6 +20,7 @@ import {compileScenario, defaultScenarioId, findScenario, formatSeconds, scenari
 import {findProject} from './sampleProjects'
 import {NextApp} from './next/NextApp'
 import {useShell} from './next/useShell'
+import {localRuntime} from './runtime'
 import './style.css'
 
 // Three.js is most of the bundle: load the 3D office separately so the interface appears first.
@@ -260,7 +261,7 @@ function ClassicApp({s, onSwitchUi}: {s: Studio; onSwitchUi: () => void}) {
     <div className="mode-banner" role="status">
       {learning && <><span className="mode-banner-name"><BookOpen size={14}/> Learn</span><span className="mode-banner-text">{activeLesson ? `Lesson ${lessonIndex + 1} of ${lessons.length} · ${activeLesson.title}` : `${completedLessons.length} of ${lessons.length} lessons complete`}</span><span className="banner-chip">Scripted · Free · No API calls</span></>}
       {mode === 'simulate' && <><span className="mode-banner-name"><FlaskConical size={14}/> Simulate</span><span className="mode-banner-text">What Live would do with your team, scripted. Edits apply to the next run.</span><span className="banner-chip">Scripted · Free · No API calls</span></>}
-      {mode === 'live' && <><span className="mode-banner-name"><Radio size={14}/> Live</span><span className="mode-banner-text">{providerName || 'AI provider'}{live.session?.model ? ` · ${live.session.model}` : ''} <span className={`status-pill tone-${status.tone}`}><i/>{status.label}</span>{live.connection === 'setup' && provider && <span className="banner-help">{live.session?.keyEntry ? 'Enter an API key, or set' : 'Set'} {provider.keyVariable} and {provider.modelVariable} in .env, then restart npm run dev.</span>}{live.session?.keyEntry && <button className="key-chip" disabled={live.active} onClick={() => setShowKey(true)}><KeyRound size={11}/>{live.session.byok ? 'Your key' : 'Use your key'}</button>}</span><span className="banner-chip">Real API calls · billed to {live.session?.byok ? 'your key' : 'your account'}{live.events.length > 0 ? ` · ${formatCost(liveCost)} so far` : ''}</span></>}
+      {mode === 'live' && <><span className="mode-banner-name"><Radio size={14}/> Live</span><span className="mode-banner-text">{providerName || 'AI provider'}{live.session?.model ? ` · ${live.session.model}` : ''} <span className={`status-pill tone-${status.tone}`}><i/>{status.label}</span>{live.connection === 'setup' && provider && <span className="banner-help">{localRuntime ? <>{live.session?.keyEntry ? 'Enter an API key, or set' : 'Set'} {provider.keyVariable} and {provider.modelVariable} in .env, then restart npm run dev.</> : 'Enter your API key to run Live missions.'}</span>}{live.session?.keyEntry && <button className="key-chip" disabled={live.active} onClick={() => setShowKey(true)}><KeyRound size={11}/>{live.session.byok ? 'Your key' : 'Use your key'}</button>}</span><span className="banner-chip">Real API calls · billed to {live.session?.byok ? 'your key' : 'your account'}{live.events.length > 0 ? ` · ${formatCost(liveCost)} so far` : ''}</span></>}
     </div>
 
     <div className={`main-grid ${sidebar ? '' : 'nav-collapsed'} ${activeLesson ? 'lesson-active' : ''}`}>

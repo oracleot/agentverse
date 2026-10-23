@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { terminalKinds, type LiveDraft, type LiveEvent, type RunInput } from '../shared/trace'
-import { answerApproval, cancelRun, clearKey, clearWorkspace, connectRuntime, createRun, getRun, saveKey, streamRun, uploadWorkspace, RuntimeError, type RuntimeSession } from './runtime'
+import { answerApproval, cancelRun, clearKey, clearWorkspace, connectRuntime, createRun, getRun, saveKey, streamRun, uploadWorkspace, RuntimeError, runtimeUnavailable, type RuntimeSession } from './runtime'
 import type { WorkspaceFile } from '../shared/workspace'
 import type { Provider } from '../shared/providers'
 
@@ -47,7 +47,7 @@ export function useLiveRun() {
       if (signal?.aborted) return null
       setConnection('unavailable')
       setSession(null)
-      setError(failure instanceof Error ? failure.message : 'Local runtime unavailable.')
+      setError(failure instanceof Error ? failure.message : runtimeUnavailable)
       return null
     }
   }
@@ -173,7 +173,7 @@ export function useLiveRun() {
   /** Uses a key for this session (or removes it with an empty key). The key is sent once and never kept in the browser. */
   const useKey = async (provider: Provider, apiKey: string) => {
     const connected = session || await connect()
-    if (!connected) throw new Error('Local runtime unavailable. Start the app with npm run dev.')
+    if (!connected) throw new Error(runtimeUnavailable)
     const updated = apiKey ? await saveKey(provider, apiKey, connected) : await clearKey(connected)
     setSession(updated)
     setConnection(updated.configured ? 'ready' : 'setup')
@@ -184,7 +184,7 @@ export function useLiveRun() {
   /** Gives this session's missions a folder to work on (or removes it with no files). */
   const useWorkspace = async (name: string, files: WorkspaceFile[] | null) => {
     const connected = session || await connect()
-    if (!connected) throw new Error('Local runtime unavailable. Start the app with npm run dev.')
+    if (!connected) throw new Error(runtimeUnavailable)
     const updated = files ? await uploadWorkspace(name, files, connected) : await clearWorkspace(connected)
     setSession(updated)
     return updated
