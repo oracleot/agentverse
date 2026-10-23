@@ -264,12 +264,26 @@ read on another is only exercised on Vercel.
 
 ## Phase 6 — Hardening and release
 
-- [ ] Add a general per-IP request limit on `/api/*`, using Redis counters.
-- [ ] Check that logs and workflow run data never contain keys (the redactor
-      already covers trace events).
-- [ ] Set workflow data retention to the shortest you need.
-- [ ] Update `docs/deployment.md`, `.env.example`, `README.md` and
-      `docs/tracker.md`.
+- [x] Add a general per-IP request limit on `/api/*`, using Redis counters:
+      120 requests a minute per address (`requestLimit` in `server/app.ts`),
+      answered with 429 and `Retry-After: 60`. On only when hosted.
+- [x] Check that logs and workflow run data never contain keys. The runtime
+      logs only configuration and sweep error messages. Model errors, results
+      and drafts are redacted inside the step. The key is decrypted only inside
+      the model step and never returned or passed to another step. Workflow
+      inputs hold the session ID (`owner`) and the mission. Run payloads are
+      end-to-end encrypted by Vercel. Hook tokens, which are unencrypted
+      metadata, carry only the run ID and call ID.
+- [x] Set workflow data retention to the shortest you need. Kept the Hobby
+      default: payloads readable for a day after a run ends. The experimental
+      `experimental_retention: 0` would make a finished mission's stream
+      unreadable at once, so a reloaded page could not reopen it. Mission
+      records now last a day too (they lasted two), so the app never offers a
+      trace whose stream has expired.
+- [x] Update `docs/deployment.md` (rewritten for Vercel), `.env.example`,
+      `README.md`, `docs/tracker.md`, `docs/user-guide.md`,
+      `docs/live-runtime.md` and `CHANGELOG.md`. The workspace note in Live no
+      longer says hosted folders stay in a local runtime.
 
 **Test (production):** a full Live mission with your own key entered in the
 app, an

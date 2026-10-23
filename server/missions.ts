@@ -13,8 +13,11 @@ import { terminalKinds, type LiveDraft, type LiveEvent, type RunInput, type RunS
  */
 export type MissionRecord = { id: string; owner: string; input: RunInput; state: RunState; workflow: string; started: number; access?: string; ended?: LiveEvent; workspace?: boolean }
 
-/** How long a finished mission can still be reopened. */
-const keepSeconds = 2 * 86_400
+/**
+ * How long a finished mission can still be reopened: as long as Vercel keeps a finished run's streams readable on
+ * Hobby (1 day). The record is saved again when the mission ends, so this counts from then, as Vercel's does.
+ */
+const keepSeconds = 86_400
 /** A stream ends after this long and the browser reconnects at once, well inside Vercel's 300-second limit. */
 export const streamSeconds = 240
 

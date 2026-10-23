@@ -1,5 +1,10 @@
 # Live runtime — OpenAI and OpenRouter
 
+The Live runtime runs missions against a real provider. It runs either on your own
+computer (`npm run dev`, set up below) or hosted on Vercel for an invited group
+(see [Hosted runtime](#hosted-runtime) and [Deploying AgentVerse on
+Vercel](deployment.md)). Both use the same orchestration, tools and HTTP routes.
+
 ## Setup
 
 1. Use Node.js 22.18 or later. Node.js 24 is recommended.
@@ -58,8 +63,36 @@ The UI uses port 5173 and proxies `/api` to the backend. Both `localhost` and
 `127.0.0.1` are accepted locally. Custom UI origins and remote access are not supported.
 
 For a production-build preview, run `npm run build`, start `npm run dev:server` in
-one terminal and `npm run preview` in another. This remains a local development
-runtime; no public deployment or multiuser account system is included.
+one terminal and `npm run preview` in another. This is still the local runtime;
+the hosted one is described below.
+
+## Hosted runtime
+
+When AgentVerse is hosted on Vercel, Live behaves as described in the rest of this
+guide, with these differences:
+
+- **Access code.** Live asks for the code you were given before anything else.
+  Learn and Simulate never need one. A code allows one running mission at a time
+  and a number of missions a day (20 by default, resetting at midnight UTC).
+- **Your own key only.** The server has no provider key. Enter yours with **Use
+  your key**. It is stored encrypted with your session, for up to a day after
+  your last visit, and only decrypted for each model call.
+- **Folders go to private storage.** A chosen folder is uploaded straight from
+  the browser to the deployment's private Blob store, then checked with the same
+  rules as locally. It is kept for your session and deleted when you remove or
+  replace it, or when the session expires. Each mission works on its own copy,
+  deleted when the mission ends.
+- **Missions are durable.** Each mission runs as a Vercel Workflow, one step per
+  model call or tool call. It keeps running if you close the tab, and a reloaded
+  page finds it again. A finished mission can be reopened for a day. The live
+  stream ends every four minutes and the browser reconnects at once, without a
+  visible break.
+- **Approvals wait for you** in the same way, and are declined after five minutes.
+  An answer after that is refused, because the mission is no longer waiting.
+- **Cancel** stops the mission. A model call that has already started still
+  finishes and is billed.
+- **Limits.** Each address may make 120 requests a minute.
+
 
 ## What executes
 
@@ -161,13 +194,14 @@ text. Because the guest can't touch anything, `run_tests` needs no approval.
 
 ### Your own key (v0.8)
 
-Choose **Use your key** in the Live banner to enter an OpenAI or OpenRouter key. It is sent
+Choose **Use your key** in the Live banner to enter an OpenAI or OpenRouter key. Locally, it is sent
 once to the local runtime and kept in that session's memory until the session expires (24
 hours) or the runtime restarts. It is never returned to the browser, stored in browser
 storage, logged or written to traces: each mission redacts it from event text. Missions in
 that session use the key and its provider's model list; agents on **Default** use the `.env`
 model when it is for the same provider, otherwise `openai/gpt-6-luna`. **Remove key** goes
-back to the `.env` configuration. Keys cannot be changed while a mission runs.
+back to the `.env` configuration. Keys cannot be changed while a mission runs. On the hosted
+runtime the key is kept encrypted in the session record instead (see [Hosted runtime](#hosted-runtime)).
 
 ### Cost and budget (v0.8)
 
@@ -204,13 +238,13 @@ in memory and does not save raw provider payloads.
 - Run creation uses a client-generated ID. Repeating a start with that ID in the same session returns the existing run rather than creating more API calls. A lost start response leaves a recoverable run ID in the UI.
 - After completion, replaying or rewinding a trace makes no API calls. **Run with OpenAI** or **Run with OpenRouter** starts a new paid mission.
 
-The latest 20 traces are retained in backend memory, scoped to their originating
-session. A runtime restart discards them. A page reload loses its current view and
-A page reload finds the tab's mission again, running or finished, with the team,
-orchestrator and budget it ran with; only its ID is kept in the tab's session storage.
-Missions continue while no page is watching, until they complete, are cancelled or
-reach their deadline. Restarting the runtime aborts them. Refreshing the browser never
-starts an API request.
+The local runtime keeps the latest 20 traces in memory, scoped to their originating
+session, and a restart discards them. A page reload finds the tab's mission again,
+running or finished, with the team, orchestrator and budget it ran with; only its ID
+is kept in the tab's session storage. Missions continue while no page is watching,
+until they complete, are cancelled or reach their deadline. Restarting the local
+runtime aborts them; hosted missions are unaffected by redeploys. Refreshing the
+browser never starts an API request.
 
 Session cookies are HttpOnly and SameSite=Strict. State-changing requests also need
 the session's CSRF token. The backend validates Host, Origin and Fetch Metadata and
@@ -222,15 +256,21 @@ sensitive data: avoid putting unrelated secrets in mission briefings.
 
 | Route | Purpose |
 | --- | --- |
-| `GET /api/session` | Establish/reuse a local cookie session; return the effective provider, readiness, default model, CSRF token, whether a session key is in use (`byok`), whether keys can be entered (`keyEntry`) and the workspace `{ name, files }` or null. |
-| `PUT /api/workspace` | Use `{ name, files: [{ path, content }] }` as this session's workspace (an empty list starts a new project); require CSRF header. Paths are relative with forward slashes; invalid or repeated paths are refused; files the rules leave out are skipped. Returns the session description. `DELETE /api/workspace` removes it. 409 while a mission runs. |
+| `GET /api/session` | Establish/reuse a cookie session; return the effective provider, readiness, default model, CSRF token, whether a session key is in use (`byok`), whether keys can be entered (`keyEntry`) and the workspace `{ name, files }` or null. Hosted, also `access` (`required` or `granted`) and `upload: 'blob'`. |
+| `POST /api/access` | Hosted (or with `AGENTVERSE_REQUIRE_ACCESS=1`): enter `{ code }` for this session; require CSRF header. Until a usable code is entered, every route but `GET /api/session` answers 401. 429 after 10 wrong codes from one address in 15 minutes. |
+| `PUT /api/workspace` | Use `{ name, files: [{ path, content }] }` as this session's workspace (an empty list starts a new project); require CSRF header. Paths are relative with forward slashes; invalid or repeated paths are refused; files the rules leave out are skipped. Returns the session description. `DELETE /api/workspace` removes it. 409 while a mission runs. Hosted, the body is `{ name, upload }` instead, naming a finished upload (below). |
+| `POST /api/workspace/upload` | Hosted only: answers `@vercel/blob/client`'s request for a presigned URL, allowing one PUT of JSON (`{ files }`) to `uploads/<UUID>.json` within 10 minutes; require CSRF header. |
 | `PUT /api/key` | Use `{ provider, apiKey }` for this session's missions; require CSRF header. Returns the session description, never the key. `DELETE /api/key` removes it. 409 while a mission runs. |
 | `GET /api/models` | List the models a mission may use and the server's default model. For OpenRouter: the curated picks plus current OpenAI and Claude text models with Structured Outputs, refreshed hourly from OpenRouter's public list (falls back to the curated list offline). For OpenAI: the curated OpenAI models. |
 | `POST /api/runs` | Start a validated mission using `{ task, agents, orchestrator? }`; require CSRF header. Each agent may set `model`; `orchestrator` is `{ name, model }`. Optional `budget` is US dollars (0.01–100). An empty or missing model uses the `.env` default; a model outside `GET /api/models` is rejected with 400. Optional `X-Run-ID` is a UUID v4 idempotency key. |
 | `GET /api/runs/:id` | Retrieve a run snapshot, scoped to the current session. |
 | `GET /api/runs/:id/events?after=N` | Stream events after sequence N as SSE; terminal runs close after replay. |
 | `DELETE /api/runs/:id` | Cancel a run in the same session; require CSRF header. |
-| `POST /api/runs/:id/approvals/:callId` | Answer a pending approval with `{ approved: boolean }`; require CSRF header. 404 once answered or for another session. |
+| `POST /api/runs/:id/approvals/:callId` | Answer a pending approval with `{ approved: boolean }`; require CSRF header. 404 once answered or timed out, or for another session. |
+
+The hosted runtime answers 429 with `Retry-After: 60` once an address has made 120
+requests in a minute. Its event streams end after 240 seconds with an `event: retry`
+frame, and the client reconnects from its cursor.
 
 Each SSE data frame is a `LiveEvent`: run ID, strictly increasing sequence number,
 timestamp, elapsed seconds, event kind, title, detail, optional actor IDs, optional

@@ -22,6 +22,11 @@ export type WorkspaceBlobs = Pick<typeof Blobs, 'signUpload' | 'acceptUpload' | 
 export type SessionKey = { provider: Provider; apiKey: string }
 /** What the store keeps for a browser. `key.sealed` is the session's own API key, encrypted; `access` is the hash of the access code it entered. */
 type Session = { id: string; csrf: string; expires: number; key?: { provider: Provider; sealed: string }; access?: string; workspace?: Blobs.StoredWorkspace }
+/**
+ * Requests one address may make per minute when `limitRequests` is on. A person using the app makes a few a
+ * minute, plus one per approval and stream reconnect; this leaves room for several people behind one address.
+ */
+export const requestLimit = { perMinute: 120 }
 /** How long a session lasts after its browser last connected. */
 const sessionSeconds = 86_400
 type RuntimeConfig = {
@@ -32,6 +37,8 @@ type RuntimeConfig = {
   store?: Store; sealer?: Sealer
   /** Require an access code (see access.ts) before anything but connecting. The hosted runtime always does. */
   access?: boolean
+  /** Cap requests per address (`requestLimit`). The hosted runtime does, so no one can run up Redis, Blob or function use. */
+  limitRequests?: boolean
   /** Hosted: missions run as workflows (missions.ts) instead of in `manager`, and uploaded folders are kept in Blob (`blobs`). */
   missions?: Missions; blobs?: WorkspaceBlobs
   /** Models for the `.env` provider; `catalogues` covers a provider chosen with a session key. */
@@ -58,7 +65,7 @@ async function readJson(request: IncomingMessage, response: ServerResponse, limi
   try { return JSON.parse(Buffer.concat(chunks).toString('utf8')) } catch { json(response, 400, { error: 'Invalid JSON.' }); return undefined }
 }
 
-export function createApp({ manager, model, configured, provider = 'openai', origins, store = memoryStore(), sealer = createSealer(), access = false, missions, blobs, catalogue = { list: async () => modelsFor(provider) }, catalogues = {}, connect }: RuntimeConfig) {
+export function createApp({ manager, model, configured, provider = 'openai', origins, store = memoryStore(), sealer = createSealer(), access = false, limitRequests = false, missions, blobs, catalogue = { list: async () => modelsFor(provider) }, catalogues = {}, connect }: RuntimeConfig) {
   /** The origin each allowed Host belongs to, so a request's Origin can be checked against its Host. */
   const allowed = new Map([...origins].map(origin => [new URL(origin).host, new URL(origin).origin]))
   /**
@@ -101,6 +108,11 @@ export function createApp({ manager, model, configured, provider = 'openai', ori
     const site = request.headers['sec-fetch-site']
     if (!expected || (origin && origin !== expected) || (site && site !== 'same-origin' && site !== 'none')) {
       json(response, 403, { error: 'Use the AgentVerse app to access this runtime.' })
+      return
+    }
+    if (limitRequests && await store.increment(`rate:${addressOf(request)}:${Math.floor(Date.now() / 60_000)}`, 60) > requestLimit.perMinute) {
+      response.setHeader('Retry-After', '60')
+      json(response, 429, { error: 'Too many requests from this address. Wait a minute and try again.' })
       return
     }
     const url = new URL(request.url || '/', expected)
@@ -292,7 +304,7 @@ export function createApp({ manager, model, configured, provider = 'openai', ori
     const match = url.pathname.match(/^\/api\/runs\/([\w-]+)(\/events)?$/)
     if (missions && match) {
       const record = await missions.find(match[1], session.id)
-      if (!record) { json(response, 404, { error: 'Mission not found. Finished missions are kept for two days.' }); return }
+      if (!record) { json(response, 404, { error: 'Mission not found. Finished missions are kept for a day.' }); return }
       if (request.method === 'DELETE' && !match[2]) { json(response, 200, { state: await missions.cancel(record) }); return }
       if (request.method === 'GET' && !match[2]) { json(response, 200, { runId: record.id, state: record.state, events: [], input: record.input }); return }
       if (request.method === 'GET' && match[2] === '/events') {

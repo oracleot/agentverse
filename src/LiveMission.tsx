@@ -85,7 +85,7 @@ export function WorkspaceBar({ live, disabled }: { live: Live; disabled: boolean
       {workspace && <button className="btn outline" disabled={disabled || !!busy} onClick={() => void run('Removing…', async () => { await live.useWorkspace('', null); setSkipped(0) })}>Remove</button>}
       <input ref={element => { picker.current = element; element?.setAttribute('webkitdirectory', '') }} type="file" multiple hidden aria-label="Choose a workspace folder" onChange={event => choose(event.target.files)}/>
     </div>
-    <p className="workspace-note">Text files only; dependencies, build output, secrets such as .env, and binaries are left out before upload. They stay in your local runtime for this session. What agents read is sent to the AI provider; their writes need your approval and change only a copy.</p>
+    <p className="workspace-note">Text files only; dependencies, build output, secrets such as .env, and binaries are left out before upload. {localRuntime ? 'They stay in your local runtime for this session.' : 'They are stored privately for this session, for up to a day after your last visit, and deleted when you remove or replace the folder.'} What agents read is sent to the AI provider; their writes need your approval and change only a copy.</p>
     {error && <div className="runtime-error" role="alert">{error}</div>}
   </div>
 }

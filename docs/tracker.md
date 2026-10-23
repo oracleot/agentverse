@@ -13,6 +13,7 @@
 | v0.7 | Models per agent and a named orchestrator | Done |
 | v0.8 | Tool calls and bring-your-own-key (BYOK) | Done, except a session key test with your own provider key |
 | v0.9 | Streamed responses and resilient Live | In progress |
+| Hosting | AgentVerse on Vercel for an invited group | Built; production checks and release pending ([plan](vercel-migration.md)) |
 
 Open release checks from v0.2–v0.4 are collected under v0.6 below; the original
 items stay unticked in their sections for history.
@@ -315,7 +316,7 @@ Decision (user, 2026-10-22): start v0.9 with streaming in its own worktree and o
 - [ ] Specialist-to-specialist handoffs in Live plans.
 - [ ] Fallback model when a call fails (and a Simulate mission that shows the error pose and recovery).
 - [ ] Sandboxed `run_tests` tool (container).
-- [ ] Public deployment (per-user limits, a secret store for keys, TLS).
+- [x] Public deployment (per-user limits, a secret store for keys, TLS): hosted on Vercel for an invited group with access codes, per-code limits, keys encrypted with `AGENTVERSE_SECRET` and HTTPS. See [the migration plan](vercel-migration.md).
 
 ### Session log
 
@@ -369,3 +370,16 @@ Simulate used to show behaviour Live can't do. It was removed from Simulate to k
 
 - 2026-10-22: User asked for Simulate to sync with Live and for each lesson to be simulated or run live. Found Simulate showed fix rounds, peer messages, `run_tests` and fixed roles that Live doesn't have. Rebuilt Simulate on Live's steps with sample projects and shared missions; lessons now play missions. Fix rounds moved to a planned Live feature. 113 tests and build pass; browser checked Simulate, Learn → Simulate and Learn → Live (without a runtime).
 - 2026-10-22: Built Live fix rounds: `send_back` review rounds (max 2, budget-aware), `needs` dependencies with specialist-to-specialist messages, and a QuickJS/WebAssembly `run_tests` sandbox with no process execution. Restored a fix round in the due-date mission, with recorded test output checked against the real sandbox. 125 tests and build pass. Not browser-checked yet; not run against a real provider.
+
+## Hosting on Vercel
+
+Decision (user, 2026-10): host the app and Live runtime on Vercel (Hobby) for a small, invite-only group, with an access code per person and each person's own provider key. Workspace tools stay available when hosted. The phases, how each was checked and their test checkpoints are in [the migration plan](vercel-migration.md); how to run it is in [Deploying AgentVerse on Vercel](deployment.md).
+
+- [x] Phases 0–5: project setup, the frontend, shared state and the API function, access codes, missions as Vercel Workflows, workspaces and approvals.
+- [x] Phase 6 code: per-address request limit, key audit of logs and workflow data, workflow data retention, documentation.
+- [ ] Phase 6 production checks, then merge `new-ui` into `main` and create the real access codes.
+
+### Log
+
+- 2026-10-23: Phase 5 checked locally under `nitro dev` with the real Redis, Blob and Workflows: a presigned folder upload, a building mission with an approved, a declined and a timed-out write, `run_tests` before and after the fix, and cleanup of the run's files. 139 tests pass.
+- 2026-10-23: Phase 6: a 120-requests-a-minute limit per address. Finished mission records kept for a day, matching Hobby's workflow data retention. Hosted documentation added. 140 tests pass.

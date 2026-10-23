@@ -95,14 +95,20 @@ Live mode calls the provider configured for this app. The runtime first builds a
 Specialists work in parallel unless one needs another's result first; the result then travels between them as a violet handoff. When the review finds a real problem, such as a failing test, the orchestrator can send fixes back for up to two **fix rounds**, for example to Backend with QA's findings and then to QA to re-check. Each round costs more model calls, and the mission budget still applies.
 
 1. Choose **Live**.
-2. Check the banner. It shows the provider, model and status (*Ready*, *Connecting*, *Setup required* or *Runtime offline*). If setup is required, the banner names the `.env` variables to set; see [live-runtime.md](live-runtime.md). If missions fail with a token-limit message, raise `AGENTVERSE_MAX_OUTPUT_TOKENS` in `.env` (default 16,000) and restart `npm run dev`.
-3. Enter the task and choose **Run with** your provider. The cost reminder sits beside the button.
-4. Watch the office and the **Live trace** as events arrive. The right panel switches to **Results**, which shows the full output of the selected event.
-5. While the mission runs, the trace shows **Pause view / Follow live** and **Cancel mission**. Pausing only stops the view from following; it does not stop the provider request.
-6. The speed dropdown is hidden while a mission streams in, because events arrive in real time. Once the mission ends you can replay the recorded trace at any speed.
-7. After the run, the team is a snapshot of that mission. Choose **New mission** to clear the trace and edit the team again, or just run another briefing.
+2. Check the banner. It shows the provider, model and status (*Ready*, *Connecting*, *Access code needed*, *Setup required* or *Runtime offline*).
+   - **Access code needed** (hosted AgentVerse): choose **Access code** and enter the code you were given. This browser stays signed in for a day after your last visit.
+   - **Setup required**: choose **Use your key** and enter your OpenAI or OpenRouter API key. Missions in this browser are then billed to that key. On your own computer you can instead set the `.env` variables the banner names; see [live-runtime.md](live-runtime.md).
+3. Optionally choose a project folder in the mission card (**Choose folder**), or **New project** to start from an empty one. Specialists with workspace tools can then read it, run its tests and ask to write files. Only text files are uploaded: dependencies, build output, secrets such as `.env`, and binaries are left out first.
+4. Enter the task and choose **Run with** your provider. The cost reminder sits beside the button.
+5. Watch the office and the **Live trace** as events arrive. The right panel switches to **Results**, which shows the full output of the selected event.
+6. When a specialist asks to write files, the mission waits for you: open each file in the card, then choose **Approve** or **Decline**. An unanswered request is declined after five minutes. Approved files change only the mission's copy; download them from **Approved changes** in Results, one by one or with **Download all (.zip)**.
+7. While the mission runs, the trace shows **Pause view / Follow live** and **Cancel mission**. Pausing only stops the view from following; it does not stop the provider request.
+8. The speed dropdown is hidden while a mission streams in, because events arrive in real time. Once the mission ends you can replay the recorded trace at any speed.
+9. After the run, the team is a snapshot of that mission. Choose **New mission** to clear the trace and edit the team again, or just run another briefing.
 
-Live missions send the task and team instructions to the configured provider and may incur API usage. The current runtime returns text and code drafts. It cannot inspect this repository, read or write files, run commands, or execute configured tools.
+Live missions send the task, team instructions and any files the agents read to the provider, and are billed to your API account. Agents can only use the workspace tools on the folder you chose; they have no shell, browser or network, and your own files are never changed. If missions fail with a token-limit message on your own computer, raise `AGENTVERSE_MAX_OUTPUT_TOKENS` in `.env` (default 16,000) and restart `npm run dev`.
+
+On hosted AgentVerse, each access code runs one mission at a time and has a daily allowance of missions. A mission keeps running if you close the tab; reopen Live in the same tab to see it again. Finished missions can be reopened for a day.
 
 ## Full-screen office
 

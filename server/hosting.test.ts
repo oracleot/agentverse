@@ -3,7 +3,7 @@ import { test } from 'node:test'
 import { EventEmitter } from 'node:events'
 import { Readable } from 'node:stream'
 import type { IncomingMessage, ServerResponse } from 'node:http'
-import { createApp, type SessionKey, type WorkspaceBlobs } from './app.ts'
+import { createApp, requestLimit, type SessionKey, type WorkspaceBlobs } from './app.ts'
 import { RunManager } from './runs.ts'
 import { createStore, memoryStore, type Store } from './store.ts'
 import { createSealer } from './seal.ts'
@@ -33,9 +33,9 @@ const apiKey = 'sk-or-v1-' + 'a'.repeat(40)
 const never: Generator = async () => { throw new Error('must not run') }
 
 /** One "instance" of the hosted runtime. Two built on the same store and secret act like two Vercel instances. */
-function instance(store: Store, secret = 'x'.repeat(32), access = false, generate = never, missions?: Missions, blobs?: WorkspaceBlobs) {
+function instance(store: Store, secret = 'x'.repeat(32), access = false, generate = never, missions?: Missions, blobs?: WorkspaceBlobs, limitRequests = false) {
   const connect = (_key: SessionKey) => generate
-  const app = createApp({ manager: new RunManager(generate), model: '', configured: false, provider: 'openrouter', origins: new Set([origin]), store, sealer: createSealer(secret), access, connect, ...(missions ? { missions } : {}), ...(blobs ? { blobs } : {}), catalogue: { list: async () => [{ id: 'm', label: 'M', vendor: 'V', input: 1, output: 1 }] as never }, catalogues: { openrouter: { list: async () => [{ id: 'm', label: 'M', vendor: 'V', input: 1, output: 1 }] as never } } })
+  const app = createApp({ manager: new RunManager(generate), model: '', configured: false, provider: 'openrouter', origins: new Set([origin]), store, sealer: createSealer(secret), access, limitRequests, connect, ...(missions ? { missions } : {}), ...(blobs ? { blobs } : {}), catalogue: { list: async () => [{ id: 'm', label: 'M', vendor: 'V', input: 1, output: 1 }] as never }, catalogues: { openrouter: { list: async () => [{ id: 'm', label: 'M', vendor: 'V', input: 1, output: 1 }] as never } } })
   return async (method: string, url: string, headers: Record<string, string> = {}, body?: unknown) => {
     const incoming = Readable.from(body === undefined ? [] : [Buffer.from(JSON.stringify(body))]) as unknown as IncomingMessage
     Object.assign(incoming, { method, url, headers: { host: new URL(origin).host, ...headers } })
@@ -257,4 +257,14 @@ test('hosted workspaces go through Blob, and missions with tools get the workspa
   const removed = await request('DELETE', '/api/workspace', headers)
   assert.equal(removed.json().workspace, null)
   assert.ok(calls.includes('delete u1'))
+})
+
+test('a hosted runtime limits requests per address and minute', async () => {
+  const request = instance(memoryStore(), 'x'.repeat(32), true, never, undefined, undefined, true)
+  const from = (ip: string) => ({ origin, 'x-real-ip': ip })
+  // Without a session, /api/models answers 401: every request counts, answered or not.
+  for (let count = 0; count < requestLimit.perMinute; count++) assert.equal((await request('GET', '/api/models', from('198.51.100.20'))).status, 401)
+  const limited = await request('GET', '/api/models', from('198.51.100.20'))
+  assert.deepEqual([limited.status, limited.headers.get('retry-after')], [429, '60'])
+  assert.equal((await request('GET', '/api/models', from('198.51.100.21'))).status, 401, 'other addresses are not affected')
 })

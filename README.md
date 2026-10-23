@@ -42,8 +42,14 @@ In a second terminal:
 npm run preview
 ```
 
-These commands preview the build locally. Public deployment requires additional
-backend work; see [GitHub and deployment preparation](docs/deployment.md).
+These commands preview the build locally.
+
+## Hosted on Vercel
+
+AgentVerse can also be hosted on Vercel for a small, invite-only group. Each person has an
+access code and enters their own API key in the app. Missions run as Vercel Workflows,
+sessions live in Upstash Redis, and uploaded folders in a private Blob store. See
+[Deploying AgentVerse on Vercel](docs/deployment.md).
 
 ## Working interactions
 
@@ -59,11 +65,11 @@ backend work; see [GitHub and deployment preparation](docs/deployment.md).
 
 ## Current limits (intentional)
 
-**Simulation mode** makes no AI requests: it replays a prepared mission's scripted model choices through the same steps as Live, with real tool output from a sample project (`server/simulate.test.ts` checks they match). **Live mode** uses Responses API calls through the local backend with OpenAI or OpenRouter. Choose a project folder in the app, or start from an empty one, and specialists can read it (`list_files`, `read_file`, `search`), change files (`write_file`) and create new ones in batches (`create_files`). You approve every write, then download the changes from Results, one by one or as a zip; your own files are never changed. You can enter your own OpenAI or OpenRouter key in the app (kept only in the local runtime's memory), see tokens and estimated cost per agent, and cap a mission with a budget. See [the Live runtime guide](docs/live-runtime.md).
+**Simulation mode** makes no AI requests: it replays a prepared mission's scripted model choices through the same steps as Live, with real tool output from a sample project (`server/simulate.test.ts` checks they match). **Live mode** uses Responses API calls through the local backend with OpenAI or OpenRouter. Choose a project folder in the app, or start from an empty one, and specialists can read it (`list_files`, `read_file`, `search`), change files (`write_file`) and create new ones in batches (`create_files`). You approve every write, then download the changes from Results, one by one or as a zip; your own files are never changed. You can enter your own OpenAI or OpenRouter key in the app (kept only in the local runtime's memory, or encrypted with your session when hosted), see tokens and estimated cost per agent, and cap a mission with a budget. See [the Live runtime guide](docs/live-runtime.md).
 
 **Code view edits JSON definitions**, not executable SDK TypeScript. Shell and test-running tools, additional provider adapters, persistent live traces and accounts remain future work. Live traces retain a frozen team configuration; switch to Simulation to edit the team for the next run.
 
-The backend binds to loopback and supports one active mission with up to six specialists. It retains the latest 20 traces in memory until restart. Each mission uses up to team size + 2 API calls. Robots and studio furnishings are procedural Three.js geometry; no model or 3D label font downloads are needed. The surrounding UI uses Google Fonts with local fallbacks.
+The local backend binds to loopback and supports one active mission with up to six specialists. It retains the latest 20 traces in memory until restart. The hosted runtime allows one running mission per access code and keeps finished missions for a day. Each mission uses up to team size + 2 API calls. Robots and studio furnishings are procedural Three.js geometry; no model or 3D label font downloads are needed. The surrounding UI uses Google Fonts with local fallbacks.
 
 ## Architecture
 
@@ -89,10 +95,16 @@ The backend binds to loopback and supports one active mission with up to six spe
 - `server/orchestrate.ts`: Planning, parallel specialist dispatch with dependencies, the tool loop and approvals, review with up to two fix rounds, and final integration.
 - `server/sandbox.ts`: The `run_tests` sandbox (QuickJS in WebAssembly, no shell or child process).
 - `src/zip.ts`: Store-only zip writer for downloading approved changes.
-- `server/tools.ts`, `shared/workspace.ts`, `src/workspaceFolder.ts`: The chosen folder (read in the browser, stored per session, copied per mission) and the `list_files`, `read_file`, `search` and `write_file` tools.
+- `server/toolspecs.ts`: The workspace tools' names, descriptions, parameters and limits, with no Node imports so the hosted workflow can use them.
+- `server/tools.ts`, `shared/workspace.ts`, `src/workspaceFolder.ts`: The chosen folder (read in the browser, stored per session, copied per mission) and the file-system implementation of the workspace tools.
 - `server/meter.ts`: Token cost estimates and the mission budget.
 - `server/runs.ts`: Bounded in-memory runs, cancellation, pending approvals and redacted events.
-- `server/app.ts`: Session authentication, session keys and HTTP/SSE routes.
+- `server/app.ts`: Session authentication, access codes, session keys and HTTP/SSE routes, shared by the local and hosted runtimes.
+- `server/index.ts`, `server/setup.ts`: The local runtime, and the runtime setup both share.
+- `server/vercel.ts`, `nitro.config.ts`, `vercel.json`: The hosted runtime as a Vercel function, built with Nitro.
+- `workflows/mission.ts`, `server/missions.ts`: Hosted missions as Vercel Workflows (model calls, tool calls and approvals as steps and hooks), and their Redis records and event streams.
+- `server/store.ts`, `server/access.ts`, `server/seal.ts`, `server/blobs.ts`, `scripts/access.mjs`: Redis (or memory) storage, access codes and their command, key encryption, and the Blob store for hosted workspaces.
+- `server/limits.ts`: Mission deadlines and the approval timeout.
 - `src/runtime.ts`, `src/useLiveRun.ts`, `src/LiveMission.tsx`, `src/liveUsage.ts`: Connection, trace consumption, Live status, recovery, approvals, the key dialog and cost summary.
 
 ### Local runtime
@@ -101,4 +113,4 @@ See [live-runtime.md](docs/live-runtime.md) for the execution boundary, setup, A
 
 ## Verification note
 
-The automated suite passes 129 tests, including a Simulate–Live check that runs the real orchestrator and tools on every prepared mission, including the v0.8 tool loop, workspace sandbox, approvals, budget, parallel dispatch and session keys, including the Simulate missions, walking routes, the mission board, per-agent models and the model catalogue, plus backend/startup checks, selective specialist delegation, and lesson checks covering all seven lessons: real event targets, progression and prediction guards, question retries, revisiting steps, and code excerpts that must match the source files they quote. `npm run build` passes frontend/backend TypeScript checking and produces the production bundle. The current browser checks for the guided walkthrough, question feedback, theme persistence, configuration preservation, scroll behavior, keyboard controls and mobile access are recorded in [the browser report](docs/browser-testing-v04.md) and [the tracker](docs/tracker.md). An actual OpenRouter browser smoke test completed planning, three specialist responses and final review in 8.8 seconds; see [verification evidence](docs/evidence/openrouter-success.png). Vite reports a large bundle warning for the Three.js application. Remaining browser release checks are listed in the tracker.
+The automated suite passes 140 tests. They cover the hosted runtime's routes, access codes, request limits and workspace storage, and include a Simulate–Live check that runs the real orchestrator and tools on every prepared mission, including the v0.8 tool loop, workspace sandbox, approvals, budget, parallel dispatch and session keys, including the Simulate missions, walking routes, the mission board, per-agent models and the model catalogue, plus backend/startup checks, selective specialist delegation, and lesson checks covering all seven lessons: real event targets, progression and prediction guards, question retries, revisiting steps, and code excerpts that must match the source files they quote. `npm run build` passes frontend/backend TypeScript checking and produces the production bundle. The current browser checks for the guided walkthrough, question feedback, theme persistence, configuration preservation, scroll behavior, keyboard controls and mobile access are recorded in [the browser report](docs/browser-testing-v04.md) and [the tracker](docs/tracker.md). An actual OpenRouter browser smoke test completed planning, three specialist responses and final review in 8.8 seconds; see [verification evidence](docs/evidence/openrouter-success.png). Vite reports a large bundle warning for the Three.js application. Remaining browser release checks are listed in the tracker.
