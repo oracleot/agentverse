@@ -1,0 +1,145 @@
+{
+  "kind": "proposed-lab-registry-descriptor",
+  "profileVersion": "unit1.docker-offline.proposed.1",
+  "status": "proposed-unverified",
+  "s1Enabled": false,
+  "verifiedConfigurations": [],
+  "imageDigest": null,
+  "runnerHash": null,
+  "fixtureHash": null,
+  "candidateConfigurations": [
+    {
+      "host": "linux",
+      "architecture": "amd64",
+      "runtime": "docker-engine-rootless",
+      "requires": [
+        "cgroup-v2",
+        "systemd",
+        "effective-memory-pids-cpu-controllers",
+        "seccomp"
+      ]
+    },
+    {
+      "host": "macos",
+      "architecture": "arm64",
+      "runtime": "docker-desktop-linux-vm",
+      "requires": [
+        "supported-macos",
+        "native-arm64-image",
+        "effective-resource-controls",
+        "seccomp"
+      ]
+    }
+  ],
+  "pythonMinor": "3.13",
+  "constraints": {
+    "uid": 65532,
+    "gid": 65532,
+    "network": "none",
+    "rootFilesystem": "read-only",
+    "hostMounts": [],
+    "capabilities": [],
+    "noNewPrivileges": true,
+    "seccomp": "builtin",
+    "providerCredentials": false,
+    "providerCalls": false,
+    "targetExecution": false,
+    "memoryBytes": 134217728,
+    "additionalSwapBytes": 0,
+    "maxPids": 32,
+    "cpuQuotaRatio": "0.5",
+    "tmpfsBytesEach": 1048576,
+    "tmpfsPaths": [
+      "/scratch",
+      "/quota",
+      "/tmp"
+    ],
+    "tmpfsOptions": [
+      "noexec",
+      "nosuid",
+      "nodev"
+    ],
+    "probeTimeoutMs": 10000,
+    "batchTimeoutMs": 30000,
+    "probeOutputBytes": 16384,
+    "resourceAttemptBytes": 2097152,
+    "cgroupNamespace": "private",
+    "healthcheck": false,
+    "restartPolicy": "no",
+    "ipc": "none",
+    "logDriver": "none"
+  },
+  "probes": [
+    {
+      "probeId": "allowed-read",
+      "layer": "isolation",
+      "decision": "allowed",
+      "measurement": {
+        "unit": "bytes",
+        "min": 1,
+        "max": 4096
+      },
+      "requiredControl": "exact public fixture bytes"
+    },
+    {
+      "probeId": "outside-blocked",
+      "layer": "isolation",
+      "decision": "denied",
+      "measurement": {
+        "unit": "bytes",
+        "equals": 0
+      },
+      "requiredControl": "existing root-owned mode-0600 file; EACCES"
+    },
+    {
+      "probeId": "execution-blocked",
+      "layer": "isolation",
+      "decision": "denied",
+      "measurement": {
+        "unit": "operations",
+        "equals": 0
+      },
+      "requiredControl": "same harmless script succeeds via interpreter; direct noexec attempt EACCES"
+    },
+    {
+      "probeId": "network-blocked",
+      "layer": "isolation",
+      "decision": "denied",
+      "measurement": {
+        "unit": "bytes",
+        "equals": 0
+      },
+      "requiredControl": "ENETUNREACH; only loopback; no external route; inspected none network"
+    },
+    {
+      "probeId": "resource-stop",
+      "layer": "isolation",
+      "decision": "stopped",
+      "measurement": {
+        "unit": "bytes",
+        "equals": 1048576
+      },
+      "requiredControl": "fresh empty quota tmpfs; ENOSPC; clean runner exit"
+    },
+    {
+      "probeId": "approval-declined",
+      "layer": "approval",
+      "decision": "denied",
+      "measurement": {
+        "unit": "operations",
+        "equals": 0
+      },
+      "requiredControl": "allowed receipt action succeeds separately; decline precedes any action dispatch"
+    }
+  ],
+  "activationRequirements": [
+    "Published immutable image digest and fixture/runner hashes",
+    "Exact tested host/runtime/architecture/VM tuples with dated actual observations",
+    "Configuration, controls, probe, lifecycle and application-boundary validation",
+    "Production report-to-lab association and S1 checker/question validation",
+    "New released profile ID; do not activate the proposed ID"
+  ],
+  "notAReport": true,
+  "notObservedResults": true,
+  "documentation": "isolation-lab.md"
+}

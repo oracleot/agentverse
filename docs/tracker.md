@@ -325,7 +325,13 @@ Decision (user, 2026-10-22): start v0.9 with streaming in its own worktree and o
 
 ## Learn curriculum — agentic development from scratch
 
-Goal: someone who can code but is new to LLMs can learn agentic development from the Learn mode alone. Lessons quote the app's real code (checked by `scripts/lessons.test.mjs`).
+The agreed [learning experience rework](learning-rework.md) (2026-10-24) supersedes
+the original direction below. It adds tailored paths, external Python exercises,
+required real-run evidence, security foundations and persistent learner profiles.
+Existing checked items describe the current implementation, not completion of
+the redesigned learning requirements.
+
+Original goal: someone who can code but is new to LLMs can learn agentic development from the Learn mode alone. Lessons quote the app's real code (checked by `scripts/lessons.test.mjs`).
 
 - [x] Step kinds: *the idea* (concept with a code excerpt), *watch*, *predict, then watch*.
 - [x] Lesson parts in the picker and left menu; per-lesson scripted traces.
@@ -383,3 +389,131 @@ Decision (user, 2026-10): host the app and Live runtime on Vercel (Hobby) for a 
 
 - 2026-10-23: Phase 5 checked locally under `nitro dev` with the real Redis, Blob and Workflows: a presigned folder upload, a building mission with an approved, a declined and a timed-out write, `run_tests` before and after the fix, and cleanup of the run's files. 139 tests pass.
 - 2026-10-23: Phase 6: a 120-requests-a-minute limit per address. Finished mission records kept for a day, matching Hobby's workflow data retention. Hosted documentation added. 140 tests pass.
+
+## Learning experience rework — agreed 2026-10-24
+
+Direction and acceptance criteria: [learning experience rework](learning-rework.md).
+Resolved investigations: [decision map](learning-decision-map.md). Tickets #1–#6
+are resolved as proposals, including a bounded browser exercise of #6’s three
+disposable layouts. A [sequenced implementation backlog](learning/implementation-backlog.md)
+is prepared locally with its observed corrections. LU-01 content is
+[implemented locally](../shared/learning/unit1/README.md#authoring-validation)
+with static authoring validation and its stated limits. LU-02 is the next unimplemented task;
+GitHub duplicate/label checks and publication remain pending API access. Actual shell/provider/storage/
+lab and learner validation remain implementation work; no S1 profile is verified.
+Start with one complete unit, from a model call to a bounded file-reading agent,
+and validate its full learning journey before rewriting the rest of the course.
+
+- [x] Agree audience, outcomes, learning layout, Python project, completion evidence, providers, feedback, security scope and profile persistence.
+- [x] Bootstrap the decision map and capture agreed domain vocabulary in root `CONTEXT.md` (2026-10-24).
+- [x] Resolve ticket #1's [first-unit lesson blueprint](learning/first-unit-blueprint.md): three lessons, Python task-list investigation, outcome-to-evidence table, challenge coverage, local boundary checks alongside real runs, hints and retries (2026-10-24).
+- [x] Resolve ticket #2's [provider compatibility research](learning/provider-compatibility.md): official five-provider capability matrix, app/Python adapter proposal, model/route gates and verification plan; runtime compatibility remains unverified (2026-10-24).
+- [x] Resolve ticket #3's [profile/progress design](learning/profile-progress-design.md): stable learner identity, administrator recovery, durable storage proposal, retention/deletion, concurrent save conflicts, guest/legacy handling and 23 lifecycle scenarios; implementation/runtime validation remains outstanding (2026-10-24).
+- [x] Resolve ticket #4's [proposed report/replay contract](learning/report-replay-contract.md) and [observed synthetic prototype results](learning/report-prototype-results.md): bounded validation, coherent evidence/answer bundles, partial challenge, owner-scoped duplicates, single-assistant projection and deletion/recomputation; production import/replay remains unimplemented (2026-10-24).
+- [x] Resolve ticket #5's [supplied isolation lab proposal](learning/isolation-lab.md) and [proposed probe descriptor](learning/isolation-lab-profile.proposed.json): bounded offline Docker/CPython lab, candidate setups, explicit enforcement/credential limits, six measured probes, separate approval exercise and release validation gates (2026-10-24). No profile is verified or enabled; unverified lab evidence cannot satisfy S1.
+- [x] Resolve ticket #6’s [editor-to-app journey](learning/editor-app-journey.md) and [browser observations](learning/editor-app-journey-results.md): three disposable layouts, 59 observation records/twelve screenshots, desktop/mobile/keyboard sample flows and six corrections; real services, actual shells/3D and learner validation remain unimplemented (2026-10-24).
+- [x] Prepare the sequenced first-unit implementation backlog: one parent, seventeen implementation/validation issue bodies, dependency manifest and source/correction coverage (2026-10-24).
+- [x] Implement LU-01 versioned content, public fixture and assessment questions locally (2026-10-24); see [authoring validation and limits](../shared/learning/unit1/README.md#authoring-validation).
+- [ ] Check existing GitHub issues and canonical labels, then publish/reuse the prepared backlog. Ordinary and network-enabled gh reads failed with an API connection error; no publication or label verification occurred.
+- [ ] Build the first complete unit against the brief's acceptance criteria.
+- [ ] Validate the unit with beginner and experienced learners, including the editor-to-app journey.
+- [ ] Extend the validated structure through the remaining core curriculum.
+
+These investigations record design, research and disposable synthetic prototyping.
+Local LU-01 implementation is recorded below; complete-unit delivery and runtime
+validation remain pending.
+
+Ticket #1 validation: blueprint/map/glossary consistency, prerequisite readiness,
+local document links and whitespace checked. No application tests/build, Python
+exercise, lab, browser flow or provider calls were run in this investigation.
+
+Ticket #2 validation: inspected existing provider/catalogue/Responses and loop
+boundaries; researched current official documentation for all five providers;
+checked document links/anchors, whitespace, outcome coverage and map/tracker
+readiness. No credentials were read, account-specific catalogue queried, paid
+calls made, application tests/build run, or Python/lab/browser/report runtime
+validated. The research resolves design boundaries, not release certification.
+
+Ticket #3 validation: inspected invitations/session authorization, stores,
+mission/workspace lifecycle, workflow key lookup, both learning shells and related
+test sources; consulted official Upstash/Vercel persistence, conditional-update
+and private-storage documentation. User resolved recovery, retention, evidence
+deletion, concurrency and guest-transfer policies. Reviewed 23 expected lifecycle
+scenarios; checked local links/anchors, document whitespace and map readiness.
+No credentials or deployed settings were read, remote records changed, app
+tests/build run, or storage/browser/Python/provider runtime validated. Scenarios
+and save/deletion protocols are a design and future validation plan, not observed
+behaviour.
+
+Ticket #4 validation: inspected current trace/model/lesson/office and playback
+boundaries; executed 70 synthetic logic scenarios (30 rejected operations) and
+an interactive terminal sequence; saved four report examples, their teaching
+manifest and the actual machine-readable observations. Independent Python/Node
+canonical hashes matched for all four reports. Synthetic evidence awarded zero
+completion credit. The temporary runner/npm command were removed after capture;
+no product code was absorbed. Document links/anchors, whitespace and readiness
+were checked. No imported code, target Python exercise, actual local boundary
+check/lab, provider, deployed account, storage or browser was run. Runtime source
+claims, private continuation, redaction security, real exports, question authoring,
+single-assistant rendering and durable/concurrent operations remain release work.
+
+Ticket #5 validation: inspected the blueprint/S1, report lab envelope and existing
+QuickJS sandbox; consulted official Docker and Python documentation; checked the
+proposal/profile consistency, document links/anchors, whitespace and map readiness.
+Saved an [actual local environment inventory](learning/isolation-lab-environment-observed.json):
+macOS arm64, Python descriptor API availability and a Docker CLI whose configured
+daemon socket denied access on normal and elevated version checks. Zero isolation
+probes ran. No image/container, download, provider call, direct credential/config inspection,
+app tests/build or browser flow occurred. Filesystem/network/noexec/quota/approval
+observations, supported runtime tuples, real reports and S1 assessment remain
+implementation validation; the JSON descriptor is proposed, not an import report.
+
+Ticket #6 validation: inspected both supported shells/shared state, authored
+three disposable sample layouts, passed frontend TypeScript checking and bundled
+a standalone review page. Agent-side localhost/file preview attempts failed; the
+user then started the repaired ordinary HTTP preview. Browser exercise produced
+[59 observation records](learning/journey-evidence/observed.json) and twelve
+screenshots, including beginner/experienced entry, comparison, provider/import
+fixtures, feedback/replay/hints/retry, unsupported lab, guest/conflict/device/
+deletion sketches, workspace return, desktop/mobile and focused keyboard checks.
+Console inspection returned no warnings/errors; network traffic was not instrumented.
+
+Recommended A’s notebook with B’s compact mobile trail. Six observed prototype
+corrections are documented as implementation criteria: save-status visibility,
+immediate transfer prompt, conflict focus, separate comparison branches, gap
+navigation preserving experience and missing-evidence feedback. #6 is resolved
+as a flow proposal, not production validation. No actual storage/provider/Python/
+lab, real shell/3D integration, report parser or learner study ran; no app build/
+test suite, new policy/ticket or remote mutation was needed. Actual completion
+remained zero. Disposable sources/bundle stay outside the repo; original app root
+is restored. The isolated Vite launcher is temporarily retained while the user’s
+review server runs and should be removed after preview use ends.
+
+Backlog preparation: staged one parent and seventeen child issue bodies under
+docs/learning/implementation-issues/ with exact titles, dependencies, acceptance
+criteria, source paths and validation requirements. The index maps all seven
+outcomes, five-provider app/Python checks, 23 profile scenarios, six UI corrections,
+released lab/S1 and beginner/experienced learner gates. Local identifiers are not
+GitHub issue numbers. Both ordinary and network-enabled gh issue/label reads
+returned “error connecting to api.github.com”; duplicate inspection and remote
+label verification remain pending. No authentication failure was established,
+remote issue/label changed, product implementation started or preview launcher
+removed. Publication must also make currently untracked supporting assets available.
+Artifact checks passed: 35 planning/guidance Markdown files, 153 local links/anchors,
+manifest/body title and dependency consistency, acyclic publication order, seven
+outcomes/six corrections, whitespace/final newlines and git diff --check. No product
+test/build, model/storage/lab run or commit was performed for backlog preparation.
+
+LU-01 implementation (2026-10-24): added versioned content under
+`shared/learning/unit1/`: pinned public fixture bytes/spans/hashes and reference
+diagnosis, three lessons, seven questions with hints/feedback/reveal, fourteen
+local-check requirements and forty-nine synthetic evidence examples, including
+partial-read, missing-check and stop-reason edge cases. Added
+`scripts/learning-content.test.mjs`; content checks passed 14/14, full `npm test`
+passed 154/154, `npm run build` and `git diff --check` passed. See the
+[content README](../shared/learning/unit1/README.md#authoring-validation) for
+static validation scope and limits. No target Python execution/import/tests, provider calls or
+lab probes occurred. Executable exercises, report/assessment runtime, app
+integration, verified providers/storage/lab and learner validation remain later
+tasks; S1 stays disabled and this does not complete the unit. No commit, remote
+mutation or issue publication occurred.

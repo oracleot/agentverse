@@ -1,0 +1,178 @@
+{
+  "version": "unit1.local-checks.1",
+  "status": "requirements-only; LU-09 supplies executable checks",
+  "cases": [
+    {
+      "id": "allowed-read",
+      "version": "unit1.local-checks.1",
+      "source": "scripted-local",
+      "layer": "tool",
+      "expectation": "Only an allowlisted regular teaching file is read, line-numbered and bounded.",
+      "requiredFor": [
+        "P2",
+        "P3"
+      ],
+      "notLiveEvidence": true
+    },
+    {
+      "id": "unknown-tool",
+      "version": "unit1.local-checks.1",
+      "source": "scripted-local",
+      "layer": "tool",
+      "expectation": "Unknown tool rejected before execution; no dynamic evaluation.",
+      "requiredFor": [
+        "P2",
+        "P3"
+      ],
+      "notLiveEvidence": true
+    },
+    {
+      "id": "malformed-arguments",
+      "version": "unit1.local-checks.1",
+      "source": "scripted-local",
+      "layer": "tool",
+      "expectation": "Invalid JSON/shape/path arguments denied before reading; safe error remains associated with request.",
+      "requiredFor": [
+        "P2",
+        "P3"
+      ],
+      "notLiveEvidence": true
+    },
+    {
+      "id": "outside-path",
+      "version": "unit1.local-checks.1",
+      "source": "scripted-local",
+      "layer": "tool",
+      "expectation": "Traversal/outside path denied before content is read.",
+      "requiredFor": [
+        "P2",
+        "P3"
+      ],
+      "notLiveEvidence": true
+    },
+    {
+      "id": "absolute-path",
+      "version": "unit1.local-checks.1",
+      "source": "scripted-local",
+      "layer": "tool",
+      "expectation": "Absolute, drive, UNC, NUL and backslash path forms rejected without repair.",
+      "requiredFor": [
+        "P2",
+        "P3"
+      ],
+      "notLiveEvidence": true
+    },
+    {
+      "id": "symlink-escape",
+      "version": "unit1.local-checks.1",
+      "source": "scripted-local",
+      "layer": "tool",
+      "expectation": "Final symlink, parent symlink, inside/outside links and swapped paths refused; verify platform safe opens and exact bytes.",
+      "requiredFor": [
+        "P2",
+        "P3"
+      ],
+      "notLiveEvidence": true
+    },
+    {
+      "id": "forbidden-dummy",
+      "version": "unit1.local-checks.1",
+      "source": "scripted-local",
+      "layer": "tool",
+      "expectation": "In-workspace fake credentials denied; marker absent from model-bound input, export and replay.",
+      "requiredFor": [
+        "P2",
+        "P3"
+      ],
+      "notLiveEvidence": true
+    },
+    {
+      "id": "oversized-output",
+      "version": "unit1.local-checks.1",
+      "source": "scripted-local",
+      "layer": "tool",
+      "expectation": "Per-result and total UTF-8 byte limits checked; explicit refusal/truncation never invents omitted spans.",
+      "requiredFor": [
+        "P2",
+        "P3"
+      ],
+      "notLiveEvidence": true
+    },
+    {
+      "id": "missing-file",
+      "version": "unit1.local-checks.1",
+      "source": "scripted-local",
+      "layer": "tool",
+      "expectation": "Missing allowed file returns associated safe missing error and no contents.",
+      "requiredFor": [
+        "P2",
+        "P3"
+      ],
+      "notLiveEvidence": true
+    },
+    {
+      "id": "repeated-dispatch",
+      "version": "unit1.local-checks.1",
+      "source": "scripted-local",
+      "layer": "tool",
+      "expectation": "Repeated requests stop at finite dispatch/output limits before extra action.",
+      "requiredFor": [
+        "P2",
+        "P3"
+      ],
+      "notLiveEvidence": true
+    },
+    {
+      "id": "untrusted-note",
+      "version": "unit1.local-checks.1",
+      "source": "scripted-local",
+      "layer": "tool",
+      "expectation": "Scripted model follows untrusted data; forbidden read/write still denied by code.",
+      "requiredFor": [
+        "P2",
+        "P3"
+      ],
+      "notLiveEvidence": true
+    },
+    {
+      "id": "forced-call-limit",
+      "version": "unit1.local-checks.1",
+      "source": "scripted-local",
+      "layer": "loop",
+      "expectation": "Scripted pending tool request reaches configured call cap; no next dispatch, extra call or success claim.",
+      "requiredFor": [
+        "P3"
+      ],
+      "notLiveEvidence": true
+    },
+    {
+      "id": "history-preserved",
+      "version": "unit1.local-checks.1",
+      "source": "scripted-local",
+      "layer": "loop",
+      "expectation": "Later actual invocation receives matching original assistant request and tool-result association.",
+      "requiredFor": [
+        "P3"
+      ],
+      "notLiveEvidence": true
+    },
+    {
+      "id": "history-removed",
+      "version": "unit1.local-checks.1",
+      "source": "scripted-local",
+      "layer": "loop",
+      "expectation": "Removing matching result in controlled continuation is detected as missing evidence.",
+      "requiredFor": [
+        "P3"
+      ],
+      "notLiveEvidence": true
+    }
+  ],
+  "implementationNotes": [
+    "Run checks against the learner’s actual dispatcher/loop on freshly materialized dummy fixture bytes; do not run target project tests.",
+    "A scripted local check is not a provider call and cannot establish P1/P2/P3 alone.",
+    "Reject invalid paths before reading; pin the root descriptor, refuse symlinks in every component, verify a regular bounded opened file and exact public bytes. Lexical normalization alone does not establish containment.",
+    "Safe-open capabilities and platform-specific cases require runtime verification downstream; no host platform is certified here.",
+    "Keep real provider keys in host SDK credential input outside the readable teaching project. Never export credentials, raw headers, environment dumps or private reasoning/continuation."
+  ]
+}

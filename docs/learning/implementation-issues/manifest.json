@@ -1,0 +1,308 @@
+{
+  "schemaVersion": 1,
+  "repository": "oracleot/agentverse",
+  "preparedDate": "2026-10-24",
+  "scope": "First-unit implementation and validation only; LU-01 content implemented locally with static authoring validation (shared/learning/unit1/README.md#authoring-validation); complete-unit delivery and runtime validation remain outstanding.",
+  "publication": {
+    "state": "pending",
+    "duplicateCheck": "pending-api-connection",
+    "canonicalLabelsVerified": false,
+    "supportingSourcesRemoteAvailability": "unverified-working-tree-documents",
+    "failure": "error connecting to api.github.com (ordinary and network-enabled gh reads)"
+  },
+  "parent": {
+    "id": "LU-PARENT",
+    "title": "Deliver and validate the first complete learning unit",
+    "bodyFile": "00-first-unit.md",
+    "dependsOn": [
+      "LU-01",
+      "LU-02",
+      "LU-03",
+      "LU-04",
+      "LU-05",
+      "LU-06",
+      "LU-07",
+      "LU-08",
+      "LU-09",
+      "LU-10",
+      "LU-11",
+      "LU-12",
+      "LU-13",
+      "LU-14",
+      "LU-15",
+      "LU-16",
+      "LU-17"
+    ],
+    "initialLabel": "needs-triage",
+    "publication": {
+      "state": "draft",
+      "number": null,
+      "url": null
+    }
+  },
+  "issues": [
+    {
+      "id": "LU-01",
+      "title": "Author the first-unit content, public fixture and assessment questions",
+      "bodyFile": "01-content.md",
+      "dependsOn": [],
+      "initialLabel": "needs-triage",
+      "publication": {
+        "state": "draft",
+        "number": null,
+        "url": null
+      }
+    },
+    {
+      "id": "LU-02",
+      "title": "Implement the bounded learning-report contract and canonical identity",
+      "bodyFile": "02-report-contract.md",
+      "dependsOn": [],
+      "initialLabel": "needs-triage",
+      "publication": {
+        "state": "draft",
+        "number": null,
+        "url": null
+      }
+    },
+    {
+      "id": "LU-03",
+      "title": "Build a durable conditional learning repository",
+      "bodyFile": "03-repository.md",
+      "dependsOn": [
+        "LU-02"
+      ],
+      "initialLabel": "needs-triage",
+      "publication": {
+        "state": "draft",
+        "number": null,
+        "url": null
+      }
+    },
+    {
+      "id": "LU-04",
+      "title": "Link invitations to stable learner identities and fence learning actions",
+      "bodyFile": "04-identity.md",
+      "dependsOn": [
+        "LU-03"
+      ],
+      "initialLabel": "needs-triage",
+      "publication": {
+        "state": "draft",
+        "number": null,
+        "url": null
+      }
+    },
+    {
+      "id": "LU-05",
+      "title": "Assess coherent evidence bundles and versioned understanding responses",
+      "bodyFile": "05-assessment.md",
+      "dependsOn": [
+        "LU-01",
+        "LU-02"
+      ],
+      "initialLabel": "needs-triage",
+      "publication": {
+        "state": "draft",
+        "number": null,
+        "url": null
+      }
+    },
+    {
+      "id": "LU-06",
+      "title": "Publish safe owner-scoped imports and learning evidence APIs",
+      "bodyFile": "06-import.md",
+      "dependsOn": [
+        "LU-03",
+        "LU-04",
+        "LU-05"
+      ],
+      "initialLabel": "needs-triage",
+      "publication": {
+        "state": "draft",
+        "number": null,
+        "url": null
+      }
+    },
+    {
+      "id": "LU-07",
+      "title": "Add five app provider transports and reviewed capability profiles",
+      "bodyFile": "07-providers.md",
+      "dependsOn": [
+        "LU-02"
+      ],
+      "initialLabel": "needs-triage",
+      "publication": {
+        "state": "draft",
+        "number": null,
+        "url": null
+      }
+    },
+    {
+      "id": "LU-08",
+      "title": "Supply Python provider helpers and safe versioned report export",
+      "bodyFile": "08-python-transport.md",
+      "dependsOn": [
+        "LU-01",
+        "LU-02",
+        "LU-07"
+      ],
+      "initialLabel": "needs-triage",
+      "publication": {
+        "state": "draft",
+        "number": null,
+        "url": null
+      }
+    },
+    {
+      "id": "LU-09",
+      "title": "Build guided Python exercises, the challenge and actual-code boundary checks",
+      "bodyFile": "09-python-exercises.md",
+      "dependsOn": [
+        "LU-08"
+      ],
+      "initialLabel": "needs-triage",
+      "publication": {
+        "state": "draft",
+        "number": null,
+        "url": null
+      }
+    },
+    {
+      "id": "LU-10",
+      "title": "Capture trusted bounded in-app comparisons for C1, C2 and C3",
+      "bodyFile": "10-app-comparisons.md",
+      "dependsOn": [
+        "LU-01",
+        "LU-03",
+        "LU-04",
+        "LU-05",
+        "LU-07"
+      ],
+      "initialLabel": "needs-triage",
+      "publication": {
+        "state": "draft",
+        "number": null,
+        "url": null
+      }
+    },
+    {
+      "id": "LU-11",
+      "title": "Implement learning-data export, deletion and checkpoint recomputation",
+      "bodyFile": "11-lifecycle.md",
+      "dependsOn": [
+        "LU-06",
+        "LU-10"
+      ],
+      "initialLabel": "needs-triage",
+      "publication": {
+        "state": "draft",
+        "number": null,
+        "url": null
+      }
+    },
+    {
+      "id": "LU-12",
+      "title": "Deliver and verify the supplied offline isolation lab",
+      "bodyFile": "12-lab.md",
+      "dependsOn": [
+        "LU-01",
+        "LU-02",
+        "LU-09"
+      ],
+      "initialLabel": "needs-triage",
+      "publication": {
+        "state": "draft",
+        "number": null,
+        "url": null
+      }
+    },
+    {
+      "id": "LU-13",
+      "title": "Render faithful single-assistant replay in 3D and ordered text",
+      "bodyFile": "13-replay.md",
+      "dependsOn": [
+        "LU-02"
+      ],
+      "initialLabel": "needs-triage",
+      "publication": {
+        "state": "draft",
+        "number": null,
+        "url": null
+      }
+    },
+    {
+      "id": "LU-14",
+      "title": "Integrate the shared lesson-led Learn journey in Classic and Next",
+      "bodyFile": "14-learn-ui.md",
+      "dependsOn": [
+        "LU-01",
+        "LU-04",
+        "LU-06",
+        "LU-10",
+        "LU-11",
+        "LU-13"
+      ],
+      "initialLabel": "needs-triage",
+      "publication": {
+        "state": "draft",
+        "number": null,
+        "url": null
+      }
+    },
+    {
+      "id": "LU-15",
+      "title": "Connect released lab observations and understanding to S1 completion",
+      "bodyFile": "15-s1.md",
+      "dependsOn": [
+        "LU-05",
+        "LU-06",
+        "LU-09",
+        "LU-12",
+        "LU-14"
+      ],
+      "initialLabel": "needs-triage",
+      "publication": {
+        "state": "draft",
+        "number": null,
+        "url": null
+      }
+    },
+    {
+      "id": "LU-16",
+      "title": "Validate real providers, durable storage and the integrated learning journey",
+      "bodyFile": "16-release-validation.md",
+      "dependsOn": [
+        "LU-07",
+        "LU-08",
+        "LU-09",
+        "LU-10",
+        "LU-11",
+        "LU-12",
+        "LU-13",
+        "LU-14",
+        "LU-15"
+      ],
+      "initialLabel": "needs-triage",
+      "publication": {
+        "state": "draft",
+        "number": null,
+        "url": null
+      }
+    },
+    {
+      "id": "LU-17",
+      "title": "Validate first-unit completion with beginner and experienced learners",
+      "bodyFile": "17-learner-pilot.md",
+      "dependsOn": [
+        "LU-16"
+      ],
+      "initialLabel": "needs-triage",
+      "publication": {
+        "state": "draft",
+        "number": null,
+        "url": null
+      }
+    }
+  ]
+}

@@ -1,0 +1,105 @@
+{
+  "schema": "agentverse.learning-report/1",
+  "reportId": "synthetic-limit-stop",
+  "synthetic": true,
+  "versions": {
+    "curriculum": "unit1.prototype.1",
+    "exercise": "investigate.prototype.1",
+    "fixture": "task-list.prototype.1",
+    "runner": "runner.prototype.1"
+  },
+  "runs": [
+    {
+      "id": "forced",
+      "source": "scripted-local",
+      "connection": null,
+      "config": {
+        "instructions": "inspect-only.1",
+        "task": "explain-open-view.1",
+        "settings": {
+          "outputTokens": 1024,
+          "sampling": "provider-default"
+        },
+        "context": [],
+        "tools": [
+          "read_file"
+        ],
+        "limits": {
+          "modelCalls": 1,
+          "toolDispatches": 16,
+          "perToolBytes": 4096,
+          "totalToolBytes": 32768,
+          "timeoutMs": 120000
+        }
+      },
+      "events": [
+        {
+          "id": "v1",
+          "seq": 1,
+          "atMs": 0,
+          "type": "model.request",
+          "callId": "call1",
+          "input": {
+            "prior": [],
+            "results": []
+          }
+        },
+        {
+          "id": "v2",
+          "seq": 2,
+          "atMs": 10,
+          "type": "model.response",
+          "callId": "call1",
+          "responseId": "synthetic-response-1",
+          "stop": "tools",
+          "providerStop": "tool_use",
+          "toolRequests": [
+            {
+              "id": "pending1",
+              "name": "read_file",
+              "args": {
+                "path": "tasks.py"
+              }
+            }
+          ],
+          "text": null,
+          "answer": null,
+          "usage": {
+            "inputTokens": null,
+            "outputTokens": null,
+            "cost": null
+          }
+        },
+        {
+          "id": "v3",
+          "seq": 3,
+          "atMs": 20,
+          "type": "run.stop",
+          "reason": "model-limit",
+          "counts": {
+            "modelCalls": 1,
+            "toolDispatches": 0,
+            "outputBytes": 0
+          },
+          "pending": [
+            "pending1"
+          ]
+        }
+      ]
+    }
+  ],
+  "checks": [],
+  "comparisons": [],
+  "labs": [],
+  "bundles": [
+    {
+      "id": "bundle-P3",
+      "row": "P3",
+      "runIds": [
+        "forced"
+      ],
+      "checkIds": [],
+      "comparisonId": null
+    }
+  ]
+}
