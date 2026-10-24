@@ -3,12 +3,13 @@
 Prepared 2026-10-24 from the six resolved investigations. **Drafted locally;
 not published.** GitHub Issues in oracleot/agentverse remains the issue tracker.
 This directory stages issue bodies for publication; it is not a second tracker
-or another decision map. LU-01 content is committed in [PR #7](https://github.com/oracleot/agentverse/pull/7)
-(branch `codex/lu01-versioned-learning-content`) with
+or another decision map. LU-01 content is merged to main in [PR #7](https://github.com/oracleot/agentverse/pull/7)
+with
 [static authoring validation](../../shared/learning/unit1/README.md#authoring-validation)
 and its stated limits. LU-02 is implemented in
-[PR #6](https://github.com/oracleot/agentverse/pull/6) (open, not yet merged).
-Complete-unit delivery and runtime validation remain outstanding.
+[PR #6](https://github.com/oracleot/agentverse/pull/6). With LU-01 and LU-02
+done, the tickets whose dependencies are all satisfied are LU-03, LU-05, LU-07
+and LU-13. Complete-unit delivery and runtime validation remain outstanding.
 
 The [decision map](../learning-decision-map.md) is complete. Keep its six assets
 as the specification; the tickets below divide implementation and validation
@@ -81,8 +82,8 @@ to start product work in this session.
 | ID | Draft / deliverable | Depends on |
 | --- | --- | --- |
 | Parent | [Deliver and validate the first complete learning unit](implementation-issues/00-first-unit.md) | All children |
-| LU-01 | [Author versioned content, fixture and questions](implementation-issues/01-content.md) — [committed in PR #7](https://github.com/oracleot/agentverse/pull/7); [static validation](../../shared/learning/unit1/README.md#authoring-validation) only; runtime validation remains downstream | None |
-| LU-02 | [Implement report schema, parser and canonical identity](implementation-issues/02-report-contract.md) | None |
+| LU-01 | [Author versioned content, fixture and questions](implementation-issues/01-content.md) — [merged to main in PR #7](https://github.com/oracleot/agentverse/pull/7); [static validation](../../shared/learning/unit1/README.md#authoring-validation) only; runtime validation remains downstream | None |
+| LU-02 | [Implement report schema, parser and canonical identity](implementation-issues/02-report-contract.md) — implemented in [PR #6](https://github.com/oracleot/agentverse/pull/6) | None |
 | LU-03 | [Build the durable learning repository](implementation-issues/03-repository.md) | LU-02 |
 | LU-04 | [Link invitations to stable learner identities](implementation-issues/04-identity.md) | LU-03 |
 | LU-05 | [Assess coherent bundles and understanding](implementation-issues/05-assessment.md) | LU-01, LU-02 |
