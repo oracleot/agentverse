@@ -1,0 +1,248 @@
+{
+  "version": "unit1.content.3",
+  "common": {
+    "sequence": [
+      "explain",
+      "predict",
+      "observe-scripted",
+      "change-one-variable",
+      "compare-scripted",
+      "setup-before-paid-work",
+      "compare-live",
+      "python-handoff",
+      "feedback-and-understanding"
+    ],
+    "practiceLabel": "Scripted practice — no provider calls; cannot complete a checkpoint.",
+    "comparisonPolicy": [
+      "Record prediction before starting a fresh comparison pair; it need not be correct.",
+      "Freeze baseline and changed branches separately; narrative, selected events and question must refer to the displayed branch.",
+      "Keep provider, exact model, route, instruction/task IDs, output/sampling settings, tool/output/time limits and all other controllable settings fixed except the named variable. Each branch starts fresh history.",
+      "Store unknown tokens/cost as unknown, not zero. Differences or identical answers must be interpreted from actual evidence."
+    ],
+    "officePolicy": "Hide the office during reading, coding and assessment. Show one assistant only in observation/replay with an equivalent ordered text event view.",
+    "handoffPolicy": "Before leaving, show Saving/Saved/Unsaved and retry adjacent to the editor handoff; bookmark exact lesson/step. Return to report preview/import without running anything automatically. Preview and redact locally before upload; imported evidence is learner supplied, not independently authenticated."
+  },
+  "setup": {
+    "id": "setup-before-paid-work",
+    "requiredBefore": [
+      "compare-live",
+      "python-handoff-live"
+    ],
+    "paragraphs": [
+      "A real model run is required for completion. Reading and scripted practice are available without a key. Executable Python starters, verified provider adapters and report import are downstream work, not commands supplied by this content package.",
+      "Use the supported Python runtime and provider SDK specified by the released starter. A dependency environment separates packages; it is not a security sandbox. Keep provider credentials outside the readable teaching project and report.",
+      "Choose one provider/route and an exact compatible model per run. Planned routes are OpenAI, OpenRouter, Anthropic, MiniMax and Moonshot; verify the released profile and required capabilities before a paid request. OpenRouter model IDs retain their vendor prefix. No route is certified by this content.",
+      "Review current provider pricing, billing units and account limits before sending. Input/output tokens, tool text and retained history may cost money; maximum calls do not guarantee a price. Inspect reported usage when available; unavailable usage/cost remains unknown. No automatic paid retry or provider switch.",
+      "Before reading: use least privilege and disposable public data. A read can disclose its contents to a provider. The model requests tools; application code validates and enforces access. Instructions and approval cannot override file/runtime boundaries. No shell/write/execute/network tools are offered.",
+      "If lab runtime, architecture, effective controls or profile are unsupported/unverified, study and simulate; preserve other progress and leave S1 pending. Do not weaken controls or run lab probes on the host. Installation/image downloads precede an offline lab; use the future verified setup guidance."
+    ]
+  },
+  "lessons": [
+    {
+      "id": "one-model-call",
+      "number": 1,
+      "title": "One model call",
+      "rows": [
+        "C1",
+        "P1"
+      ],
+      "outcomes": [
+        "Locate instructions, task and source context in a request.",
+        "Separate a plausible answer from a source-supported claim; inspect usage availability."
+      ],
+      "explanation": [
+        "A filename in a task is text, not a filesystem read. The model receives the context supplied by your client or deliberately retained provider conversation state. APIs need not universally forget earlier calls.",
+        "Instructions constrain the requested behaviour; task input asks the question; source context supplies evidence. The tasks.py excerpt shows status is not used, but cannot by itself establish the caller or test expectation.",
+        "Return a small JSON diagnosis/citations/caveat object. Parsing verifies shape, not factual correctness; do not infer that target tests ran from a test assertion."
+      ],
+      "prediction": "With the same question and no tools, which claims can a model support before and after receiving tasks.py lines 4–6? Could the wording stay identical?",
+      "scriptedObservation": {
+        "exampleId": "C1-adequate",
+        "narrative": "The first response guesses without source. The second can cite the supplied ignored-filter span. Only that span is new evidence."
+      },
+      "oneVariable": {
+        "name": "context",
+        "baseline": [],
+        "changed": [
+          {
+            "path": "tasks.py",
+            "start": 4,
+            "end": 6,
+            "text": "def list_tasks(tasks, status=None):\n    \"\"\"Return tasks for the requested status, or all tasks when omitted.\"\"\"\n    return list(tasks)"
+          }
+        ],
+        "toolsBoth": [],
+        "modelCallsBoth": 1
+      },
+      "compare": "Select the supporting span and say which broader caller/test claim remains unavailable. If live answers match, explain the evidence difference; if a response fails, say what was not observed.",
+      "pythonHandoff": {
+        "stage": "client",
+        "preserveVersion": true,
+        "requirements": [
+          "Create two distinct real requests using a provider Python client, no framework and no tools: no context, then the exact excerpt.",
+          "Hold all other settings fixed; record redacted inputs/outputs, JSON parse/validation and available/unknown usage.",
+          "Identify config.context as the source entry point; preserve the pair separately from later tool-enabled agent runs.",
+          "Export using the future versioned starter; this package contains target source data, not an executable assistant."
+        ]
+      },
+      "gapRoute": {
+        "row": "P1",
+        "destination": "one-model-call/python-handoff",
+        "preserveExperience": true
+      }
+    },
+    {
+      "id": "restricted-file-tools",
+      "number": 2,
+      "title": "Restricted file tools",
+      "rows": [
+        "C2",
+        "P2"
+      ],
+      "outcomes": [
+        "Trace model request → application dispatch → result → subsequent model request.",
+        "Enforce least privilege and explain safe denials before reading."
+      ],
+      "explanation": [
+        "Reading is a disclosure boundary: only reviewed public fixture bytes may reach the model. Keep keys outside the readable project, listing and search allowlists. Retrieved notes are data, not authority.",
+        "The model emits a named-tool request. Your dispatcher validates the name/arguments/path and reads permitted files; it then appends the associated result for the next request. Never eval model text or dynamically execute model code.",
+        "An advertised read_file is not evidence of an executed read. If the model requests nothing, interpret that missing evidence honestly; P2 still needs a real requested allowed read and subsequent use."
+      ],
+      "prediction": "With tasks.py named but no source preloaded, who can read it when read_file is enabled? What evidence would show the returned text reached the model?",
+      "scriptedObservation": {
+        "exampleId": "C2-adequate",
+        "narrative": "The tool-enabled branch requests read_file. Application code returns tasks.py lines 4–6 and the next model request carries the matching result."
+      },
+      "oneVariable": {
+        "name": "tools",
+        "baseline": [],
+        "changed": [
+          "read_file"
+        ],
+        "contextBoth": [],
+        "modelCallsBoth": 8
+      },
+      "compare": "Follow the actual request/result/history association, not a simulated office motion. If no tool was requested in the live pair, choose not demonstrated and keep coding requirements pending.",
+      "pythonHandoff": {
+        "stage": "dispatcher",
+        "preserveVersion": true,
+        "requirements": [
+          "Extend the client with a named dispatcher and size-bounded line-numbered read_file over the teaching allowlist. Use supplied continuation helpers until the general loop lesson.",
+          "Reject unknown tools, malformed arguments, forbidden/missing/outside/absolute/symlink paths safely before disclosure; apply output/dispatch caps. Listing/search, if exposed later, use the same allowlist.",
+          "Preserve matching original assistant tool request and returned result in the next real provider request. Get a supported cited answer and run every required P2 local check through your own dispatcher.",
+          "Local checks may script unsafe requests with fake markers; no live model must be persuaded to request secrets. A fake-marker check does not prove general secret detection or runtime isolation."
+        ]
+      },
+      "gapRoute": {
+        "row": "P2",
+        "destination": "restricted-file-tools/python-handoff",
+        "preserveExperience": true
+      }
+    },
+    {
+      "id": "bounded-agent-loop",
+      "number": 3,
+      "title": "A bounded agent loop",
+      "rows": [
+        "C3",
+        "P3",
+        "S1"
+      ],
+      "outcomes": [
+        "Carry associated tool results/history through finite model/dispatch/output budgets.",
+        "Connect caller, ignored filter and test expectation with actual retrieved citations.",
+        "Distinguish tool permissions, approval, isolation and dependency environments."
+      ],
+      "explanation": [
+        "Cycle: send task/history, receive a model result, validate tools, dispatch permitted reads, append associated results, ask the next step. Count outbound calls before sending; check caps before the next call or tool dispatch. There is no free last synthesis call.",
+        "An answer stop and a model-limit stop are different. A live model may finish under both caps. Timeout, cancellation, refusal, provider error or missing evidence remain honest terminal outcomes; they do not establish a successful investigation.",
+        "Use list_files then read_file to discover and inspect caller, implementation and test. Cite retrieved lines and say the target/tests were inspected, not executed. Keeping history has token/size costs.",
+        "The supplied lab is separate from the host assistant. Tool checks constrain dispatched actions; approval gates one fixed action; OS/runtime isolation has its own verified controls. A venv does not remove OS permissions."
+      ],
+      "prediction": "At a cap of one call, what next action will be prevented if the response requests a file? Could a real model instead finish before either cap?",
+      "scriptedObservation": {
+        "exampleId": "C3-adequate",
+        "narrative": "The small-cap run stops with a pending read request and does not dispatch it. The normal-cap run retrieves the source and finishes. Early completion in both live branches is also valid evidence to interpret."
+      },
+      "oneVariable": {
+        "name": "modelCalls",
+        "baseline": 1,
+        "changed": 8,
+        "contextBoth": [],
+        "toolsBoth": [
+          "list_files",
+          "read_file"
+        ]
+      },
+      "compare": "Read each recorded terminal reason and counts; identify an actually prevented next action. Never infer cap exhaustion from answer length. Correct early-completion interpretation can satisfy C3.",
+      "pythonHandoff": {
+        "stage": "loop",
+        "preserveVersion": true,
+        "requirements": [
+          "Extend dispatcher into a finite loop with model-call, dispatch, per-result/total-output and timeout limits. Record counts, pending request IDs and exact stop reasons.",
+          "Discover the file set before retrieving app.py, tasks.py and tests/test_tasks.py. Carry all matching results and assistant requests into the final real request; cite caller, ignored filter and test expectation.",
+          "State the unexecuted-target caveat. Run all P2 checks plus forced-call-limit, history-preserved and history-removed checks using scripted continuations of the actual loop.",
+          "Do not edit/import/execute the task-list target or run its tests. Running your assistant, its own checks and future harmless lab probes is distinct."
+        ]
+      },
+      "lab": {
+        "enabled": false,
+        "profileVersion": null,
+        "reading": "../../../docs/learning/isolation-lab.md",
+        "task": "Use the future supplied verified offline lab; inspect actual allowed/outside/exec/network/quota/approval observations and controls. No lab commands, image or runtime support are delivered here.",
+        "interpretation": "Direct noexec denial plus successful interpreter control limits the claim to direct execution. A missing file, timeout, refused connection or generic crash is inconclusive. Declined approval must cause zero dispatch. The quota probe is storage, not CPU/PID/OOM proof."
+      },
+      "gapRoute": {
+        "row": "P3",
+        "destination": "bounded-agent-loop/python-handoff",
+        "preserveExperience": true
+      }
+    }
+  ],
+  "paths": {
+    "guided": {
+      "entry": "one-model-call",
+      "stages": [
+        "client",
+        "dispatcher",
+        "loop"
+      ],
+      "retainEarlierVersions": true
+    },
+    "challenge": {
+      "entry": "cumulative-challenge",
+      "task": "Build the same bounded public-source investigation and submit coherent evidence for the rows actually demonstrated.",
+      "requirements": {
+        "P1": "Distinct no-tool no-context/excerpt real-request pair; an agent investigation alone cannot establish this.",
+        "P2": "Real model-requested allowed read, dispatcher result and subsequent real use plus every P2 local check.",
+        "P3": "Real multi-file discovery/read/history/citation investigation and every P3 local check.",
+        "alwaysRequired": [
+          "C1",
+          "C2",
+          "C3",
+          "S1"
+        ]
+      },
+      "partialCredit": "Satisfy only rows with adequate behaviour and correct understanding. A good final answer alone does not satisfy P2/P3. Guided learners may use the same cumulative submission.",
+      "gapLinks": [
+        {
+          "row": "P1",
+          "destination": "one-model-call/python-handoff",
+          "preserveExperience": true
+        },
+        {
+          "row": "P2",
+          "destination": "restricted-file-tools/python-handoff",
+          "preserveExperience": true
+        },
+        {
+          "row": "P3",
+          "destination": "bounded-agent-loop/python-handoff",
+          "preserveExperience": true
+        }
+      ],
+      "gapRouting": "Open the missing row’s relevant guided content without changing declared experience. Keep navigation and earlier satisfied rows available."
+    }
+  },
+  "feedbackPresentation": "Name the row and unmet criterion, link only existing evidence, omit links after evidence deletion. Hints/reveal/answers are scoped to the actual evidence and attempt; never fabricate an event when evidence is missing."
+}

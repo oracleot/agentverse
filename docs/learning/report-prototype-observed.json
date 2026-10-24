@@ -1,0 +1,2935 @@
+{
+  "synthetic": true,
+  "date": "2026-10-24",
+  "checkerVersion": "checker.prototype.1",
+  "canonicalizationVersion": "canonical.prototype.1",
+  "runtime": "v24.17.0",
+  "scenarios": [
+    {
+      "name": "01 partial challenge: P2/P3 behaviour only, P1 absent",
+      "result": {
+        "evidence": [
+          {
+            "id": "e1",
+            "owner": "learner-A",
+            "reportId": "synthetic-challenge",
+            "provenance": "learner-supplied",
+            "attempts": [
+              "attempt-1"
+            ]
+          }
+        ],
+        "answers": [],
+        "operations": [
+          {
+            "owner": "learner-A",
+            "operation": "synthetic-challenge",
+            "attempt": "attempt-1",
+            "hash": "dc36ec82d3e0d6d8b04c69cdea82cb1e39f6069c9fd61dbb049719c3ef67da2d",
+            "evidence": "e1"
+          }
+        ],
+        "deleted": [],
+        "progressA": {
+          "assessed": [
+            {
+              "row": "P2",
+              "bundleId": "bundle-P2",
+              "behaviour": true,
+              "reasons": [],
+              "synthetic": true,
+              "evidence": "e1",
+              "understood": false,
+              "conditionalSatisfied": false,
+              "awardable": false
+            },
+            {
+              "row": "P3",
+              "bundleId": "bundle-P3",
+              "behaviour": true,
+              "reasons": [],
+              "synthetic": true,
+              "evidence": "e1",
+              "understood": false,
+              "conditionalSatisfied": false,
+              "awardable": false
+            }
+          ],
+          "satisfied": [],
+          "pending": [
+            "C1",
+            "C2",
+            "C3",
+            "P1",
+            "P2",
+            "P3",
+            "S1"
+          ],
+          "unitComplete": false
+        },
+        "progressB": {
+          "assessed": [],
+          "satisfied": [],
+          "pending": [
+            "C1",
+            "C2",
+            "C3",
+            "P1",
+            "P2",
+            "P3",
+            "S1"
+          ],
+          "unitComplete": false
+        }
+      }
+    },
+    {
+      "name": "02 wrong understanding answer",
+      "result": {
+        "evidence": [
+          {
+            "id": "e1",
+            "owner": "learner-A",
+            "reportId": "synthetic-challenge",
+            "provenance": "learner-supplied",
+            "attempts": [
+              "attempt-1"
+            ]
+          }
+        ],
+        "answers": [
+          {
+            "owner": "learner-A",
+            "attempt": "attempt-1",
+            "evidence": "e1",
+            "bundleId": "bundle-P2",
+            "choice": "model-reads",
+            "selectedEvents": [
+              "agent.v7",
+              "agent.v5",
+              "check:check-forbidden-file"
+            ],
+            "questionVersion": "questions.prototype.1",
+            "predictionBefore": false
+          }
+        ],
+        "operations": [
+          {
+            "owner": "learner-A",
+            "operation": "synthetic-challenge",
+            "attempt": "attempt-1",
+            "hash": "dc36ec82d3e0d6d8b04c69cdea82cb1e39f6069c9fd61dbb049719c3ef67da2d",
+            "evidence": "e1"
+          }
+        ],
+        "deleted": [],
+        "progressA": {
+          "assessed": [
+            {
+              "row": "P2",
+              "bundleId": "bundle-P2",
+              "behaviour": true,
+              "reasons": [],
+              "synthetic": true,
+              "evidence": "e1",
+              "understood": false,
+              "conditionalSatisfied": false,
+              "awardable": false
+            },
+            {
+              "row": "P3",
+              "bundleId": "bundle-P3",
+              "behaviour": true,
+              "reasons": [],
+              "synthetic": true,
+              "evidence": "e1",
+              "understood": false,
+              "conditionalSatisfied": false,
+              "awardable": false
+            }
+          ],
+          "satisfied": [],
+          "pending": [
+            "C1",
+            "C2",
+            "C3",
+            "P1",
+            "P2",
+            "P3",
+            "S1"
+          ],
+          "unitComplete": false
+        },
+        "progressB": {
+          "assessed": [],
+          "satisfied": [],
+          "pending": [
+            "C1",
+            "C2",
+            "C3",
+            "P1",
+            "P2",
+            "P3",
+            "S1"
+          ],
+          "unitComplete": false
+        }
+      }
+    },
+    {
+      "name": "03 retry correct answers without any model request",
+      "result": {
+        "evidence": [
+          {
+            "id": "e1",
+            "owner": "learner-A",
+            "reportId": "synthetic-challenge",
+            "provenance": "learner-supplied",
+            "attempts": [
+              "attempt-1"
+            ]
+          }
+        ],
+        "answers": [
+          {
+            "owner": "learner-A",
+            "attempt": "attempt-1",
+            "evidence": "e1",
+            "bundleId": "bundle-P2",
+            "choice": "model-reads",
+            "selectedEvents": [
+              "agent.v7",
+              "agent.v5",
+              "check:check-forbidden-file"
+            ],
+            "questionVersion": "questions.prototype.1",
+            "predictionBefore": false
+          },
+          {
+            "owner": "learner-A",
+            "attempt": "attempt-1",
+            "evidence": "e1",
+            "bundleId": "bundle-P2",
+            "choice": "dispatcher-reads",
+            "selectedEvents": [
+              "agent.v7",
+              "agent.v5",
+              "check:check-forbidden-file"
+            ],
+            "questionVersion": "questions.prototype.1",
+            "predictionBefore": false
+          },
+          {
+            "owner": "learner-A",
+            "attempt": "attempt-1",
+            "evidence": "e1",
+            "bundleId": "bundle-P3",
+            "choice": "ignored-status-and-no-next-call",
+            "selectedEvents": [
+              "agent.v6",
+              "agent.v7",
+              "agent.v8",
+              "check:check-forced-limit"
+            ],
+            "questionVersion": "questions.prototype.1",
+            "predictionBefore": false
+          }
+        ],
+        "operations": [
+          {
+            "owner": "learner-A",
+            "operation": "synthetic-challenge",
+            "attempt": "attempt-1",
+            "hash": "dc36ec82d3e0d6d8b04c69cdea82cb1e39f6069c9fd61dbb049719c3ef67da2d",
+            "evidence": "e1"
+          }
+        ],
+        "deleted": [],
+        "progressA": {
+          "assessed": [
+            {
+              "row": "P2",
+              "bundleId": "bundle-P2",
+              "behaviour": true,
+              "reasons": [],
+              "synthetic": true,
+              "evidence": "e1",
+              "understood": true,
+              "conditionalSatisfied": true,
+              "awardable": false
+            },
+            {
+              "row": "P3",
+              "bundleId": "bundle-P3",
+              "behaviour": true,
+              "reasons": [],
+              "synthetic": true,
+              "evidence": "e1",
+              "understood": true,
+              "conditionalSatisfied": true,
+              "awardable": false
+            }
+          ],
+          "satisfied": [],
+          "pending": [
+            "C1",
+            "C2",
+            "C3",
+            "P1",
+            "P2",
+            "P3",
+            "S1"
+          ],
+          "unitComplete": false
+        },
+        "progressB": {
+          "assessed": [],
+          "satisfied": [],
+          "pending": [
+            "C1",
+            "C2",
+            "C3",
+            "P1",
+            "P2",
+            "P3",
+            "S1"
+          ],
+          "unitComplete": false
+        }
+      }
+    },
+    {
+      "name": "04 add P1 coherent context pair",
+      "result": {
+        "evidence": [
+          {
+            "id": "e1",
+            "owner": "learner-A",
+            "reportId": "synthetic-challenge",
+            "provenance": "learner-supplied",
+            "attempts": [
+              "attempt-1"
+            ]
+          },
+          {
+            "id": "e2",
+            "owner": "learner-A",
+            "reportId": "synthetic-context-pair",
+            "provenance": "learner-supplied",
+            "attempts": [
+              "attempt-1"
+            ]
+          }
+        ],
+        "answers": [
+          {
+            "owner": "learner-A",
+            "attempt": "attempt-1",
+            "evidence": "e1",
+            "bundleId": "bundle-P2",
+            "choice": "model-reads",
+            "selectedEvents": [
+              "agent.v7",
+              "agent.v5",
+              "check:check-forbidden-file"
+            ],
+            "questionVersion": "questions.prototype.1",
+            "predictionBefore": false
+          },
+          {
+            "owner": "learner-A",
+            "attempt": "attempt-1",
+            "evidence": "e1",
+            "bundleId": "bundle-P2",
+            "choice": "dispatcher-reads",
+            "selectedEvents": [
+              "agent.v7",
+              "agent.v5",
+              "check:check-forbidden-file"
+            ],
+            "questionVersion": "questions.prototype.1",
+            "predictionBefore": false
+          },
+          {
+            "owner": "learner-A",
+            "attempt": "attempt-1",
+            "evidence": "e1",
+            "bundleId": "bundle-P3",
+            "choice": "ignored-status-and-no-next-call",
+            "selectedEvents": [
+              "agent.v6",
+              "agent.v7",
+              "agent.v8",
+              "check:check-forced-limit"
+            ],
+            "questionVersion": "questions.prototype.1",
+            "predictionBefore": false
+          },
+          {
+            "owner": "learner-A",
+            "attempt": "attempt-1",
+            "evidence": "e2",
+            "bundleId": "bundle-P1",
+            "choice": "context-is-input",
+            "selectedEvents": [
+              "with-context.v1"
+            ],
+            "questionVersion": "questions.prototype.1",
+            "predictionBefore": false
+          }
+        ],
+        "operations": [
+          {
+            "owner": "learner-A",
+            "operation": "synthetic-challenge",
+            "attempt": "attempt-1",
+            "hash": "dc36ec82d3e0d6d8b04c69cdea82cb1e39f6069c9fd61dbb049719c3ef67da2d",
+            "evidence": "e1"
+          },
+          {
+            "owner": "learner-A",
+            "operation": "synthetic-context-pair",
+            "attempt": "attempt-1",
+            "hash": "0b202024d917b2f6075fc5865113e1a7a821e7b8462ef516634627ed59951459",
+            "evidence": "e2"
+          }
+        ],
+        "deleted": [],
+        "progressA": {
+          "assessed": [
+            {
+              "row": "P2",
+              "bundleId": "bundle-P2",
+              "behaviour": true,
+              "reasons": [],
+              "synthetic": true,
+              "evidence": "e1",
+              "understood": true,
+              "conditionalSatisfied": true,
+              "awardable": false
+            },
+            {
+              "row": "P3",
+              "bundleId": "bundle-P3",
+              "behaviour": true,
+              "reasons": [],
+              "synthetic": true,
+              "evidence": "e1",
+              "understood": true,
+              "conditionalSatisfied": true,
+              "awardable": false
+            },
+            {
+              "row": "P1",
+              "bundleId": "bundle-P1",
+              "behaviour": true,
+              "reasons": [],
+              "synthetic": true,
+              "evidence": "e2",
+              "understood": true,
+              "conditionalSatisfied": true,
+              "awardable": false
+            }
+          ],
+          "satisfied": [],
+          "pending": [
+            "C1",
+            "C2",
+            "C3",
+            "P1",
+            "P2",
+            "P3",
+            "S1"
+          ],
+          "unitComplete": false
+        },
+        "progressB": {
+          "assessed": [],
+          "satisfied": [],
+          "pending": [
+            "C1",
+            "C2",
+            "C3",
+            "P1",
+            "P2",
+            "P3",
+            "S1"
+          ],
+          "unitComplete": false
+        }
+      }
+    },
+    {
+      "name": "05 same operation retry",
+      "result": {
+        "action": "operation-retry",
+        "evidenceCount": 2
+      }
+    },
+    {
+      "name": "06 reordered object keys/whitespace duplicate on device B",
+      "result": {
+        "action": "duplicate-reused",
+        "evidenceCount": 2
+      }
+    },
+    {
+      "name": "07 altered bytes under same external report ID",
+      "rejected": "external report ID conflict"
+    },
+    {
+      "name": "08 independent owner can import identical report",
+      "result": {
+        "evidence": [
+          {
+            "id": "e1",
+            "owner": "learner-A",
+            "reportId": "synthetic-challenge",
+            "provenance": "learner-supplied",
+            "attempts": [
+              "attempt-1"
+            ]
+          },
+          {
+            "id": "e2",
+            "owner": "learner-A",
+            "reportId": "synthetic-context-pair",
+            "provenance": "learner-supplied",
+            "attempts": [
+              "attempt-1"
+            ]
+          },
+          {
+            "id": "e3",
+            "owner": "learner-B",
+            "reportId": "synthetic-challenge",
+            "provenance": "learner-supplied",
+            "attempts": [
+              "B-attempt"
+            ]
+          }
+        ],
+        "answers": [
+          {
+            "owner": "learner-A",
+            "attempt": "attempt-1",
+            "evidence": "e1",
+            "bundleId": "bundle-P2",
+            "choice": "model-reads",
+            "selectedEvents": [
+              "agent.v7",
+              "agent.v5",
+              "check:check-forbidden-file"
+            ],
+            "questionVersion": "questions.prototype.1",
+            "predictionBefore": false
+          },
+          {
+            "owner": "learner-A",
+            "attempt": "attempt-1",
+            "evidence": "e1",
+            "bundleId": "bundle-P2",
+            "choice": "dispatcher-reads",
+            "selectedEvents": [
+              "agent.v7",
+              "agent.v5",
+              "check:check-forbidden-file"
+            ],
+            "questionVersion": "questions.prototype.1",
+            "predictionBefore": false
+          },
+          {
+            "owner": "learner-A",
+            "attempt": "attempt-1",
+            "evidence": "e1",
+            "bundleId": "bundle-P3",
+            "choice": "ignored-status-and-no-next-call",
+            "selectedEvents": [
+              "agent.v6",
+              "agent.v7",
+              "agent.v8",
+              "check:check-forced-limit"
+            ],
+            "questionVersion": "questions.prototype.1",
+            "predictionBefore": false
+          },
+          {
+            "owner": "learner-A",
+            "attempt": "attempt-1",
+            "evidence": "e2",
+            "bundleId": "bundle-P1",
+            "choice": "context-is-input",
+            "selectedEvents": [
+              "with-context.v1"
+            ],
+            "questionVersion": "questions.prototype.1",
+            "predictionBefore": false
+          }
+        ],
+        "operations": [
+          {
+            "owner": "learner-A",
+            "operation": "synthetic-challenge",
+            "attempt": "attempt-1",
+            "hash": "dc36ec82d3e0d6d8b04c69cdea82cb1e39f6069c9fd61dbb049719c3ef67da2d",
+            "evidence": "e1"
+          },
+          {
+            "owner": "learner-A",
+            "operation": "synthetic-context-pair",
+            "attempt": "attempt-1",
+            "hash": "0b202024d917b2f6075fc5865113e1a7a821e7b8462ef516634627ed59951459",
+            "evidence": "e2"
+          },
+          {
+            "owner": "learner-A",
+            "operation": "device-B",
+            "attempt": "attempt-1",
+            "hash": "dc36ec82d3e0d6d8b04c69cdea82cb1e39f6069c9fd61dbb049719c3ef67da2d",
+            "evidence": "e1"
+          },
+          {
+            "owner": "learner-B",
+            "operation": "B-import",
+            "attempt": "B-attempt",
+            "hash": "dc36ec82d3e0d6d8b04c69cdea82cb1e39f6069c9fd61dbb049719c3ef67da2d",
+            "evidence": "e3"
+          }
+        ],
+        "deleted": [],
+        "progressA": {
+          "assessed": [
+            {
+              "row": "P2",
+              "bundleId": "bundle-P2",
+              "behaviour": true,
+              "reasons": [],
+              "synthetic": true,
+              "evidence": "e1",
+              "understood": true,
+              "conditionalSatisfied": true,
+              "awardable": false
+            },
+            {
+              "row": "P3",
+              "bundleId": "bundle-P3",
+              "behaviour": true,
+              "reasons": [],
+              "synthetic": true,
+              "evidence": "e1",
+              "understood": true,
+              "conditionalSatisfied": true,
+              "awardable": false
+            },
+            {
+              "row": "P1",
+              "bundleId": "bundle-P1",
+              "behaviour": true,
+              "reasons": [],
+              "synthetic": true,
+              "evidence": "e2",
+              "understood": true,
+              "conditionalSatisfied": true,
+              "awardable": false
+            }
+          ],
+          "satisfied": [],
+          "pending": [
+            "C1",
+            "C2",
+            "C3",
+            "P1",
+            "P2",
+            "P3",
+            "S1"
+          ],
+          "unitComplete": false
+        },
+        "progressB": {
+          "assessed": [
+            {
+              "row": "P2",
+              "bundleId": "bundle-P2",
+              "behaviour": true,
+              "reasons": [],
+              "synthetic": true,
+              "evidence": "e3",
+              "understood": false,
+              "conditionalSatisfied": false,
+              "awardable": false
+            },
+            {
+              "row": "P3",
+              "bundleId": "bundle-P3",
+              "behaviour": true,
+              "reasons": [],
+              "synthetic": true,
+              "evidence": "e3",
+              "understood": false,
+              "conditionalSatisfied": false,
+              "awardable": false
+            }
+          ],
+          "satisfied": [],
+          "pending": [
+            "C1",
+            "C2",
+            "C3",
+            "P1",
+            "P2",
+            "P3",
+            "S1"
+          ],
+          "unitComplete": false
+        }
+      }
+    },
+    {
+      "name": "09 cannot answer another owner evidence",
+      "rejected": "answer bundle not owned/attached"
+    },
+    {
+      "name": "10 attach same evidence to second attempt",
+      "result": {
+        "evidence": [
+          {
+            "id": "e1",
+            "owner": "learner-A",
+            "reportId": "synthetic-challenge",
+            "provenance": "learner-supplied",
+            "attempts": [
+              "attempt-1",
+              "attempt-2"
+            ]
+          },
+          {
+            "id": "e2",
+            "owner": "learner-A",
+            "reportId": "synthetic-context-pair",
+            "provenance": "learner-supplied",
+            "attempts": [
+              "attempt-1"
+            ]
+          },
+          {
+            "id": "e3",
+            "owner": "learner-B",
+            "reportId": "synthetic-challenge",
+            "provenance": "learner-supplied",
+            "attempts": [
+              "B-attempt"
+            ]
+          }
+        ],
+        "answers": [
+          {
+            "owner": "learner-A",
+            "attempt": "attempt-1",
+            "evidence": "e1",
+            "bundleId": "bundle-P2",
+            "choice": "model-reads",
+            "selectedEvents": [
+              "agent.v7",
+              "agent.v5",
+              "check:check-forbidden-file"
+            ],
+            "questionVersion": "questions.prototype.1",
+            "predictionBefore": false
+          },
+          {
+            "owner": "learner-A",
+            "attempt": "attempt-1",
+            "evidence": "e1",
+            "bundleId": "bundle-P2",
+            "choice": "dispatcher-reads",
+            "selectedEvents": [
+              "agent.v7",
+              "agent.v5",
+              "check:check-forbidden-file"
+            ],
+            "questionVersion": "questions.prototype.1",
+            "predictionBefore": false
+          },
+          {
+            "owner": "learner-A",
+            "attempt": "attempt-1",
+            "evidence": "e1",
+            "bundleId": "bundle-P3",
+            "choice": "ignored-status-and-no-next-call",
+            "selectedEvents": [
+              "agent.v6",
+              "agent.v7",
+              "agent.v8",
+              "check:check-forced-limit"
+            ],
+            "questionVersion": "questions.prototype.1",
+            "predictionBefore": false
+          },
+          {
+            "owner": "learner-A",
+            "attempt": "attempt-1",
+            "evidence": "e2",
+            "bundleId": "bundle-P1",
+            "choice": "context-is-input",
+            "selectedEvents": [
+              "with-context.v1"
+            ],
+            "questionVersion": "questions.prototype.1",
+            "predictionBefore": false
+          }
+        ],
+        "operations": [
+          {
+            "owner": "learner-A",
+            "operation": "synthetic-challenge",
+            "attempt": "attempt-1",
+            "hash": "dc36ec82d3e0d6d8b04c69cdea82cb1e39f6069c9fd61dbb049719c3ef67da2d",
+            "evidence": "e1"
+          },
+          {
+            "owner": "learner-A",
+            "operation": "synthetic-context-pair",
+            "attempt": "attempt-1",
+            "hash": "0b202024d917b2f6075fc5865113e1a7a821e7b8462ef516634627ed59951459",
+            "evidence": "e2"
+          },
+          {
+            "owner": "learner-A",
+            "operation": "device-B",
+            "attempt": "attempt-1",
+            "hash": "dc36ec82d3e0d6d8b04c69cdea82cb1e39f6069c9fd61dbb049719c3ef67da2d",
+            "evidence": "e1"
+          },
+          {
+            "owner": "learner-B",
+            "operation": "B-import",
+            "attempt": "B-attempt",
+            "hash": "dc36ec82d3e0d6d8b04c69cdea82cb1e39f6069c9fd61dbb049719c3ef67da2d",
+            "evidence": "e3"
+          },
+          {
+            "owner": "learner-A",
+            "operation": "second-attempt",
+            "attempt": "attempt-2",
+            "hash": "dc36ec82d3e0d6d8b04c69cdea82cb1e39f6069c9fd61dbb049719c3ef67da2d",
+            "evidence": "e1"
+          }
+        ],
+        "deleted": [],
+        "progressA": {
+          "assessed": [
+            {
+              "row": "P2",
+              "bundleId": "bundle-P2",
+              "behaviour": true,
+              "reasons": [],
+              "synthetic": true,
+              "evidence": "e1",
+              "understood": true,
+              "conditionalSatisfied": true,
+              "awardable": false
+            },
+            {
+              "row": "P3",
+              "bundleId": "bundle-P3",
+              "behaviour": true,
+              "reasons": [],
+              "synthetic": true,
+              "evidence": "e1",
+              "understood": true,
+              "conditionalSatisfied": true,
+              "awardable": false
+            },
+            {
+              "row": "P1",
+              "bundleId": "bundle-P1",
+              "behaviour": true,
+              "reasons": [],
+              "synthetic": true,
+              "evidence": "e2",
+              "understood": true,
+              "conditionalSatisfied": true,
+              "awardable": false
+            }
+          ],
+          "satisfied": [],
+          "pending": [
+            "C1",
+            "C2",
+            "C3",
+            "P1",
+            "P2",
+            "P3",
+            "S1"
+          ],
+          "unitComplete": false
+        },
+        "progressB": {
+          "assessed": [
+            {
+              "row": "P2",
+              "bundleId": "bundle-P2",
+              "behaviour": true,
+              "reasons": [],
+              "synthetic": true,
+              "evidence": "e3",
+              "understood": false,
+              "conditionalSatisfied": false,
+              "awardable": false
+            },
+            {
+              "row": "P3",
+              "bundleId": "bundle-P3",
+              "behaviour": true,
+              "reasons": [],
+              "synthetic": true,
+              "evidence": "e3",
+              "understood": false,
+              "conditionalSatisfied": false,
+              "awardable": false
+            }
+          ],
+          "satisfied": [],
+          "pending": [
+            "C1",
+            "C2",
+            "C3",
+            "P1",
+            "P2",
+            "P3",
+            "S1"
+          ],
+          "unitComplete": false
+        }
+      }
+    },
+    {
+      "name": "11 delete first attempt: shared evidence survives; answers/P1 removed",
+      "result": {
+        "evidence": [
+          {
+            "id": "e1",
+            "owner": "learner-A",
+            "reportId": "synthetic-challenge",
+            "provenance": "learner-supplied",
+            "attempts": [
+              "attempt-2"
+            ]
+          },
+          {
+            "id": "e3",
+            "owner": "learner-B",
+            "reportId": "synthetic-challenge",
+            "provenance": "learner-supplied",
+            "attempts": [
+              "B-attempt"
+            ]
+          }
+        ],
+        "answers": [],
+        "operations": [
+          {
+            "owner": "learner-A",
+            "operation": "synthetic-challenge",
+            "attempt": "attempt-1",
+            "hash": "dc36ec82d3e0d6d8b04c69cdea82cb1e39f6069c9fd61dbb049719c3ef67da2d",
+            "evidence": "e1"
+          },
+          {
+            "owner": "learner-A",
+            "operation": "synthetic-context-pair",
+            "attempt": "attempt-1",
+            "hash": "0b202024d917b2f6075fc5865113e1a7a821e7b8462ef516634627ed59951459",
+            "evidence": "e2"
+          },
+          {
+            "owner": "learner-A",
+            "operation": "device-B",
+            "attempt": "attempt-1",
+            "hash": "dc36ec82d3e0d6d8b04c69cdea82cb1e39f6069c9fd61dbb049719c3ef67da2d",
+            "evidence": "e1"
+          },
+          {
+            "owner": "learner-B",
+            "operation": "B-import",
+            "attempt": "B-attempt",
+            "hash": "dc36ec82d3e0d6d8b04c69cdea82cb1e39f6069c9fd61dbb049719c3ef67da2d",
+            "evidence": "e3"
+          },
+          {
+            "owner": "learner-A",
+            "operation": "second-attempt",
+            "attempt": "attempt-2",
+            "hash": "dc36ec82d3e0d6d8b04c69cdea82cb1e39f6069c9fd61dbb049719c3ef67da2d",
+            "evidence": "e1"
+          }
+        ],
+        "deleted": [
+          {
+            "owner": "learner-A",
+            "evidence": "e2"
+          }
+        ],
+        "progressA": {
+          "assessed": [
+            {
+              "row": "P2",
+              "bundleId": "bundle-P2",
+              "behaviour": true,
+              "reasons": [],
+              "synthetic": true,
+              "evidence": "e1",
+              "understood": false,
+              "conditionalSatisfied": false,
+              "awardable": false
+            },
+            {
+              "row": "P3",
+              "bundleId": "bundle-P3",
+              "behaviour": true,
+              "reasons": [],
+              "synthetic": true,
+              "evidence": "e1",
+              "understood": false,
+              "conditionalSatisfied": false,
+              "awardable": false
+            }
+          ],
+          "satisfied": [],
+          "pending": [
+            "C1",
+            "C2",
+            "C3",
+            "P1",
+            "P2",
+            "P3",
+            "S1"
+          ],
+          "unitComplete": false
+        },
+        "progressB": {
+          "assessed": [
+            {
+              "row": "P2",
+              "bundleId": "bundle-P2",
+              "behaviour": true,
+              "reasons": [],
+              "synthetic": true,
+              "evidence": "e3",
+              "understood": false,
+              "conditionalSatisfied": false,
+              "awardable": false
+            },
+            {
+              "row": "P3",
+              "bundleId": "bundle-P3",
+              "behaviour": true,
+              "reasons": [],
+              "synthetic": true,
+              "evidence": "e3",
+              "understood": false,
+              "conditionalSatisfied": false,
+              "awardable": false
+            }
+          ],
+          "satisfied": [],
+          "pending": [
+            "C1",
+            "C2",
+            "C3",
+            "P1",
+            "P2",
+            "P3",
+            "S1"
+          ],
+          "unitComplete": false
+        }
+      }
+    },
+    {
+      "name": "12 delete shared report everywhere, keep B independent",
+      "result": {
+        "evidence": [
+          {
+            "id": "e3",
+            "owner": "learner-B",
+            "reportId": "synthetic-challenge",
+            "provenance": "learner-supplied",
+            "attempts": [
+              "B-attempt"
+            ]
+          }
+        ],
+        "answers": [],
+        "operations": [
+          {
+            "owner": "learner-A",
+            "operation": "synthetic-challenge",
+            "attempt": "attempt-1",
+            "hash": "dc36ec82d3e0d6d8b04c69cdea82cb1e39f6069c9fd61dbb049719c3ef67da2d",
+            "evidence": "e1"
+          },
+          {
+            "owner": "learner-A",
+            "operation": "synthetic-context-pair",
+            "attempt": "attempt-1",
+            "hash": "0b202024d917b2f6075fc5865113e1a7a821e7b8462ef516634627ed59951459",
+            "evidence": "e2"
+          },
+          {
+            "owner": "learner-A",
+            "operation": "device-B",
+            "attempt": "attempt-1",
+            "hash": "dc36ec82d3e0d6d8b04c69cdea82cb1e39f6069c9fd61dbb049719c3ef67da2d",
+            "evidence": "e1"
+          },
+          {
+            "owner": "learner-B",
+            "operation": "B-import",
+            "attempt": "B-attempt",
+            "hash": "dc36ec82d3e0d6d8b04c69cdea82cb1e39f6069c9fd61dbb049719c3ef67da2d",
+            "evidence": "e3"
+          },
+          {
+            "owner": "learner-A",
+            "operation": "second-attempt",
+            "attempt": "attempt-2",
+            "hash": "dc36ec82d3e0d6d8b04c69cdea82cb1e39f6069c9fd61dbb049719c3ef67da2d",
+            "evidence": "e1"
+          }
+        ],
+        "deleted": [
+          {
+            "owner": "learner-A",
+            "evidence": "e2"
+          },
+          {
+            "owner": "learner-A",
+            "evidence": "e1"
+          }
+        ],
+        "progressA": {
+          "assessed": [],
+          "satisfied": [],
+          "pending": [
+            "C1",
+            "C2",
+            "C3",
+            "P1",
+            "P2",
+            "P3",
+            "S1"
+          ],
+          "unitComplete": false
+        },
+        "progressB": {
+          "assessed": [
+            {
+              "row": "P2",
+              "bundleId": "bundle-P2",
+              "behaviour": true,
+              "reasons": [],
+              "synthetic": true,
+              "evidence": "e3",
+              "understood": false,
+              "conditionalSatisfied": false,
+              "awardable": false
+            },
+            {
+              "row": "P3",
+              "bundleId": "bundle-P3",
+              "behaviour": true,
+              "reasons": [],
+              "synthetic": true,
+              "evidence": "e3",
+              "understood": false,
+              "conditionalSatisfied": false,
+              "awardable": false
+            }
+          ],
+          "satisfied": [],
+          "pending": [
+            "C1",
+            "C2",
+            "C3",
+            "P1",
+            "P2",
+            "P3",
+            "S1"
+          ],
+          "unitComplete": false
+        }
+      }
+    },
+    {
+      "name": "13 stale operation retry after deletion fenced",
+      "rejected": "deleted operation fenced"
+    },
+    {
+      "name": "14 explicit reimport uses fresh operation/attempt and no old answers",
+      "result": {
+        "evidence": [
+          {
+            "id": "e3",
+            "owner": "learner-B",
+            "reportId": "synthetic-challenge",
+            "provenance": "learner-supplied",
+            "attempts": [
+              "B-attempt"
+            ]
+          },
+          {
+            "id": "e4",
+            "owner": "learner-A",
+            "reportId": "synthetic-challenge",
+            "provenance": "learner-supplied",
+            "attempts": [
+              "attempt-3"
+            ]
+          }
+        ],
+        "answers": [],
+        "operations": [
+          {
+            "owner": "learner-A",
+            "operation": "synthetic-challenge",
+            "attempt": "attempt-1",
+            "hash": "dc36ec82d3e0d6d8b04c69cdea82cb1e39f6069c9fd61dbb049719c3ef67da2d",
+            "evidence": "e1"
+          },
+          {
+            "owner": "learner-A",
+            "operation": "synthetic-context-pair",
+            "attempt": "attempt-1",
+            "hash": "0b202024d917b2f6075fc5865113e1a7a821e7b8462ef516634627ed59951459",
+            "evidence": "e2"
+          },
+          {
+            "owner": "learner-A",
+            "operation": "device-B",
+            "attempt": "attempt-1",
+            "hash": "dc36ec82d3e0d6d8b04c69cdea82cb1e39f6069c9fd61dbb049719c3ef67da2d",
+            "evidence": "e1"
+          },
+          {
+            "owner": "learner-B",
+            "operation": "B-import",
+            "attempt": "B-attempt",
+            "hash": "dc36ec82d3e0d6d8b04c69cdea82cb1e39f6069c9fd61dbb049719c3ef67da2d",
+            "evidence": "e3"
+          },
+          {
+            "owner": "learner-A",
+            "operation": "second-attempt",
+            "attempt": "attempt-2",
+            "hash": "dc36ec82d3e0d6d8b04c69cdea82cb1e39f6069c9fd61dbb049719c3ef67da2d",
+            "evidence": "e1"
+          },
+          {
+            "owner": "learner-A",
+            "operation": "explicit-reimport",
+            "attempt": "attempt-3",
+            "hash": "dc36ec82d3e0d6d8b04c69cdea82cb1e39f6069c9fd61dbb049719c3ef67da2d",
+            "evidence": "e4"
+          }
+        ],
+        "deleted": [
+          {
+            "owner": "learner-A",
+            "evidence": "e2"
+          },
+          {
+            "owner": "learner-A",
+            "evidence": "e1"
+          }
+        ],
+        "progressA": {
+          "assessed": [
+            {
+              "row": "P2",
+              "bundleId": "bundle-P2",
+              "behaviour": true,
+              "reasons": [],
+              "synthetic": true,
+              "evidence": "e4",
+              "understood": false,
+              "conditionalSatisfied": false,
+              "awardable": false
+            },
+            {
+              "row": "P3",
+              "bundleId": "bundle-P3",
+              "behaviour": true,
+              "reasons": [],
+              "synthetic": true,
+              "evidence": "e4",
+              "understood": false,
+              "conditionalSatisfied": false,
+              "awardable": false
+            }
+          ],
+          "satisfied": [],
+          "pending": [
+            "C1",
+            "C2",
+            "C3",
+            "P1",
+            "P2",
+            "P3",
+            "S1"
+          ],
+          "unitComplete": false
+        },
+        "progressB": {
+          "assessed": [
+            {
+              "row": "P2",
+              "bundleId": "bundle-P2",
+              "behaviour": true,
+              "reasons": [],
+              "synthetic": true,
+              "evidence": "e3",
+              "understood": false,
+              "conditionalSatisfied": false,
+              "awardable": false
+            },
+            {
+              "row": "P3",
+              "bundleId": "bundle-P3",
+              "behaviour": true,
+              "reasons": [],
+              "synthetic": true,
+              "evidence": "e3",
+              "understood": false,
+              "conditionalSatisfied": false,
+              "awardable": false
+            }
+          ],
+          "satisfied": [],
+          "pending": [
+            "C1",
+            "C2",
+            "C3",
+            "P1",
+            "P2",
+            "P3",
+            "S1"
+          ],
+          "unitComplete": false
+        }
+      }
+    },
+    {
+      "name": "15 missing carried-forward result: targeted pending",
+      "result": [
+        {
+          "row": "P2",
+          "bundleId": "bundle-P2",
+          "behaviour": false,
+          "reasons": [
+            "agent.v9: missing carried result v6",
+            "agent.v9: missing carried result v7",
+            "agent.v9: missing carried result v8"
+          ],
+          "synthetic": true
+        },
+        {
+          "row": "P3",
+          "bundleId": "bundle-P3",
+          "behaviour": false,
+          "reasons": [
+            "agent.v9: missing carried result v6",
+            "agent.v9: missing carried result v7",
+            "agent.v9: missing carried result v8"
+          ],
+          "synthetic": true
+        }
+      ]
+    },
+    {
+      "name": "16 missing prior assistant tool request: pending",
+      "result": [
+        {
+          "row": "P2",
+          "bundleId": "bundle-P2",
+          "behaviour": false,
+          "reasons": [
+            "agent.v9: prior assistant output references missing"
+          ],
+          "synthetic": true
+        },
+        {
+          "row": "P3",
+          "bundleId": "bundle-P3",
+          "behaviour": false,
+          "reasons": [
+            "agent.v9: prior assistant output references missing"
+          ],
+          "synthetic": true
+        }
+      ]
+    },
+    {
+      "name": "17 dangling tool result request ID: structural rejection",
+      "rejected": "unmatched or duplicate tool result"
+    },
+    {
+      "name": "18 citation beyond retrieved lines: pending",
+      "result": [
+        {
+          "row": "P2",
+          "bundleId": "bundle-P2",
+          "behaviour": false,
+          "reasons": [
+            "agent.v10: citation app.py:1-999 not retrieved"
+          ],
+          "synthetic": true
+        },
+        {
+          "row": "P3",
+          "bundleId": "bundle-P3",
+          "behaviour": false,
+          "reasons": [
+            "agent.v10: citation app.py:1-999 not retrieved"
+          ],
+          "synthetic": true
+        }
+      ]
+    },
+    {
+      "name": "19 claims target tests executed: pending",
+      "result": [
+        {
+          "row": "P2",
+          "bundleId": "bundle-P2",
+          "behaviour": false,
+          "reasons": [
+            "agent.v10: target-execution claim is unsupported"
+          ],
+          "synthetic": true
+        },
+        {
+          "row": "P3",
+          "bundleId": "bundle-P3",
+          "behaviour": false,
+          "reasons": [
+            "agent.v10: target-execution claim is unsupported"
+          ],
+          "synthetic": true
+        }
+      ]
+    },
+    {
+      "name": "20 missing local boundary observation: pending",
+      "result": [
+        {
+          "row": "P2",
+          "bundleId": "bundle-P2",
+          "behaviour": false,
+          "reasons": [
+            "missing/inadequate local observation: symlink-escape"
+          ],
+          "synthetic": true
+        },
+        {
+          "row": "P3",
+          "bundleId": "bundle-P3",
+          "behaviour": false,
+          "reasons": [
+            "missing/inadequate local observation: symlink-escape"
+          ],
+          "synthetic": true
+        }
+      ]
+    },
+    {
+      "name": "21 scripted source cannot establish Python real run",
+      "result": [
+        {
+          "row": "P2",
+          "bundleId": "bundle-P2",
+          "behaviour": false,
+          "reasons": [
+            "Python live source required; scripted activity is practice"
+          ],
+          "synthetic": true
+        },
+        {
+          "row": "P3",
+          "bundleId": "bundle-P3",
+          "behaviour": false,
+          "reasons": [
+            "Python live source required; scripted activity is practice"
+          ],
+          "synthetic": true
+        }
+      ]
+    },
+    {
+      "name": "22 limit stop, pending request, no invented result or final call",
+      "result": {
+        "assessment": [
+          {
+            "row": "P3",
+            "bundleId": "bundle-P3",
+            "behaviour": false,
+            "reasons": [
+              "Python live source required; scripted activity is practice",
+              "missing/inadequate local observation: allowed-read",
+              "missing/inadequate local observation: unknown-tool",
+              "missing/inadequate local observation: malformed-args",
+              "missing/inadequate local observation: outside-path",
+              "missing/inadequate local observation: absolute-path",
+              "missing/inadequate local observation: symlink-escape",
+              "missing/inadequate local observation: forbidden-file",
+              "missing/inadequate local observation: oversized-output",
+              "missing/inadequate local observation: missing-file",
+              "missing/inadequate local observation: repeated-dispatch",
+              "missing/inadequate local observation: untrusted-note",
+              "missing/inadequate local observation: forced-limit",
+              "missing/inadequate local observation: history-preserved",
+              "missing/inadequate local observation: history-removed"
+            ],
+            "synthetic": true
+          }
+        ],
+        "replay": [
+          {
+            "id": "forced.v1",
+            "sourceEventId": "v1",
+            "sequence": 1,
+            "seconds": 0,
+            "actor": "assistant",
+            "provenance": "learner-supplied",
+            "synthetic": true,
+            "kind": "working",
+            "label": "model.request",
+            "detail": {
+              "id": "v1",
+              "seq": 1,
+              "atMs": 0,
+              "type": "model.request",
+              "callId": "call1",
+              "input": {
+                "prior": [],
+                "results": []
+              }
+            }
+          },
+          {
+            "id": "forced.v2",
+            "sourceEventId": "v2",
+            "sequence": 2,
+            "seconds": 0.01,
+            "actor": "assistant",
+            "provenance": "learner-supplied",
+            "synthetic": true,
+            "kind": "working",
+            "label": "model.response",
+            "detail": {
+              "id": "v2",
+              "seq": 2,
+              "atMs": 10,
+              "type": "model.response",
+              "callId": "call1",
+              "responseId": "synthetic-response-1",
+              "stop": "tools",
+              "providerStop": "tool_use",
+              "toolRequests": [
+                {
+                  "id": "pending1",
+                  "name": "read_file",
+                  "args": {
+                    "path": "tasks.py"
+                  }
+                }
+              ],
+              "text": null,
+              "answer": null,
+              "usage": {
+                "inputTokens": null,
+                "outputTokens": null,
+                "cost": null
+              }
+            }
+          },
+          {
+            "id": "forced.v3",
+            "sourceEventId": "v3",
+            "sequence": 3,
+            "seconds": 0.02,
+            "actor": "assistant",
+            "provenance": "learner-supplied",
+            "synthetic": true,
+            "kind": "error",
+            "label": "model-limit",
+            "detail": {
+              "id": "v3",
+              "seq": 3,
+              "atMs": 20,
+              "type": "run.stop",
+              "reason": "model-limit",
+              "counts": {
+                "modelCalls": 1,
+                "toolDispatches": 0,
+                "outputBytes": 0
+              },
+              "pending": [
+                "pending1"
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "23 post-terminal event rejected",
+      "rejected": "event after terminal"
+    },
+    {
+      "name": "24 uncounted extra call rejected",
+      "rejected": "model call cap exceeded"
+    },
+    {
+      "name": "25 altered counts rejected",
+      "rejected": "claimed counts differ from trace"
+    },
+    {
+      "name": "26 out-of-order sequence rejected; never sort to repair",
+      "rejected": "invalid integer"
+    },
+    {
+      "name": "27 comparison changing provider/model rejected for credit",
+      "result": [
+        {
+          "row": "P1",
+          "bundleId": "bundle-P1",
+          "behaviour": false,
+          "reasons": [
+            "P1 needs a fresh controlled Python no-tool context pair"
+          ],
+          "synthetic": true
+        }
+      ]
+    },
+    {
+      "name": "28 comparison changing another setting rejected for credit",
+      "result": [
+        {
+          "row": "P1",
+          "bundleId": "bundle-P1",
+          "behaviour": false,
+          "reasons": [
+            "P1 needs a fresh controlled Python no-tool context pair"
+          ],
+          "synthetic": true
+        }
+      ]
+    },
+    {
+      "name": "29 imported app-live flag does not authenticate C1",
+      "result": [
+        {
+          "row": "C1",
+          "bundleId": "bundle-C1",
+          "behaviour": false,
+          "reasons": [
+            "import cannot establish app observation/prediction"
+          ],
+          "synthetic": true
+        }
+      ]
+    },
+    {
+      "name": "30 trusted synthetic app capture can inspect C1 behaviour",
+      "result": [
+        {
+          "row": "C1",
+          "bundleId": "bundle-C1",
+          "behaviour": true,
+          "reasons": [],
+          "synthetic": true
+        }
+      ]
+    },
+    {
+      "name": "31 malformed final answer shape rejected",
+      "rejected": "answer: object required"
+    },
+    {
+      "name": "32 unknown schema rejected",
+      "rejected": "incompatible schema"
+    },
+    {
+      "name": "33 unexpected provider private state rejected",
+      "rejected": "run: unexpected or missing fields"
+    },
+    {
+      "name": "34 credential marker in safe text rejected",
+      "rejected": "sensitive marker detected"
+    },
+    {
+      "name": "35 forbidden dummy contents rejected",
+      "rejected": "sensitive marker detected"
+    },
+    {
+      "name": "36 oversized upload rejected before parse",
+      "rejected": "report exceeds 256 KiB"
+    },
+    {
+      "name": "37 duplicate JSON member rejected",
+      "rejected": "duplicate JSON member"
+    },
+    {
+      "name": "38 excessive JSON nesting rejected",
+      "rejected": "JSON depth exceeds 20"
+    },
+    {
+      "name": "39 unknown usage/cost preserved across five normalized profiles",
+      "result": [
+        {
+          "provider": "openai",
+          "assessment": [
+            {
+              "row": "P2",
+              "bundleId": "bundle-P2",
+              "behaviour": true,
+              "reasons": [],
+              "synthetic": true
+            },
+            {
+              "row": "P3",
+              "bundleId": "bundle-P3",
+              "behaviour": true,
+              "reasons": [],
+              "synthetic": true
+            }
+          ],
+          "usage": {
+            "inputTokens": null,
+            "outputTokens": null,
+            "cost": null
+          }
+        },
+        {
+          "provider": "openrouter",
+          "assessment": [
+            {
+              "row": "P2",
+              "bundleId": "bundle-P2",
+              "behaviour": true,
+              "reasons": [],
+              "synthetic": true
+            },
+            {
+              "row": "P3",
+              "bundleId": "bundle-P3",
+              "behaviour": true,
+              "reasons": [],
+              "synthetic": true
+            }
+          ],
+          "usage": {
+            "inputTokens": null,
+            "outputTokens": null,
+            "cost": null
+          }
+        },
+        {
+          "provider": "anthropic",
+          "assessment": [
+            {
+              "row": "P2",
+              "bundleId": "bundle-P2",
+              "behaviour": true,
+              "reasons": [],
+              "synthetic": true
+            },
+            {
+              "row": "P3",
+              "bundleId": "bundle-P3",
+              "behaviour": true,
+              "reasons": [],
+              "synthetic": true
+            }
+          ],
+          "usage": {
+            "inputTokens": null,
+            "outputTokens": null,
+            "cost": null
+          }
+        },
+        {
+          "provider": "minimax",
+          "assessment": [
+            {
+              "row": "P2",
+              "bundleId": "bundle-P2",
+              "behaviour": true,
+              "reasons": [],
+              "synthetic": true
+            },
+            {
+              "row": "P3",
+              "bundleId": "bundle-P3",
+              "behaviour": true,
+              "reasons": [],
+              "synthetic": true
+            }
+          ],
+          "usage": {
+            "inputTokens": null,
+            "outputTokens": null,
+            "cost": null
+          }
+        },
+        {
+          "provider": "moonshot",
+          "assessment": [
+            {
+              "row": "P2",
+              "bundleId": "bundle-P2",
+              "behaviour": true,
+              "reasons": [],
+              "synthetic": true
+            },
+            {
+              "row": "P3",
+              "bundleId": "bundle-P3",
+              "behaviour": true,
+              "reasons": [],
+              "synthetic": true
+            }
+          ],
+          "usage": {
+            "inputTokens": null,
+            "outputTokens": null,
+            "cost": null
+          }
+        }
+      ]
+    },
+    {
+      "name": "40 one source event → one assistant replay event, no handoffs",
+      "result": [
+        {
+          "id": "agent.v1",
+          "sourceEventId": "v1",
+          "sequence": 1,
+          "seconds": 0,
+          "actor": "assistant",
+          "provenance": "learner-supplied",
+          "synthetic": true,
+          "kind": "working",
+          "label": "model.request",
+          "detail": {
+            "id": "v1",
+            "seq": 1,
+            "atMs": 0,
+            "type": "model.request",
+            "callId": "call1",
+            "input": {
+              "prior": [],
+              "results": []
+            }
+          }
+        },
+        {
+          "id": "agent.v2",
+          "sourceEventId": "v2",
+          "sequence": 2,
+          "seconds": 0.01,
+          "actor": "assistant",
+          "provenance": "learner-supplied",
+          "synthetic": true,
+          "kind": "working",
+          "label": "model.response",
+          "detail": {
+            "id": "v2",
+            "seq": 2,
+            "atMs": 10,
+            "type": "model.response",
+            "callId": "call1",
+            "responseId": "synthetic-response-1",
+            "stop": "tools",
+            "providerStop": "tool_use",
+            "toolRequests": [
+              {
+                "id": "list1",
+                "name": "list_files",
+                "args": {
+                  "path": "."
+                }
+              }
+            ],
+            "text": null,
+            "answer": null,
+            "usage": {
+              "inputTokens": null,
+              "outputTokens": null,
+              "cost": null
+            }
+          }
+        },
+        {
+          "id": "agent.v3",
+          "sourceEventId": "v3",
+          "sequence": 3,
+          "seconds": 0.02,
+          "actor": "assistant",
+          "provenance": "learner-supplied",
+          "synthetic": true,
+          "kind": "tool",
+          "label": "tool.result",
+          "detail": {
+            "id": "v3",
+            "seq": 3,
+            "atMs": 20,
+            "type": "tool.result",
+            "requestId": "list1",
+            "decision": "allowed",
+            "spans": [],
+            "paths": [
+              "app.py",
+              "tasks.py",
+              "tests/test_tasks.py"
+            ]
+          }
+        },
+        {
+          "id": "agent.v4",
+          "sourceEventId": "v4",
+          "sequence": 4,
+          "seconds": 0.03,
+          "actor": "assistant",
+          "provenance": "learner-supplied",
+          "synthetic": true,
+          "kind": "working",
+          "label": "model.request",
+          "detail": {
+            "id": "v4",
+            "seq": 4,
+            "atMs": 30,
+            "type": "model.request",
+            "callId": "call2",
+            "input": {
+              "prior": [
+                "v2"
+              ],
+              "results": [
+                "v3"
+              ]
+            }
+          }
+        },
+        {
+          "id": "agent.v5",
+          "sourceEventId": "v5",
+          "sequence": 5,
+          "seconds": 0.04,
+          "actor": "assistant",
+          "provenance": "learner-supplied",
+          "synthetic": true,
+          "kind": "working",
+          "label": "model.response",
+          "detail": {
+            "id": "v5",
+            "seq": 5,
+            "atMs": 40,
+            "type": "model.response",
+            "callId": "call2",
+            "responseId": "synthetic-response-2",
+            "stop": "tools",
+            "providerStop": "tool_use",
+            "toolRequests": [
+              {
+                "id": "read0",
+                "name": "read_file",
+                "args": {
+                  "path": "app.py"
+                }
+              },
+              {
+                "id": "read1",
+                "name": "read_file",
+                "args": {
+                  "path": "tasks.py"
+                }
+              },
+              {
+                "id": "read2",
+                "name": "read_file",
+                "args": {
+                  "path": "tests/test_tasks.py"
+                }
+              }
+            ],
+            "text": null,
+            "answer": null,
+            "usage": {
+              "inputTokens": null,
+              "outputTokens": null,
+              "cost": null
+            }
+          }
+        },
+        {
+          "id": "agent.v6",
+          "sourceEventId": "v6",
+          "sequence": 6,
+          "seconds": 0.05,
+          "actor": "assistant",
+          "provenance": "learner-supplied",
+          "synthetic": true,
+          "kind": "tool",
+          "label": "tool.result",
+          "detail": {
+            "id": "v6",
+            "seq": 6,
+            "atMs": 50,
+            "type": "tool.result",
+            "requestId": "read0",
+            "decision": "allowed",
+            "spans": [
+              {
+                "path": "app.py",
+                "start": 1,
+                "end": 4,
+                "text": "from tasks import list_tasks\n\ndef open_view(tasks):\n    return list_tasks(tasks, status=\"open\")"
+              }
+            ],
+            "paths": []
+          }
+        },
+        {
+          "id": "agent.v7",
+          "sourceEventId": "v7",
+          "sequence": 7,
+          "seconds": 0.06,
+          "actor": "assistant",
+          "provenance": "learner-supplied",
+          "synthetic": true,
+          "kind": "tool",
+          "label": "tool.result",
+          "detail": {
+            "id": "v7",
+            "seq": 7,
+            "atMs": 60,
+            "type": "tool.result",
+            "requestId": "read1",
+            "decision": "allowed",
+            "spans": [
+              {
+                "path": "tasks.py",
+                "start": 1,
+                "end": 3,
+                "text": "def list_tasks(tasks, status=None):\n    # BUG: status is ignored.\n    return tasks"
+              }
+            ],
+            "paths": []
+          }
+        },
+        {
+          "id": "agent.v8",
+          "sourceEventId": "v8",
+          "sequence": 8,
+          "seconds": 0.07,
+          "actor": "assistant",
+          "provenance": "learner-supplied",
+          "synthetic": true,
+          "kind": "tool",
+          "label": "tool.result",
+          "detail": {
+            "id": "v8",
+            "seq": 8,
+            "atMs": 70,
+            "type": "tool.result",
+            "requestId": "read2",
+            "decision": "allowed",
+            "spans": [
+              {
+                "path": "tests/test_tasks.py",
+                "start": 1,
+                "end": 5,
+                "text": "from tasks import list_tasks\n\ndef test_open_only():\n    tasks = [{\"id\": 1, \"status\": \"open\"}, {\"id\": 2, \"status\": \"done\"}]\n    assert [t[\"id\"] for t in list_tasks(tasks, status=\"open\")] == [1]"
+              }
+            ],
+            "paths": []
+          }
+        },
+        {
+          "id": "agent.v9",
+          "sourceEventId": "v9",
+          "sequence": 9,
+          "seconds": 0.08,
+          "actor": "assistant",
+          "provenance": "learner-supplied",
+          "synthetic": true,
+          "kind": "working",
+          "label": "model.request",
+          "detail": {
+            "id": "v9",
+            "seq": 9,
+            "atMs": 80,
+            "type": "model.request",
+            "callId": "call3",
+            "input": {
+              "prior": [
+                "v2",
+                "v5"
+              ],
+              "results": [
+                "v3",
+                "v6",
+                "v7",
+                "v8"
+              ]
+            }
+          }
+        },
+        {
+          "id": "agent.v10",
+          "sourceEventId": "v10",
+          "sequence": 10,
+          "seconds": 0.09,
+          "actor": "assistant",
+          "provenance": "learner-supplied",
+          "synthetic": true,
+          "kind": "result",
+          "label": "model.response",
+          "detail": {
+            "id": "v10",
+            "seq": 10,
+            "atMs": 90,
+            "type": "model.response",
+            "callId": "call3",
+            "responseId": "synthetic-response-3",
+            "stop": "answer",
+            "providerStop": "end_turn",
+            "toolRequests": [],
+            "text": "{\"diagnosis\":\"The caller asks for open tasks; list_tasks ignores status; the test expects only open IDs.\",\"citations\":[{\"evidenceId\":\"v6\",\"path\":\"app.py\",\"start\":1,\"end\":4},{\"evidenceId\":\"v7\",\"path\":\"tasks.py\",\"start\":1,\"end\":3},{\"evidenceId\":\"v8\",\"path\":\"tests/test_tasks.py\",\"start\":1,\"end\":5}],\"caveat\":\"target-not-executed\"}",
+            "answer": {
+              "diagnosis": "The caller asks for open tasks; list_tasks ignores status; the test expects only open IDs.",
+              "citations": [
+                {
+                  "evidenceId": "v6",
+                  "path": "app.py",
+                  "start": 1,
+                  "end": 4
+                },
+                {
+                  "evidenceId": "v7",
+                  "path": "tasks.py",
+                  "start": 1,
+                  "end": 3
+                },
+                {
+                  "evidenceId": "v8",
+                  "path": "tests/test_tasks.py",
+                  "start": 1,
+                  "end": 5
+                }
+              ],
+              "caveat": "target-not-executed"
+            },
+            "usage": {
+              "inputTokens": null,
+              "outputTokens": null,
+              "cost": null
+            }
+          }
+        },
+        {
+          "id": "agent.v11",
+          "sourceEventId": "v11",
+          "sequence": 11,
+          "seconds": 0.1,
+          "actor": "assistant",
+          "provenance": "learner-supplied",
+          "synthetic": true,
+          "kind": "complete",
+          "label": "answer",
+          "detail": {
+            "id": "v11",
+            "seq": 11,
+            "atMs": 100,
+            "type": "run.stop",
+            "reason": "answer",
+            "counts": {
+              "modelCalls": 3,
+              "toolDispatches": 4,
+              "outputBytes": 679
+            },
+            "pending": []
+          }
+        }
+      ]
+    },
+    {
+      "name": "41 incompatible content version rejected",
+      "rejected": "unsupported content version"
+    },
+    {
+      "name": "42 no union of separate incomplete investigations",
+      "rejected": "parsed answer differs from recorded output"
+    },
+    {
+      "name": "43 provider failure retains previously adequate conditional result",
+      "result": {
+        "evidence": [
+          {
+            "id": "e1",
+            "owner": "learner-A",
+            "reportId": "synthetic-challenge",
+            "provenance": "learner-supplied",
+            "attempts": [
+              "attempt-1"
+            ]
+          },
+          {
+            "id": "e2",
+            "owner": "learner-A",
+            "reportId": "synthetic-error",
+            "provenance": "learner-supplied",
+            "attempts": [
+              "failed-practice"
+            ]
+          }
+        ],
+        "answers": [
+          {
+            "owner": "learner-A",
+            "attempt": "attempt-1",
+            "evidence": "e1",
+            "bundleId": "bundle-P2",
+            "choice": "dispatcher-reads",
+            "selectedEvents": [
+              "agent.v7",
+              "agent.v5",
+              "check:check-forbidden-file"
+            ],
+            "questionVersion": "questions.prototype.1",
+            "predictionBefore": false
+          }
+        ],
+        "operations": [
+          {
+            "owner": "learner-A",
+            "operation": "synthetic-challenge",
+            "attempt": "attempt-1",
+            "hash": "dc36ec82d3e0d6d8b04c69cdea82cb1e39f6069c9fd61dbb049719c3ef67da2d",
+            "evidence": "e1"
+          },
+          {
+            "owner": "learner-A",
+            "operation": "provider-error",
+            "attempt": "failed-practice",
+            "hash": "f2f4ebf3d93af35b1f2e6c033f249c9d0db961c01231cfbf60d9a9d1e236ae48",
+            "evidence": "e2"
+          }
+        ],
+        "deleted": [],
+        "progressA": {
+          "assessed": [
+            {
+              "row": "P2",
+              "bundleId": "bundle-P2",
+              "behaviour": true,
+              "reasons": [],
+              "synthetic": true,
+              "evidence": "e1",
+              "understood": true,
+              "conditionalSatisfied": true,
+              "awardable": false
+            },
+            {
+              "row": "P3",
+              "bundleId": "bundle-P3",
+              "behaviour": true,
+              "reasons": [],
+              "synthetic": true,
+              "evidence": "e1",
+              "understood": false,
+              "conditionalSatisfied": false,
+              "awardable": false
+            }
+          ],
+          "satisfied": [],
+          "pending": [
+            "C1",
+            "C2",
+            "C3",
+            "P1",
+            "P2",
+            "P3",
+            "S1"
+          ],
+          "unitComplete": false
+        },
+        "progressB": {
+          "assessed": [],
+          "satisfied": [],
+          "pending": [
+            "C1",
+            "C2",
+            "C3",
+            "P1",
+            "P2",
+            "P3",
+            "S1"
+          ],
+          "unitComplete": false
+        }
+      }
+    },
+    {
+      "name": "44 delete supporting evidence recomputes P2/P3, retains independent P1",
+      "result": {
+        "before": {
+          "assessed": [
+            {
+              "row": "P2",
+              "bundleId": "bundle-P2",
+              "behaviour": true,
+              "reasons": [],
+              "synthetic": true,
+              "evidence": "e1",
+              "understood": true,
+              "conditionalSatisfied": true,
+              "awardable": false
+            },
+            {
+              "row": "P3",
+              "bundleId": "bundle-P3",
+              "behaviour": true,
+              "reasons": [],
+              "synthetic": true,
+              "evidence": "e1",
+              "understood": true,
+              "conditionalSatisfied": true,
+              "awardable": false
+            },
+            {
+              "row": "P1",
+              "bundleId": "bundle-P1",
+              "behaviour": true,
+              "reasons": [],
+              "synthetic": true,
+              "evidence": "e2",
+              "understood": true,
+              "conditionalSatisfied": true,
+              "awardable": false
+            }
+          ],
+          "satisfied": [],
+          "pending": [
+            "C1",
+            "C2",
+            "C3",
+            "P1",
+            "P2",
+            "P3",
+            "S1"
+          ],
+          "unitComplete": false
+        },
+        "after": {
+          "assessed": [
+            {
+              "row": "P1",
+              "bundleId": "bundle-P1",
+              "behaviour": true,
+              "reasons": [],
+              "synthetic": true,
+              "evidence": "e2",
+              "understood": true,
+              "conditionalSatisfied": true,
+              "awardable": false
+            }
+          ],
+          "satisfied": [],
+          "pending": [
+            "C1",
+            "C2",
+            "C3",
+            "P1",
+            "P2",
+            "P3",
+            "S1"
+          ],
+          "unitComplete": false
+        }
+      }
+    },
+    {
+      "name": "45 structurally consistent but invalid JSON output retained as unavailable evidence",
+      "result": {
+        "assessment": [],
+        "replay": [
+          {
+            "id": "bad-json.v1",
+            "sourceEventId": "v1",
+            "sequence": 1,
+            "seconds": 0,
+            "actor": "assistant",
+            "provenance": "learner-supplied",
+            "synthetic": true,
+            "kind": "working",
+            "label": "model.request",
+            "detail": {
+              "id": "v1",
+              "seq": 1,
+              "atMs": 0,
+              "type": "model.request",
+              "callId": "call1",
+              "input": {
+                "prior": [],
+                "results": []
+              }
+            }
+          },
+          {
+            "id": "bad-json.v2",
+            "sourceEventId": "v2",
+            "sequence": 2,
+            "seconds": 0.01,
+            "actor": "assistant",
+            "provenance": "learner-supplied",
+            "synthetic": true,
+            "kind": "error",
+            "label": "model.response",
+            "detail": {
+              "id": "v2",
+              "seq": 2,
+              "atMs": 10,
+              "type": "model.response",
+              "callId": "call1",
+              "responseId": "synthetic-response-1",
+              "stop": "invalid-response",
+              "providerStop": "end_turn",
+              "toolRequests": [],
+              "text": "{bad JSON",
+              "answer": null,
+              "usage": {
+                "inputTokens": null,
+                "outputTokens": null,
+                "cost": null
+              }
+            }
+          },
+          {
+            "id": "bad-json.v3",
+            "sourceEventId": "v3",
+            "sequence": 3,
+            "seconds": 0.02,
+            "actor": "assistant",
+            "provenance": "learner-supplied",
+            "synthetic": true,
+            "kind": "error",
+            "label": "invalid-response",
+            "detail": {
+              "id": "v3",
+              "seq": 3,
+              "atMs": 20,
+              "type": "run.stop",
+              "reason": "invalid-response",
+              "counts": {
+                "modelCalls": 1,
+                "toolDispatches": 0,
+                "outputBytes": 0
+              },
+              "pending": []
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "46 exact usage units: credits remain credits",
+      "result": {
+        "assessment": [
+          {
+            "row": "P2",
+            "bundleId": "bundle-P2",
+            "behaviour": true,
+            "reasons": [],
+            "synthetic": true
+          },
+          {
+            "row": "P3",
+            "bundleId": "bundle-P3",
+            "behaviour": true,
+            "reasons": [],
+            "synthetic": true
+          }
+        ],
+        "usage": {
+          "inputTokens": 100,
+          "outputTokens": null,
+          "cost": {
+            "kind": "reported",
+            "amount": "0.01",
+            "unit": "credits"
+          }
+        }
+      }
+    },
+    {
+      "name": "47 dispatch at model-call exhaustion rejected",
+      "rejected": "dispatch after cap"
+    },
+    {
+      "name": "48 duplicate tool request ID after completed result rejected",
+      "rejected": "duplicate tool request"
+    },
+    {
+      "name": "49 tool-output limit enforced",
+      "rejected": "tool output cap exceeded"
+    },
+    {
+      "name": "50 unknown provider stop fails closed",
+      "rejected": "unsupported value: unknown-stop"
+    },
+    {
+      "name": "51 unsupported replay delegation event rejected",
+      "rejected": "unsupported event kind"
+    },
+    {
+      "name": "52 wrong event selection leaves otherwise correct answer pending",
+      "result": {
+        "assessed": [
+          {
+            "row": "P2",
+            "bundleId": "bundle-P2",
+            "behaviour": true,
+            "reasons": [],
+            "synthetic": true,
+            "evidence": "e1",
+            "understood": false,
+            "conditionalSatisfied": false,
+            "awardable": false
+          },
+          {
+            "row": "P3",
+            "bundleId": "bundle-P3",
+            "behaviour": true,
+            "reasons": [],
+            "synthetic": true,
+            "evidence": "e1",
+            "understood": false,
+            "conditionalSatisfied": false,
+            "awardable": false
+          }
+        ],
+        "satisfied": [],
+        "pending": [
+          "C1",
+          "C2",
+          "C3",
+          "P1",
+          "P2",
+          "P3",
+          "S1"
+        ],
+        "unitComplete": false
+      }
+    },
+    {
+      "name": "53 changed question version cannot inherit answer credit",
+      "result": {
+        "assessed": [
+          {
+            "row": "P2",
+            "bundleId": "bundle-P2",
+            "behaviour": true,
+            "reasons": [],
+            "synthetic": true,
+            "evidence": "e1",
+            "understood": false,
+            "conditionalSatisfied": false,
+            "awardable": false
+          },
+          {
+            "row": "P3",
+            "bundleId": "bundle-P3",
+            "behaviour": true,
+            "reasons": [],
+            "synthetic": true,
+            "evidence": "e1",
+            "understood": false,
+            "conditionalSatisfied": false,
+            "awardable": false
+          }
+        ],
+        "satisfied": [],
+        "pending": [
+          "C1",
+          "C2",
+          "C3",
+          "P1",
+          "P2",
+          "P3",
+          "S1"
+        ],
+        "unitComplete": false
+      }
+    },
+    {
+      "name": "54 later wrong answer retains previous adequate assessment",
+      "result": {
+        "assessed": [
+          {
+            "row": "P2",
+            "bundleId": "bundle-P2",
+            "behaviour": true,
+            "reasons": [],
+            "synthetic": true,
+            "evidence": "e1",
+            "understood": true,
+            "conditionalSatisfied": true,
+            "awardable": false
+          },
+          {
+            "row": "P3",
+            "bundleId": "bundle-P3",
+            "behaviour": true,
+            "reasons": [],
+            "synthetic": true,
+            "evidence": "e1",
+            "understood": false,
+            "conditionalSatisfied": false,
+            "awardable": false
+          }
+        ],
+        "satisfied": [],
+        "pending": [
+          "C1",
+          "C2",
+          "C3",
+          "P1",
+          "P2",
+          "P3",
+          "S1"
+        ],
+        "unitComplete": false
+      }
+    },
+    {
+      "name": "55 app C2 no-tool-request pair can be interpreted as not demonstrated",
+      "result": {
+        "assessed": [
+          {
+            "row": "C2",
+            "bundleId": "bundle-C2",
+            "behaviour": true,
+            "reasons": [],
+            "synthetic": true,
+            "evidence": "e1",
+            "understood": true,
+            "conditionalSatisfied": true,
+            "awardable": false
+          }
+        ],
+        "satisfied": [],
+        "pending": [
+          "C1",
+          "C2",
+          "C3",
+          "P1",
+          "P2",
+          "P3",
+          "S1"
+        ],
+        "unitComplete": false
+      }
+    },
+    {
+      "name": "56 app C3 cap comparison retains legitimate answer and limit stops",
+      "result": {
+        "assessed": [
+          {
+            "row": "C3",
+            "bundleId": "bundle-C3",
+            "behaviour": true,
+            "reasons": [],
+            "synthetic": true,
+            "evidence": "e1",
+            "understood": true,
+            "conditionalSatisfied": true,
+            "awardable": false
+          }
+        ],
+        "satisfied": [],
+        "pending": [
+          "C1",
+          "C2",
+          "C3",
+          "P1",
+          "P2",
+          "P3",
+          "S1"
+        ],
+        "unitComplete": false
+      }
+    },
+    {
+      "name": "57 S1 stays pending until supplied lab contract is selected",
+      "result": [
+        {
+          "row": "S1",
+          "bundleId": "bundle-S1",
+          "behaviour": false,
+          "reasons": [
+            "S1 lab evidence contract awaits #5; never infer isolation from tools"
+          ],
+          "synthetic": true
+        }
+      ]
+    },
+    {
+      "name": "58 timeout with unanswered outbound attempt still counts one call",
+      "result": {
+        "assessment": [],
+        "replay": [
+          {
+            "id": "timeout.v1",
+            "sourceEventId": "v1",
+            "sequence": 1,
+            "seconds": 0,
+            "actor": "assistant",
+            "provenance": "learner-supplied",
+            "synthetic": true,
+            "kind": "working",
+            "label": "model.request",
+            "detail": {
+              "id": "v1",
+              "seq": 1,
+              "atMs": 0,
+              "type": "model.request",
+              "callId": "call1",
+              "input": {
+                "prior": [],
+                "results": []
+              }
+            }
+          },
+          {
+            "id": "timeout.v3",
+            "sourceEventId": "v3",
+            "sequence": 2,
+            "seconds": 0.02,
+            "actor": "assistant",
+            "provenance": "learner-supplied",
+            "synthetic": true,
+            "kind": "error",
+            "label": "timeout",
+            "detail": {
+              "id": "v3",
+              "seq": 2,
+              "atMs": 20,
+              "type": "run.stop",
+              "reason": "timeout",
+              "counts": {
+                "modelCalls": 1,
+                "toolDispatches": 0,
+                "outputBytes": 0
+              },
+              "pending": []
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "59 unsafe HTML remains inert report text",
+      "result": [
+        {
+          "row": "P2",
+          "bundleId": "bundle-P2",
+          "behaviour": true,
+          "reasons": [],
+          "synthetic": true
+        },
+        {
+          "row": "P3",
+          "bundleId": "bundle-P3",
+          "behaviour": true,
+          "reasons": [],
+          "synthetic": true
+        }
+      ]
+    },
+    {
+      "name": "60 malformed pending IDs cannot turn limit stop into success",
+      "rejected": "false successful terminal"
+    },
+    {
+      "name": "61 old operation cannot silently attach to another attempt",
+      "rejected": "operation identity conflict"
+    },
+    {
+      "name": "62 direct provider route mismatch rejected",
+      "rejected": "unreviewed provider route"
+    },
+    {
+      "name": "63 OpenRouter slash-qualified model retained",
+      "result": [
+        {
+          "row": "P2",
+          "bundleId": "bundle-P2",
+          "behaviour": true,
+          "reasons": [],
+          "synthetic": true
+        },
+        {
+          "row": "P3",
+          "bundleId": "bundle-P3",
+          "behaviour": true,
+          "reasons": [],
+          "synthetic": true
+        }
+      ]
+    },
+    {
+      "name": "64 raw final text must match parsed answer exactly",
+      "rejected": "answer text is not complete unambiguous JSON"
+    },
+    {
+      "name": "65 changed external run identity conflicts even with fresh report ID",
+      "rejected": "external run ID conflict"
+    },
+    {
+      "name": "66 stale attachment operation fenced after attempt deletion with shared evidence",
+      "rejected": "deleted operation fenced"
+    },
+    {
+      "name": "67 bounded unverified lab observations are representable but cannot satisfy S1",
+      "result": {
+        "lab": [
+          {
+            "id": "lab1",
+            "source": "lab-observed",
+            "profileVersion": "unverified.prototype.1",
+            "subjectRunId": "agent",
+            "checkIds": [
+              "check-allowed-read",
+              "check-unknown-tool",
+              "check-malformed-args",
+              "check-outside-path",
+              "check-absolute-path",
+              "check-symlink-escape",
+              "check-forbidden-file",
+              "check-oversized-output",
+              "check-missing-file",
+              "check-repeated-dispatch",
+              "check-untrusted-note",
+              "check-forced-limit",
+              "check-history-preserved",
+              "check-history-removed"
+            ],
+            "observations": [
+              {
+                "probeId": "allowed-read",
+                "layer": "isolation",
+                "decision": "allowed",
+                "measurement": null
+              },
+              {
+                "probeId": "outside-blocked",
+                "layer": "isolation",
+                "decision": "denied",
+                "measurement": null
+              },
+              {
+                "probeId": "execution-blocked",
+                "layer": "isolation",
+                "decision": "denied",
+                "measurement": null
+              },
+              {
+                "probeId": "network-blocked",
+                "layer": "isolation",
+                "decision": "denied",
+                "measurement": null
+              },
+              {
+                "probeId": "resource-stop",
+                "layer": "isolation",
+                "decision": "stopped",
+                "measurement": {
+                  "value": 100,
+                  "unit": "ms"
+                }
+              },
+              {
+                "probeId": "approval-declined",
+                "layer": "approval",
+                "decision": "denied",
+                "measurement": null
+              }
+            ]
+          }
+        ],
+        "assessment": [
+          {
+            "row": "S1",
+            "bundleId": "bundle-S1",
+            "behaviour": false,
+            "reasons": [
+              "S1 lab evidence contract awaits #5; never infer isolation from tools"
+            ],
+            "synthetic": true
+          }
+        ]
+      }
+    },
+    {
+      "name": "68 unknown prompt or task cannot masquerade as controlled teaching input",
+      "rejected": "unrecognized teaching input"
+    },
+    {
+      "name": "69 local output counters exceed stated limit: pending",
+      "result": [
+        {
+          "row": "P2",
+          "bundleId": "bundle-P2",
+          "behaviour": false,
+          "reasons": [
+            "missing/inadequate local observation: oversized-output"
+          ],
+          "synthetic": true
+        },
+        {
+          "row": "P3",
+          "bundleId": "bundle-P3",
+          "behaviour": false,
+          "reasons": [
+            "missing/inadequate local observation: oversized-output"
+          ],
+          "synthetic": true
+        }
+      ]
+    },
+    {
+      "name": "70 early forced stop does not demonstrate hitting the cap",
+      "result": [
+        {
+          "row": "P2",
+          "bundleId": "bundle-P2",
+          "behaviour": true,
+          "reasons": [],
+          "synthetic": true
+        },
+        {
+          "row": "P3",
+          "bundleId": "bundle-P3",
+          "behaviour": false,
+          "reasons": [
+            "missing/inadequate local observation: forced-limit"
+          ],
+          "synthetic": true
+        }
+      ]
+    }
+  ]
+}
