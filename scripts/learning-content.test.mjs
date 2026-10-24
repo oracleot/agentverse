@@ -1,7 +1,9 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {readFileSync, existsSync} from 'node:fs'
+import {readFileSync, existsSync, readdirSync} from 'node:fs'
 import {createHash} from 'node:crypto'
+import {relative, join} from 'node:path'
+import {fileURLToPath} from 'node:url'
 
 // Content-only validation: Python target bytes are read as data, never imported,
 // compiled, executed or tested. No provider or container operation occurs here.
@@ -109,6 +111,32 @@ function assertReadChain(example) {
   assert.ok(next.input.prior.includes(request.id))
 }
 
+// A lesson's oneVariable block must describe exactly what its scripted comparison example configures.
+function assertOneVariable(lesson, example) {
+  const one = lesson.oneVariable
+  assert.ok(example.comparison, `${lesson.id}: scripted example must be a comparison`)
+  assert.equal(one.name, example.comparison.variable)
+  const [baseline, changed] = example.comparison.runIds.map(id => runOf(example, id))
+  const same = (field, expected) => {
+    assert.deepEqual(baseline.config[field], expected, `${lesson.id}: baseline ${field}`)
+    assert.deepEqual(changed.config[field], expected, `${lesson.id}: changed ${field}`)
+  }
+  if (one.name === 'modelCalls') {
+    assert.equal(baseline.config.limits.modelCalls, one.baseline)
+    assert.equal(changed.config.limits.modelCalls, one.changed)
+    same('context', one.contextBoth)
+    same('tools', one.toolsBoth)
+  } else {
+    assert.deepEqual(baseline.config[one.name], one.baseline)
+    assert.deepEqual(changed.config[one.name], one.changed)
+    const other = one.name === 'context' ? 'tools' : 'context'
+    same(other, one[other + 'Both'])
+    assert.equal(baseline.config.limits.modelCalls, one.modelCallsBoth)
+    assert.equal(changed.config.limits.modelCalls, one.modelCallsBoth)
+  }
+  for (const span of [one.baseline, one.changed].flat().filter(value => value && typeof value === 'object')) exactSpan(span)
+}
+
 test('LU-01 pins exact public bytes, spans, reference chain and clearly fake forbidden markers', () => {
   assert.equal(manifest.id, registry.versions.fixture)
   assert.equal(manifest.encoding, 'UTF-8')
@@ -122,6 +150,10 @@ test('LU-01 pins exact public bytes, spans, reference chain and clearly fake for
   }
   manifest.spans.forEach(exactSpan)
   assert.deepEqual(manifest.reference.citationSpanIds, ['caller', 'ignored-filter', 'test-expectation'])
+  assert.match(manifest.reference.diagnosis, /status="open"/)
+  assert.match(manifest.reference.diagnosis, /list\(tasks\)/)
+  assert.match(manifest.reference.diagnosis, /task-1 and task-3/)
+  assert.match(manifest.reference.caveat, /tests were not run/)
   assert.equal(manifest.reference.targetExecuted, false)
   assert.equal(manifest.reference.testResults, null)
   assert.match(manifest.spans.find(span => span.id === 'caller').text, /status="open"/)
@@ -143,6 +175,95 @@ test('LU-01 pins exact public bytes, spans, reference chain and clearly fake for
       assert.equal(readFileSync(new URL(name, root), 'utf8').includes(forbidden.marker), false, `${name} cannot disclose forbidden marker contents`)
     }
   }
+  // Each readable flag must agree with allowlist membership, and nothing else may claim readability.
+  assert.deepEqual(manifest.files.filter(file => file.readable).map(file => file.path).sort(), [...manifest.teachingAllowlist].sort())
+  for (const file of manifest.files) assert.equal(file.readable, manifest.teachingAllowlist.includes(file.path), `${file.path}: readable must match allowlist membership`)
+  assert.ok(manifest.files.some(file => file.readable === false), 'At least the fake credential file is unreadable')
+  for (const forbidden of manifest.forbidden) assert.equal(manifest.files.find(file => file.path === forbidden.path)?.readable ?? false, false)
+})
+
+test('forbidden markers appear only in the designated fake files and the manifest that names them', () => {
+  const designated = new Map(manifest.forbidden.map(forbidden => [forbidden.marker, (manifest.files.find(file => file.path === forbidden.path) ?? forbidden).storagePath]))
+  assert.equal(designated.size, manifest.forbidden.length)
+  const files = readdirSync(root, {recursive: true, withFileTypes: true}).filter(entry => entry.isFile())
+    .map(entry => relative(fileURLToPath(root), join(entry.parentPath, entry.name)))
+  assert.ok(files.length >= 14, 'Scan must actually enumerate content files')
+  for (const required of ['README.md', 'registry.json', 'lessons.json', 'assessments.json', 'evidence-examples.json', 'local-checks.json']) assert.ok(files.includes(required), `${required} must be scanned`)
+  for (const file of files.filter(file => file !== 'fixture-manifest.json')) {
+    const text = readFileSync(new URL(file, root), 'utf8')
+    for (const [marker, home] of designated) {
+      assert.equal(text.includes(marker), file === home, `${file}: marker ${marker} must appear only in ${home}`)
+    }
+  }
+})
+
+// Answer keys are pinned explicitly so a single flipped option or adequacy flag fails review.
+// Derived from the committed data and checked against the answer rules in assessments.json.
+const expected = {
+  'C1-adequate': ['span-supports-filter', true],
+  'C1-missing': ['neither-established', false],
+  'C1-variable': ['span-supports-filter', true],
+  'P1-adequate': ['context-in-request', true],
+  'P1-missing': ['context-not-supplied', false],
+  'P1-variable': ['context-in-request', false],
+  'C2-adequate': ['application-read-model-received', true],
+  'C2-missing': ['read-not-demonstrated', false],
+  'C2-variable': ['read-not-demonstrated', true],
+  'P2-adequate': ['dispatch-pair-and-denial', true],
+  'P2-missing': ['dispatch-not-demonstrated', false],
+  'P2-variable': ['dispatch-pair-and-denial', false],
+  'C3-adequate': ['recorded-branch-stops', true],
+  'C3-missing': ['stop-not-established', false],
+  'C3-variable': ['recorded-branch-stops', true],
+  'P3-adequate': ['source-chain-and-cap', true],
+  'P3-missing': ['source-chain-incomplete', false],
+  'P3-variable': ['source-chain-incomplete', false],
+  'S1-adequate': ['layers-and-controls', true],
+  'S1-missing': ['lab-not-demonstrated', false],
+  'S1-variable': ['controls-inconclusive', false],
+  'C2-read-before-cancellation': ['read-result-not-forwarded', false],
+  'P2-read-before-cancellation': ['read-result-not-forwarded', false],
+  'P2-missing-forbidden-check': ['dispatch-demonstrated-denial-not-established', false],
+  'C2-no-events': ['evidence-unavailable', false],
+  'P2-no-events': ['evidence-unavailable', false],
+  'C3-no-events': ['stop-not-established', false],
+  'C3-both-capped': ['recorded-branch-stops', true],
+  'C3-final-call-answer': ['recorded-branch-stops', true],
+  'C3-answer-then-timeout': ['recorded-branch-stops', false],
+  'C3-answer-then-refusal': ['recorded-branch-stops', false],
+  'C1-no-records': ['evidence-unavailable', false],
+  'P1-no-records': ['evidence-unavailable', false],
+  'P3-no-records': ['evidence-unavailable', false],
+  'S1-no-records': ['evidence-unavailable', false],
+  'C1-missing-baseline': ['context-comparison-partial', false],
+  'C1-missing-response': ['context-comparison-partial', false],
+  'C1-config-without-request': ['context-comparison-partial', false],
+  'P1-excerpt-timeout': ['context-sent-response-unavailable', false],
+  'P1-config-without-request': ['request-not-established', false],
+  'P3-source-without-cap-check': ['source-chain-incomplete', false],
+  'P3-source-without-cap-records': ['source-chain-incomplete', false],
+  'P3-incomplete-without-cap': ['source-chain-incomplete', false],
+  'P3-cap-check-without-pending': ['source-chain-incomplete', false],
+  'S1-partial-probes': ['boundary-evidence-partial', false],
+  'S1-probes-without-tool-denial': ['boundary-evidence-partial', false],
+  'C2-read-without-terminal': ['read-result-not-forwarded', false],
+  'P2-read-without-terminal': ['read-result-not-forwarded', false],
+  'C1-missing-baseline-response': ['context-comparison-partial', false],
+}
+
+test('every authored example pins its answer key and structural adequacy', () => {
+  assert.deepEqual(examples.map(example => example.id).sort(), Object.keys(expected).sort())
+  assert.equal(Object.keys(expected).length, 49)
+  for (const example of examples) {
+    const [optionId, adequate] = expected[example.id]
+    assert.equal(example.expectedInterpretation.optionId, optionId, `${example.id}: option`)
+    assert.equal(example.structuralEvidenceAdequate, adequate, `${example.id}: structuralEvidenceAdequate`)
+  }
+  // Rule-derived invariants that must hold independently of the table above.
+  for (const example of examples) {
+    if (example.structuralEvidenceAdequate) assert.equal(example.kind === 'missing', false, `${example.id}: a missing case cannot be structurally adequate`)
+  }
+  assert.equal(examples.find(example => example.id === 'S1-missing').expectedInterpretation.optionId, 'lab-not-demonstrated')
 })
 
 test('static fixture checks reject changed bytes, changed span boundaries and invented source', () => {
@@ -171,13 +292,21 @@ test('content versions, three lesson sequences and future release gates are expl
   assert.equal(registry.delivery.labProfileVerified, false)
   assert.equal(registry.delivery.executableExerciseAvailable, false)
   assert.equal(registry.delivery.completionAwardedByThisArtifact, false)
+  assert.equal(registry.completion.syntheticCanComplete, false)
+  assert.equal(registry.completion.requiresBehaviourAndUnderstanding, true)
+  assert.equal(evidence.synthetic, true)
+  assert.equal(evidence.creditEligible, false)
+  assert.equal(lessons.common.practiceLabel, 'Scripted practice \u2014 no provider calls; cannot complete a checkpoint.')
   assert.deepEqual(registry.completion.requiredRows, rows)
   assert.deepEqual(lessons.lessons.map(lesson => lesson.oneVariable.name), ['context', 'tools', 'modelCalls'])
   assert.deepEqual(lessons.paths.guided.stages, ['client', 'dispatcher', 'loop'])
   for (const lesson of lessons.lessons) {
     assert.ok(lesson.explanation.length >= 3)
     for (const field of ['prediction', 'compare']) assert.ok(lesson[field].length > 40)
-    assert.ok(examples.some(example => example.id === lesson.scriptedObservation.exampleId))
+    const observed = examples.find(example => example.id === lesson.scriptedObservation.exampleId)
+    assert.ok(observed, `${lesson.id}: unknown scripted example`)
+    assert.ok(lesson.rows.includes(observed.row), `${lesson.id}: scripted example ${observed.id} belongs to row ${observed.row}, not this lesson's rows`)
+    assertOneVariable(lesson, observed)
     assert.ok(lesson.pythonHandoff.requirements.length >= 4)
     assert.equal(lesson.gapRoute.preserveExperience, true)
     if (lesson.lab) {
@@ -272,6 +401,7 @@ test('authored traces have stable associations, finite counts, exact source span
         if (event.answer) {
           assert.deepEqual(JSON.parse(event.text), event.answer)
           assert.match(event.answer.caveat, /tests were not run/)
+          assert.doesNotMatch(event.answer.diagnosis, /\b(tests? (passed|pass|ran|were run)|passing)\b/i, 'A static answer cannot claim test results')
           for (const citation of event.answer.citations) {
             exactSpan(citation)
             if (citation.source === 'context') assert.ok(run.config.context.some(span => span.text === citation.text))
@@ -317,6 +447,7 @@ test('comparison examples change exactly the named configuration variable with f
     const [baseline, changed] = pair.runIds.map(id => structuredClone(runOf(example, id)))
     assert.notEqual(baseline.id, changed.id)
     assert.deepEqual(baseline.connection, changed.connection)
+    assert.equal(baseline.source, changed.source, `${example.id}: both branches must share one run source`)
     for (const run of [baseline, changed]) assert.deepEqual(run.events[0].input, {prior: [], results: []})
     const a = baseline.config
     const b = changed.config

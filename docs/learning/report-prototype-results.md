@@ -35,7 +35,9 @@ Executed on Node `v24.17.0`:
   completion rows pending because the input was synthetic.
 - The final four accepted example reports were parsed and hashed independently
   with Python `json.dumps(sort_keys=True, ensure_ascii=False, separators=(',',':'))`
-  and the Node canonicalizer. All four fingerprints matched (table below).
+  and the Node canonicalizer. All four fingerprints matched (table below). These
+hashes are a frozen record of the pre-`labId` prototype bytes; PR #6 / LU-02 adds
+`"labId": null` to the examples, which changes their hashes.
 
 The script printed observations and rejection messages; it did not contain a test
 framework or expected-result assertion suite. Results were reviewed against the

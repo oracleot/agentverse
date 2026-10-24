@@ -93,7 +93,11 @@ Run `node --test scripts/learning-content.test.mjs` from the repository root.
 The standard `npm test` includes it. Validation reads target Python only as UTF-8
 data: it never imports, compiles, executes or tests the target. It checks pinned
 bytes/spans/hashes, semantic selector roles and associations, one-variable pairs,
-missing/variable cases, local-check coverage and the disabled S1 gate. Negative
+missing/variable cases, local-check coverage and the disabled S1 gate. It also
+pins every example's answer option and structural-adequacy flag in an explicit
+table, the top-level synthetic/non-credit flags, the practice label, each lesson's
+one-variable block against its comparison example's configuration, and that
+forbidden markers appear only in their designated fake files. Negative
 cases reject changed spans, invented events/checks, unrelated history/pending
 requests and incorrect terminal-reason, cap-position or prevented-action choices.
 

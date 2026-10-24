@@ -37,8 +37,9 @@ provider, storage, lab, shell integration and learner validation remain release 
 ## How to use this map
 
 - Next: publish the prepared implementation backlog after GitHub duplicate/label
-  checks. Both ordinary and network-enabled gh reads failed with an API connection
-  error on 2026-10-24; no remote changes were made. No investigation dependency
+  checks, which have not yet been done (issue publication has not occurred). An
+  earlier attempt on 2026-10-24 failed with an API connection error; that is a
+  historical note, not a current blocker. No investigation dependency
   remains; runtime and learner validation are first-unit implementation work.
 - Dependency lists retain prerequisite links even after those tickets resolve.
 - Each ticket is bounded to one investigation session and produces a linked asset.

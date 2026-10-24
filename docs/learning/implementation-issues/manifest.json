@@ -2,13 +2,13 @@
   "schemaVersion": 1,
   "repository": "oracleot/agentverse",
   "preparedDate": "2026-10-24",
-  "scope": "First-unit implementation and validation only; LU-01 content implemented locally with static authoring validation (shared/learning/unit1/README.md#authoring-validation); complete-unit delivery and runtime validation remain outstanding.",
+  "scope": "First-unit implementation and validation only; LU-01 content committed on branch codex/lu01-versioned-learning-content in PR #7 (https://github.com/oracleot/agentverse/pull/7) with static authoring validation (shared/learning/unit1/README.md#authoring-validation); complete-unit delivery and runtime validation remain outstanding.",
   "publication": {
     "state": "pending",
-    "duplicateCheck": "pending-api-connection",
+    "duplicateCheck": "not-yet-done",
     "canonicalLabelsVerified": false,
     "supportingSourcesRemoteAvailability": "unverified-working-tree-documents",
-    "failure": "error connecting to api.github.com (ordinary and network-enabled gh reads)"
+    "earlierFailure": "2026-10-24: error connecting to api.github.com (ordinary and network-enabled gh reads); historical, not a current blocker"
   },
   "parent": {
     "id": "LU-PARENT",
