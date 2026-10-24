@@ -99,7 +99,8 @@
         "forced"
       ],
       "checkIds": [],
-      "comparisonId": null
+      "comparisonId": null,
+      "labId": null
     }
   ]
 }

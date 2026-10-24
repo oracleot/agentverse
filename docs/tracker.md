@@ -396,13 +396,12 @@ Direction and acceptance criteria: [learning experience rework](learning-rework.
 Resolved investigations: [decision map](learning-decision-map.md). Tickets #1–#6
 are resolved as proposals, including a bounded browser exercise of #6’s three
 disposable layouts. A [sequenced implementation backlog](learning/implementation-backlog.md)
-is prepared locally with its observed corrections. LU-01 content is committed on
-branch `codex/lu01-versioned-learning-content` in
-[PR #7](https://github.com/oracleot/agentverse/pull/7) (open at the time of
-writing), with [static authoring validation](../shared/learning/unit1/README.md#authoring-validation)
+is prepared locally with its observed corrections. LU-01 content is merged to main in
+[PR #7](https://github.com/oracleot/agentverse/pull/7), with [static authoring validation](../shared/learning/unit1/README.md#authoring-validation)
 and its stated limits. LU-02 is implemented in
-[PR #6](https://github.com/oracleot/agentverse/pull/6) (open, not yet merged).
-The GitHub duplicate/label checks and issue publication have not yet been done.
+[PR #6](https://github.com/oracleot/agentverse/pull/6). Next, with LU-01 and LU-02
+done, the tickets whose dependencies are satisfied are LU-03, LU-05, LU-07 and
+LU-13. The GitHub duplicate/label checks and issue publication have not yet been done.
 Actual shell/provider/storage/lab and learner validation remain implementation work;
 no S1 profile is verified.
 Start with one complete unit, from a model call to a bounded file-reading agent,
@@ -417,7 +416,8 @@ and validate its full learning journey before rewriting the rest of the course.
 - [x] Resolve ticket #5's [supplied isolation lab proposal](learning/isolation-lab.md) and [proposed probe descriptor](learning/isolation-lab-profile.proposed.json): bounded offline Docker/CPython lab, candidate setups, explicit enforcement/credential limits, six measured probes, separate approval exercise and release validation gates (2026-10-24). No profile is verified or enabled; unverified lab evidence cannot satisfy S1.
 - [x] Resolve ticket #6’s [editor-to-app journey](learning/editor-app-journey.md) and [browser observations](learning/editor-app-journey-results.md): three disposable layouts, 59 observation records/twelve screenshots, desktop/mobile/keyboard sample flows and six corrections; real services, actual shells/3D and learner validation remain unimplemented (2026-10-24).
 - [x] Prepare the sequenced first-unit implementation backlog: one parent, seventeen implementation/validation issue bodies, dependency manifest and source/correction coverage (2026-10-24).
-- [x] Implement LU-01 versioned content, public fixture and assessment questions (2026-10-24; committed in [PR #7](https://github.com/oracleot/agentverse/pull/7)); see [authoring validation and limits](../shared/learning/unit1/README.md#authoring-validation).
+- [x] Implement LU-01 versioned content, public fixture and assessment questions (2026-10-24; merged to main in [PR #7](https://github.com/oracleot/agentverse/pull/7)); see [authoring validation and limits](../shared/learning/unit1/README.md#authoring-validation).
+- [x] Implement LU-02 report contract, parser and canonical identity (PR #6).
 - [ ] Check existing GitHub issues and canonical labels, then publish/reuse the prepared backlog. Not yet done: no duplicate check, label verification or issue publication has occurred. (Earlier gh reads on 2026-10-24 failed with an API connection error; that is a historical observation, not a current blocker.)
 - [ ] Build the first complete unit against the brief's acceptance criteria.
 - [ ] Validate the unit with beginner and experienced learners, including the editor-to-app journey.
@@ -521,6 +521,6 @@ static validation scope and limits. No target Python execution/import/tests, pro
 lab probes occurred. Executable exercises, report/assessment runtime, app
 integration, verified providers/storage/lab and learner validation remain later
 tasks; S1 stays disabled and this does not complete the unit. The work is now
-committed on `codex/lu01-versioned-learning-content` and open as
+committed on `codex/lu01-versioned-learning-content` and merged as
 [PR #7](https://github.com/oracleot/agentverse/pull/7). No issue publication
 occurred.

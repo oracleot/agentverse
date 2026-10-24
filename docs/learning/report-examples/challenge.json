@@ -607,7 +607,8 @@
         "check-history-preserved",
         "check-history-removed"
       ],
-      "comparisonId": null
+      "comparisonId": null,
+      "labId": null
     },
     {
       "id": "bundle-P3",
@@ -631,7 +632,8 @@
         "check-history-preserved",
         "check-history-removed"
       ],
-      "comparisonId": null
+      "comparisonId": null,
+      "labId": null
     }
   ]
 }
