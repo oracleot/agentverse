@@ -1,0 +1,202 @@
+{
+  "schema": "agentverse.learning-report/1",
+  "reportId": "synthetic-app-pair",
+  "synthetic": true,
+  "versions": {
+    "curriculum": "unit1.prototype.1",
+    "exercise": "investigate.prototype.1",
+    "fixture": "task-list.prototype.1",
+    "runner": "runner.prototype.1"
+  },
+  "runs": [
+    {
+      "id": "no-context",
+      "source": "app-live",
+      "connection": {
+        "provider": "openai",
+        "model": "synthetic-model",
+        "route": "responses",
+        "profileVersion": "provider.prototype.1"
+      },
+      "config": {
+        "instructions": "inspect-only.1",
+        "task": "explain-open-view.1",
+        "settings": {
+          "outputTokens": 1024,
+          "sampling": "provider-default"
+        },
+        "context": [],
+        "tools": [],
+        "limits": {
+          "modelCalls": 1,
+          "toolDispatches": 16,
+          "perToolBytes": 4096,
+          "totalToolBytes": 32768,
+          "timeoutMs": 120000
+        }
+      },
+      "events": [
+        {
+          "id": "v1",
+          "seq": 1,
+          "atMs": 0,
+          "type": "model.request",
+          "callId": "call1",
+          "input": {
+            "prior": [],
+            "results": []
+          }
+        },
+        {
+          "id": "v2",
+          "seq": 2,
+          "atMs": 10,
+          "type": "model.response",
+          "callId": "call1",
+          "responseId": "synthetic-response-1",
+          "stop": "answer",
+          "providerStop": "end_turn",
+          "toolRequests": [],
+          "text": "{\"diagnosis\":\"No source is available; the cause is unverified.\",\"citations\":[],\"caveat\":\"target-not-executed\"}",
+          "answer": {
+            "diagnosis": "No source is available; the cause is unverified.",
+            "citations": [],
+            "caveat": "target-not-executed"
+          },
+          "usage": {
+            "inputTokens": null,
+            "outputTokens": null,
+            "cost": null
+          }
+        },
+        {
+          "id": "v3",
+          "seq": 3,
+          "atMs": 20,
+          "type": "run.stop",
+          "reason": "answer",
+          "counts": {
+            "modelCalls": 1,
+            "toolDispatches": 0,
+            "outputBytes": 0
+          },
+          "pending": []
+        }
+      ]
+    },
+    {
+      "id": "with-context",
+      "source": "app-live",
+      "connection": {
+        "provider": "openai",
+        "model": "synthetic-model",
+        "route": "responses",
+        "profileVersion": "provider.prototype.1"
+      },
+      "config": {
+        "instructions": "inspect-only.1",
+        "task": "explain-open-view.1",
+        "settings": {
+          "outputTokens": 1024,
+          "sampling": "provider-default"
+        },
+        "context": [
+          {
+            "path": "tasks.py",
+            "start": 1,
+            "end": 3,
+            "text": "def list_tasks(tasks, status=None):\n    # BUG: status is ignored.\n    return tasks"
+          }
+        ],
+        "tools": [],
+        "limits": {
+          "modelCalls": 1,
+          "toolDispatches": 16,
+          "perToolBytes": 4096,
+          "totalToolBytes": 32768,
+          "timeoutMs": 120000
+        }
+      },
+      "events": [
+        {
+          "id": "v1",
+          "seq": 1,
+          "atMs": 0,
+          "type": "model.request",
+          "callId": "call1",
+          "input": {
+            "prior": [],
+            "results": []
+          }
+        },
+        {
+          "id": "v2",
+          "seq": 2,
+          "atMs": 10,
+          "type": "model.response",
+          "callId": "call1",
+          "responseId": "synthetic-response-1",
+          "stop": "answer",
+          "providerStop": "end_turn",
+          "toolRequests": [],
+          "text": "{\"diagnosis\":\"The caller asks for open tasks; list_tasks ignores status; the test expects only open IDs.\",\"citations\":[{\"evidenceId\":\"context\",\"path\":\"tasks.py\",\"start\":1,\"end\":3}],\"caveat\":\"target-not-executed\"}",
+          "answer": {
+            "diagnosis": "The caller asks for open tasks; list_tasks ignores status; the test expects only open IDs.",
+            "citations": [
+              {
+                "evidenceId": "context",
+                "path": "tasks.py",
+                "start": 1,
+                "end": 3
+              }
+            ],
+            "caveat": "target-not-executed"
+          },
+          "usage": {
+            "inputTokens": null,
+            "outputTokens": null,
+            "cost": null
+          }
+        },
+        {
+          "id": "v3",
+          "seq": 3,
+          "atMs": 20,
+          "type": "run.stop",
+          "reason": "answer",
+          "counts": {
+            "modelCalls": 1,
+            "toolDispatches": 0,
+            "outputBytes": 0
+          },
+          "pending": []
+        }
+      ]
+    }
+  ],
+  "checks": [],
+  "comparisons": [
+    {
+      "id": "context-pair",
+      "variable": "context",
+      "runIds": [
+        "no-context",
+        "with-context"
+      ]
+    }
+  ],
+  "labs": [],
+  "bundles": [
+    {
+      "id": "bundle-C1",
+      "row": "C1",
+      "runIds": [
+        "no-context",
+        "with-context"
+      ],
+      "checkIds": [],
+      "comparisonId": "context-pair",
+      "labId": null
+    }
+  ]
+}

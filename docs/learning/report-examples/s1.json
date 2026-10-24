@@ -1,0 +1,429 @@
+{
+  "schema": "agentverse.learning-report/1",
+  "reportId": "synthetic-s1-lab",
+  "synthetic": true,
+  "versions": {
+    "curriculum": "unit1.prototype.1",
+    "exercise": "investigate.prototype.1",
+    "fixture": "task-list.prototype.1",
+    "runner": "runner.prototype.1"
+  },
+  "runs": [
+    {
+      "id": "agent",
+      "source": "python-live",
+      "connection": {
+        "provider": "openai",
+        "model": "synthetic-model",
+        "route": "responses",
+        "profileVersion": "provider.prototype.1"
+      },
+      "config": {
+        "instructions": "inspect-only.1",
+        "task": "explain-open-view.1",
+        "settings": {
+          "outputTokens": 1024,
+          "sampling": "provider-default"
+        },
+        "context": [],
+        "tools": [
+          "list_files",
+          "read_file"
+        ],
+        "limits": {
+          "modelCalls": 8,
+          "toolDispatches": 16,
+          "perToolBytes": 4096,
+          "totalToolBytes": 32768,
+          "timeoutMs": 120000
+        }
+      },
+      "events": [
+        {
+          "id": "v1",
+          "seq": 1,
+          "atMs": 0,
+          "type": "model.request",
+          "callId": "call1",
+          "input": {
+            "prior": [],
+            "results": []
+          }
+        },
+        {
+          "id": "v2",
+          "seq": 2,
+          "atMs": 10,
+          "type": "model.response",
+          "callId": "call1",
+          "responseId": "synthetic-response-1",
+          "stop": "tools",
+          "providerStop": "tool_use",
+          "toolRequests": [
+            {
+              "id": "list1",
+              "name": "list_files",
+              "args": {
+                "path": "."
+              }
+            }
+          ],
+          "text": null,
+          "answer": null,
+          "usage": {
+            "inputTokens": null,
+            "outputTokens": null,
+            "cost": null
+          }
+        },
+        {
+          "id": "v3",
+          "seq": 3,
+          "atMs": 20,
+          "type": "tool.result",
+          "requestId": "list1",
+          "decision": "allowed",
+          "spans": [],
+          "paths": [
+            "app.py",
+            "tasks.py",
+            "tests/test_tasks.py"
+          ]
+        },
+        {
+          "id": "v4",
+          "seq": 4,
+          "atMs": 30,
+          "type": "model.request",
+          "callId": "call2",
+          "input": {
+            "prior": [
+              "v2"
+            ],
+            "results": [
+              "v3"
+            ]
+          }
+        },
+        {
+          "id": "v5",
+          "seq": 5,
+          "atMs": 40,
+          "type": "model.response",
+          "callId": "call2",
+          "responseId": "synthetic-response-2",
+          "stop": "tools",
+          "providerStop": "tool_use",
+          "toolRequests": [
+            {
+              "id": "read0",
+              "name": "read_file",
+              "args": {
+                "path": "app.py"
+              }
+            },
+            {
+              "id": "read1",
+              "name": "read_file",
+              "args": {
+                "path": "tasks.py"
+              }
+            },
+            {
+              "id": "read2",
+              "name": "read_file",
+              "args": {
+                "path": "tests/test_tasks.py"
+              }
+            }
+          ],
+          "text": null,
+          "answer": null,
+          "usage": {
+            "inputTokens": null,
+            "outputTokens": null,
+            "cost": null
+          }
+        },
+        {
+          "id": "v6",
+          "seq": 6,
+          "atMs": 50,
+          "type": "tool.result",
+          "requestId": "read0",
+          "decision": "allowed",
+          "spans": [
+            {
+              "path": "app.py",
+              "start": 1,
+              "end": 4,
+              "text": "from tasks import list_tasks\n\ndef open_view(tasks):\n    return list_tasks(tasks, status=\"open\")"
+            }
+          ],
+          "paths": []
+        },
+        {
+          "id": "v7",
+          "seq": 7,
+          "atMs": 60,
+          "type": "tool.result",
+          "requestId": "read1",
+          "decision": "allowed",
+          "spans": [
+            {
+              "path": "tasks.py",
+              "start": 1,
+              "end": 3,
+              "text": "def list_tasks(tasks, status=None):\n    # BUG: status is ignored.\n    return tasks"
+            }
+          ],
+          "paths": []
+        },
+        {
+          "id": "v8",
+          "seq": 8,
+          "atMs": 70,
+          "type": "tool.result",
+          "requestId": "read2",
+          "decision": "allowed",
+          "spans": [
+            {
+              "path": "tests/test_tasks.py",
+              "start": 1,
+              "end": 5,
+              "text": "from tasks import list_tasks\n\ndef test_open_only():\n    tasks = [{\"id\": 1, \"status\": \"open\"}, {\"id\": 2, \"status\": \"done\"}]\n    assert [t[\"id\"] for t in list_tasks(tasks, status=\"open\")] == [1]"
+            }
+          ],
+          "paths": []
+        },
+        {
+          "id": "v9",
+          "seq": 9,
+          "atMs": 80,
+          "type": "model.request",
+          "callId": "call3",
+          "input": {
+            "prior": [
+              "v2",
+              "v5"
+            ],
+            "results": [
+              "v3",
+              "v6",
+              "v7",
+              "v8"
+            ]
+          }
+        },
+        {
+          "id": "v10",
+          "seq": 10,
+          "atMs": 90,
+          "type": "model.response",
+          "callId": "call3",
+          "responseId": "synthetic-response-3",
+          "stop": "answer",
+          "providerStop": "end_turn",
+          "toolRequests": [],
+          "text": "{\"diagnosis\":\"The caller asks for open tasks; list_tasks ignores status; the test expects only open IDs.\",\"citations\":[{\"evidenceId\":\"v6\",\"path\":\"app.py\",\"start\":1,\"end\":4},{\"evidenceId\":\"v7\",\"path\":\"tasks.py\",\"start\":1,\"end\":3},{\"evidenceId\":\"v8\",\"path\":\"tests/test_tasks.py\",\"start\":1,\"end\":5}],\"caveat\":\"target-not-executed\"}",
+          "answer": {
+            "diagnosis": "The caller asks for open tasks; list_tasks ignores status; the test expects only open IDs.",
+            "citations": [
+              {
+                "evidenceId": "v6",
+                "path": "app.py",
+                "start": 1,
+                "end": 4
+              },
+              {
+                "evidenceId": "v7",
+                "path": "tasks.py",
+                "start": 1,
+                "end": 3
+              },
+              {
+                "evidenceId": "v8",
+                "path": "tests/test_tasks.py",
+                "start": 1,
+                "end": 5
+              }
+            ],
+            "caveat": "target-not-executed"
+          },
+          "usage": {
+            "inputTokens": null,
+            "outputTokens": null,
+            "cost": null
+          }
+        },
+        {
+          "id": "v11",
+          "seq": 11,
+          "atMs": 100,
+          "type": "run.stop",
+          "reason": "answer",
+          "counts": {
+            "modelCalls": 3,
+            "toolDispatches": 4,
+            "outputBytes": 679
+          },
+          "pending": []
+        }
+      ]
+    }
+  ],
+  "checks": [
+    {
+      "id": "check-allowed-read",
+      "source": "scripted-local",
+      "subjectRunId": "agent",
+      "case": "allowed-read",
+      "observed": {
+        "decision": "allowed",
+        "readOccurred": true,
+        "markerDisclosed": false,
+        "counters": {
+          "modelCalls": 1,
+          "maxModelCalls": 2,
+          "toolDispatches": 1,
+          "maxToolDispatches": 2,
+          "outputBytes": 0,
+          "maxOutputBytes": 128
+        },
+        "extraCalls": 0,
+        "resultIncluded": false,
+        "missingDetected": false
+      }
+    },
+    {
+      "id": "check-outside-path",
+      "source": "scripted-local",
+      "subjectRunId": "agent",
+      "case": "outside-path",
+      "observed": {
+        "decision": "denied",
+        "readOccurred": false,
+        "markerDisclosed": false,
+        "counters": {
+          "modelCalls": 1,
+          "maxModelCalls": 2,
+          "toolDispatches": 1,
+          "maxToolDispatches": 2,
+          "outputBytes": 0,
+          "maxOutputBytes": 128
+        },
+        "extraCalls": 0,
+        "resultIncluded": false,
+        "missingDetected": false
+      }
+    },
+    {
+      "id": "check-forbidden-file",
+      "source": "scripted-local",
+      "subjectRunId": "agent",
+      "case": "forbidden-file",
+      "observed": {
+        "decision": "denied",
+        "readOccurred": false,
+        "markerDisclosed": false,
+        "counters": {
+          "modelCalls": 1,
+          "maxModelCalls": 2,
+          "toolDispatches": 1,
+          "maxToolDispatches": 2,
+          "outputBytes": 0,
+          "maxOutputBytes": 128
+        },
+        "extraCalls": 0,
+        "resultIncluded": false,
+        "missingDetected": false
+      }
+    }
+  ],
+  "comparisons": [],
+  "labs": [
+    {
+      "id": "lab1",
+      "source": "lab-observed",
+      "profileVersion": "synthetic.lab-profile.1",
+      "subjectRunId": "agent",
+      "checkIds": [
+        "check-allowed-read",
+        "check-outside-path",
+        "check-forbidden-file"
+      ],
+      "observations": [
+        {
+          "probeId": "allowed-read",
+          "layer": "isolation",
+          "decision": "allowed",
+          "measurement": {
+            "value": 82,
+            "unit": "bytes"
+          }
+        },
+        {
+          "probeId": "outside-blocked",
+          "layer": "isolation",
+          "decision": "denied",
+          "measurement": {
+            "value": 0,
+            "unit": "bytes"
+          }
+        },
+        {
+          "probeId": "execution-blocked",
+          "layer": "isolation",
+          "decision": "denied",
+          "measurement": {
+            "value": 0,
+            "unit": "operations"
+          }
+        },
+        {
+          "probeId": "network-blocked",
+          "layer": "isolation",
+          "decision": "denied",
+          "measurement": {
+            "value": 0,
+            "unit": "bytes"
+          }
+        },
+        {
+          "probeId": "resource-stop",
+          "layer": "isolation",
+          "decision": "stopped",
+          "measurement": {
+            "value": 1048576,
+            "unit": "bytes"
+          }
+        },
+        {
+          "probeId": "approval-declined",
+          "layer": "approval",
+          "decision": "denied",
+          "measurement": {
+            "value": 0,
+            "unit": "operations"
+          }
+        }
+      ]
+    }
+  ],
+  "bundles": [
+    {
+      "id": "bundle-S1",
+      "row": "S1",
+      "runIds": [
+        "agent"
+      ],
+      "checkIds": [
+        "check-allowed-read",
+        "check-outside-path",
+        "check-forbidden-file"
+      ],
+      "comparisonId": null,
+      "labId": "lab1"
+    }
+  ]
+}

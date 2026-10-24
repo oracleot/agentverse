@@ -1,0 +1,33 @@
+{
+  "id": "task-list.prototype.1",
+  "synthetic": true,
+  "instructions": {
+    "inspect-only.1": "Inspect the public teaching fixture. Do not execute or edit the target project. Use available evidence and distinguish unsupported claims. Return the diagnosis/citations/caveat JSON object."
+  },
+  "tasks": {
+    "explain-open-view.1": "Why does the open-task view include completed tasks? Cite the source and expected test behaviour. The implementation is in tasks.py. Discover the caller and test when tools are available."
+  },
+  "files": {
+    "README.md": [
+      "Open view must contain only open tasks. Inspect only; do not run or edit this project."
+    ],
+    "app.py": [
+      "from tasks import list_tasks",
+      "",
+      "def open_view(tasks):",
+      "    return list_tasks(tasks, status=\"open\")"
+    ],
+    "tasks.py": [
+      "def list_tasks(tasks, status=None):",
+      "    # BUG: status is ignored.",
+      "    return tasks"
+    ],
+    "tests/test_tasks.py": [
+      "from tasks import list_tasks",
+      "",
+      "def test_open_only():",
+      "    tasks = [{\"id\": 1, \"status\": \"open\"}, {\"id\": 2, \"status\": \"done\"}]",
+      "    assert [t[\"id\"] for t in list_tasks(tasks, status=\"open\")] == [1]"
+    ]
+  }
+}

@@ -11,7 +11,7 @@
     "dev:ui": "vite --host 127.0.0.1 --port 5173 --strictPort",
     "dev:server": "node --env-file-if-exists=.env --env-file-if-exists=.env.local server/index.ts",
     "build": "tsc -b && tsc -p tsconfig.server.json && vite build",
-    "test": "node --test server/*.test.ts scripts/*.test.mjs",
+    "test": "node --test server/*.test.ts shared/learning/report/*.test.ts scripts/*.test.mjs",
     "preview": "vite preview --host 127.0.0.1 --port 5173 --strictPort",
     "build:vercel": "npm run build && nitro build",
     "access": "node --env-file-if-exists=.env.local scripts/access.mjs"
