@@ -1,0 +1,297 @@
+{
+  "kind": "disposable-ui-browser-observations",
+  "sessionDate": "2026-10-24",
+  "url": "http://127.0.0.1:5174/?prototype=journey",
+  "browser": "ChatGPT in-app browser",
+  "viewports": [
+    {
+      "width": 1019,
+      "height": 853,
+      "kind": "default"
+    },
+    {
+      "width": 1280,
+      "height": 900,
+      "kind": "desktop override"
+    },
+    {
+      "width": 390,
+      "height": 844,
+      "kind": "mobile override"
+    },
+    {
+      "width": 320,
+      "height": 780,
+      "kind": "narrow override"
+    }
+  ],
+  "scope": "Standalone bundled React prototype only; provider, import, profile, second-device, save, lab and shell data/transitions are sample fixtures. No real completion awarded.",
+  "networkInspection": "Not instrumented",
+  "consoleWarningsAndErrors": [],
+  "observations": [
+    {
+      "scenario": "beginner-reading-prediction",
+      "state": "Browser tab: 3, Title: \"AgentVerse learning journey — disposable prototype\", URL: \"http://127.0.0.1:5174/?prototype=journey&variant=A\".\nThere has been no change in the accessibility tree.\nThe focused UI element is 56 heading Predict before you observe., Value: 1",
+      "note": "Reading shows no office; empty prediction disables action; activity heading receives focus."
+    },
+    {
+      "scenario": "scripted-observation",
+      "state": "Browser tab: 3, Title: \"AgentVerse learning journey — disposable prototype\", URL: \"http://127.0.0.1:5174/?prototype=journey&variant=A\".\nThere has been no change in the accessibility tree.\nThe focused UI element is 56 heading Watch one assistant work., Value: 1"
+    },
+    {
+      "scenario": "context-comparison",
+      "state": "Browser tab: 3, Title: \"AgentVerse learning journey — disposable prototype\", URL: \"http://127.0.0.1:5174/?prototype=journey&variant=A\".\nThe following is a diff from the previous accessibility tree with ~ and + representing changed and added elements, respectively. Removed elements are summarized by ID range.\n~\t\t\t105 text entry area (settable) Explain the difference, Value: The excerpt supports the ignored-filter claim; the baseline has no source.\nThe focused UI element is 105 text entry area (settable) Explain the difference, Value: The excerpt supports the ignored-filter claim; the baseline has no source."
+    },
+    {
+      "scenario": "variant-b-preserves-state",
+      "state": "Browser tab: 3, Title: \"AgentVerse learning journey — disposable prototype\", URL: \"http://127.0.0.1:5174/?prototype=journey&variant=B\".\n0 AXWebArea AgentVerse learning journey — disposable prototype, URL: 127.0.0.1:5174/?prototype=journey&variant=B\n\t1 container root\n\t\t2 text DISPOSABLE PROTOTYPE · synthetic reports, provider responses, saves and device transitions · no credit or real service calls\n\t\t3 container\n\t\t\t4 text ◈ AgentVerse\n\t\t\t5 container App modes\n\t\t\t\t6 checkbox Learn, Value: 1\n\t\t\t\t7 checkbox Simulate, Value: 0\n\t\t\t\t8 checkbox Live, Value: 0\n\t\t\t9 button Classic shell preview\n\t\t108 container\n\t\t\t109 text 01 / Foundations →  Compare\n\t\t110 button (collapsed) Jump to an activity, Secondary Actions: Expand\n\t\t\t111 text Jump to an activity\n\t\t54 container\n\t\t\t55 text UNIT 01 / FROM CALL TO BOUNDED AGENT ·  COMPARE\n\t\t\t56 heading Change context. Keep everything else fixed., Value: 1\n\t\t\t\t57 text Change context. Keep everything else fixed.\n\t\t\t95 checkbox (settable, integer) Description: Supply the public tasks.py excerpt, Value: 1\n\t\t\t96 text Only context changes. Both branches start with fresh history; all other settings stay fixed.\n\t\t\t97 button Rerun scripted comparison\n\t\t\t98 heading Without context, Value: 3\n\t\t\t\t99 text Without context\n\t\t\t100 text “Perhaps the view caches tasks.” No supplied source supports this.\n\t\t\t101 heading With context, Value: 3\n\t\t\t\t102 text With context\n\t\t\t103 text “The status argument is ignored.” The supplied excerpt makes this claim inspectable.\n\t\t\t104 text Explain the difference\n\t\t\t105 text entry area (settable) Explain the difference, Value: The excerpt supports the ignored-filter claim; the baseline has no source.\n\t\t\t106 text Practice only; C1 remains pending.\n\t\t\t107 button Prepare the live comparison\n\t\t112 container\n\t\t\t113 button Previous activity\n\t\t\t114 text 5  /  13  activities ·  Device-only practice (sample)\n\t\t\t115 button Next activity\n\t\t88 button (collapsed) Prototype state (all sample; refresh resets), Secondary Actions: Expand\n\t\t\t89 text Prototype state (all sample; refresh resets)\n\t\t90 container Prototype variants\n\t\t\t91 button ← Previous variant\n\t\t\t92 container\n\t\t\t\t93 text B  —  Focused trail\n\t\t\t94 button Next variant →\n\nThe focused UI element is 94 button Next variant →"
+    },
+    {
+      "scenario": "provider-selection-OpenAI",
+      "state": "Browser tab: 3, Title: \"AgentVerse learning journey — disposable prototype\", URL: \"http://127.0.0.1:5174/?prototype=journey&variant=A\".\nThere has been no change in the accessibility tree.\nThe focused UI element is 56 heading Connect before a live checkpoint., Value: 1"
+    },
+    {
+      "scenario": "provider-selection-OpenRouter",
+      "state": "Browser tab: 3, Title: \"AgentVerse learning journey — disposable prototype\", URL: \"http://127.0.0.1:5174/?prototype=journey&variant=A\".\nThe following is a diff from the previous accessibility tree with ~ and + representing changed and added elements, respectively. Removed elements are summarized by ID range.\n~\t\t\t140 pop up button (collapsed, settable) Provider, Value: OpenRouter, Secondary Actions: Expand\n~\t\t\t\t\t142 OpenAI\n~\t\t\t\t\t143 (selected) OpenRouter\nThe focused UI element is 56 heading Connect before a live checkpoint., Value: 1"
+    },
+    {
+      "scenario": "provider-selection-Anthropic",
+      "state": "Browser tab: 3, Title: \"AgentVerse learning journey — disposable prototype\", URL: \"http://127.0.0.1:5174/?prototype=journey&variant=A\".\nThe following is a diff from the previous accessibility tree with ~ and + representing changed and added elements, respectively. Removed elements are summarized by ID range.\n~\t\t\t140 pop up button (collapsed, settable) Provider, Value: Anthropic, Secondary Actions: Expand\n~\t\t\t\t\t143 OpenRouter\n~\t\t\t\t\t144 (selected) Anthropic\nThe focused UI element is 56 heading Connect before a live checkpoint., Value: 1"
+    },
+    {
+      "scenario": "provider-selection-MiniMax",
+      "state": "Browser tab: 3, Title: \"AgentVerse learning journey — disposable prototype\", URL: \"http://127.0.0.1:5174/?prototype=journey&variant=A\".\nThe following is a diff from the previous accessibility tree with ~ and + representing changed and added elements, respectively. Removed elements are summarized by ID range.\n~\t\t\t140 pop up button (collapsed, settable) Provider, Value: MiniMax, Secondary Actions: Expand\n~\t\t\t\t\t144 Anthropic\n~\t\t\t\t\t145 (selected) MiniMax\nThe focused UI element is 56 heading Connect before a live checkpoint., Value: 1"
+    },
+    {
+      "scenario": "provider-selection-Moonshot",
+      "state": "Browser tab: 3, Title: \"AgentVerse learning journey — disposable prototype\", URL: \"http://127.0.0.1:5174/?prototype=journey&variant=A\".\nThe following is a diff from the previous accessibility tree with ~ and + representing changed and added elements, respectively. Removed elements are summarized by ID range.\n~\t\t\t140 pop up button (collapsed, settable) Provider, Value: Moonshot, Secondary Actions: Expand\n~\t\t\t\t\t145 MiniMax\n~\t\t\t\t\t146 (selected) Moonshot\nThe focused UI element is 56 heading Connect before a live checkpoint., Value: 1"
+    },
+    {
+      "scenario": "provider-capability-block",
+      "state": "Browser tab: 3, Title: \"AgentVerse learning journey — disposable prototype\", URL: \"http://127.0.0.1:5174/?prototype=journey&variant=A\".\n0 AXWebArea AgentVerse learning journey — disposable prototype, URL: 127.0.0.1:5174/?prototype=journey&variant=A\n\t1 container root\n\t\t2 text DISPOSABLE PROTOTYPE · synthetic reports, provider responses, saves and device transitions · no credit or real service calls\n\t\t3 container\n\t\t\t4 text ◈ AgentVerse\n\t\t\t5 container App modes\n\t\t\t\t6 checkbox Learn, Value: 1\n\t\t\t\t7 checkbox Simulate, Value: 0\n\t\t\t\t8 checkbox Live, Value: 0\n\t\t\t9 button Classic shell preview\n\t\t95 container\n\t\t\t96 text THE LEARNING NOTEBOOK\n\t\t\t97 heading 01 / Foundations, Value: 2\n\t\t\t\t98 text 01 / Foundations\n\t\t\t99 container Unit activities\n\t\t\t\t100 button 01 Entry\n\t\t\t\t\t101 text 01\n\t\t\t\t\t102 text Entry\n\t\t\t\t103 button 02 Read\n\t\t\t\t\t104 text 02\n\t\t\t\t\t105 text Read\n\t\t\t\t106 button 03 Predict\n\t\t\t\t\t107 text 03\n\t\t\t\t\t108 text Predict\n\t\t\t\t109 button 04 Observe\n\t\t\t\t\t110 text 04\n\t\t\t\t\t111 text Observe\n\t\t\t\t112 button 05 Compare\n\t\t\t\t\t113 text 05\n\t\t\t\t\t114 text Compare\n\t\t\t\t115 button 06 Provider\n\t\t\t\t\t116 text 06\n\t\t\t\t\t117 text Provider\n\t\t\t\t118 button 07 Editor\n\t\t\t\t\t119 text 07\n\t\t\t\t\t120 text Editor\n\t\t\t\t121 button 08 Import\n\t\t\t\t\t122 text 08\n\t\t\t\t\t123 text Import\n\t\t\t\t124 button 09 Feedback\n\t\t\t\t\t125 text 09\n\t\t\t\t\t126 text Feedback\n\t\t\t\t127 button 10 Replay\n\t\t\t\t\t128 text 10\n\t\t\t\t\t129 text Replay\n\t\t\t\t130 button 11 Check\n\t\t\t\t\t131 text 11\n\t\t\t\t\t132 text Check\n\t\t\t\t133 button 12 Lab\n\t\t\t\t\t134 text 12\n\t\t\t\t\t135 text Lab\n\t\t\t\t136 button 13 Profile\n\t\t\t\t\t137 text 13\n\t\t\t\t\t138 text Profile\n\t\t54 container\n\t\t\t55 text UNIT 01 / FROM CALL TO BOUNDED AGENT ·  PROVIDER\n\t\t\t56 heading Connect before a live checkpoint., Value: 1\n\t\t\t\t57 text Connect before a live checkpoint.\n\t\t\t139 text Profile access and model access are separate. Do not enter credentials here; this is a simulation. Provider\n\t\t\t140 pop up button (collapsed, settable) Provider, Value: Moonshot, Secondary Actions: Expand\n\t\t\t\t141 menu\n\t\t\t\t\t142 OpenAI\n\t\t\t\t\t143 OpenRouter\n\t\t\t\t\t144 Anthropic\n\t\t\t\t\t145 MiniMax\n\t\t\t\t\t146 (selected) Moonshot\n\t\t\t147 text Candidate model: sample-model · runtime capabilities unverified. Usage / cost: unknown. Unverified model/route: paid action blocked\n\t\t\t148 button Simulate capability unavailable\n\t\t\t149 button Simulate provider authentication failure\n\t\t\t150 button Simulate verified setup\n\t\t\t151 button (disabled) Simulate live comparison result\n\t\t\t152 button Retry deliberately (sample)\n\t\t\t153 button Continue to Python\n\t\t154 container\n\t\t\t155 text ONE EVOLVING PYTHON PROJECT\n\t\t\t156 heading Why are completed tasks still visible?, Value: 3\n\t\t\t\t157 text Why are completed tasks still visible?\n\t\t\t158 text Investigate the caller, the filter and the test expectation. Read source as evidence. Do not execute or edit the target project.\n\t\t\t159 heading Unit checkpoints, Value: 3\n\t\t\t\t160 text Unit checkpoints\n\t\t\t161 text Actual completion: 0 / 7. Synthetic UI never awards credit.\n\t\t\t162 text C1\n\t\t\t163 text Pending\n\t\t\t164 text P1\n\t\t\t165 text Pending\n\t\t\t166 text C2\n\t\t\t167 text Pending\n\t\t\t168 text P2\n\t\t\t169 text Pending\n\t\t\t170 text C3\n\t\t\t171 text Pending\n\t\t\t172 text P3\n\t\t\t173 text Pending\n\t\t\t174 text S1\n\t\t\t175 text Pending · lab release required\n\t\t88 button (collapsed) Prototype state (all sample; refresh resets), Secondary Actions: Expand\n\t\t\t89 text Prototype state (all sample; refresh resets)\n\t\t90 container Prototype variants\n\t\t\t91 button ← Previous variant\n\t\t\t92 container\n\t\t\t\t93 text A  —  Lesson notebook\n\t\t\t94 button Next variant →\n\nThe focused UI element is 148 button Simulate capability unavailable"
+    },
+    {
+      "scenario": "provider-authentication-unavailable",
+      "state": "Browser tab: 3, Title: \"AgentVerse learning journey — disposable prototype\", URL: \"http://127.0.0.1:5174/?prototype=journey&variant=A\".\nThere has been no change in the accessibility tree.\nThe focused UI element is 149 button Simulate provider authentication failure"
+    },
+    {
+      "scenario": "sample-live-comparison",
+      "state": "Browser tab: 3, Title: \"AgentVerse learning journey — disposable prototype\", URL: \"http://127.0.0.1:5174/?prototype=journey&variant=A\".\nThere has been no change in the accessibility tree.\nThe focused UI element is 151 button Simulate live comparison result"
+    },
+    {
+      "scenario": "editor-handoff-bookmark",
+      "state": "Browser tab: 3, Title: \"AgentVerse learning journey — disposable prototype\", URL: \"http://127.0.0.1:5174/?prototype=journey&variant=A\".\nThere has been no change in the accessibility tree.\nThe focused UI element is 194 button Save handoff bookmark (sample)"
+    },
+    {
+      "scenario": "editor-unsaved-handoff",
+      "state": "Browser tab: 3, Title: \"AgentVerse learning journey — disposable prototype\", URL: \"http://127.0.0.1:5174/?prototype=journey&variant=A\".\nThere has been no change in the accessibility tree.\nThe focused UI element is 195 button Simulate unsaved handoff"
+    },
+    {
+      "scenario": "profile-connect-from-import",
+      "state": "Browser tab: 3, Title: \"AgentVerse learning journey — disposable prototype\", URL: \"http://127.0.0.1:5174/?prototype=journey&variant=A\".\nThere has been no change in the accessibility tree.\nThe focused UI element is 177 button Connect sample profile"
+    },
+    {
+      "scenario": "invalid-report-rejected",
+      "state": "Browser tab: 3, Title: \"AgentVerse learning journey — disposable prototype\", URL: \"http://127.0.0.1:5174/?prototype=journey&variant=A\".\nThere has been no change in the accessibility tree.\nThe focused UI element is 178 button Try invalid report sample"
+    },
+    {
+      "scenario": "local-preview-before-import",
+      "state": "Browser tab: 3, Title: \"AgentVerse learning journey — disposable prototype\", URL: \"http://127.0.0.1:5174/?prototype=journey&variant=A\".\nThere has been no change in the accessibility tree.\nThe focused UI element is 179 button Preview challenge sample"
+    },
+    {
+      "scenario": "partial-challenge-feedback",
+      "state": "Browser tab: 3, Title: \"AgentVerse learning journey — disposable prototype\", URL: \"http://127.0.0.1:5174/?prototype=journey&variant=A\".\nThere has been no change in the accessibility tree.\nThe focused UI element is 56 heading Your challenge showed part of the picture., Value: 1"
+    },
+    {
+      "scenario": "wrong-understanding-same-evidence-retry",
+      "state": "Browser tab: 3, Title: \"AgentVerse learning journey — disposable prototype\", URL: \"http://127.0.0.1:5174/?prototype=journey&variant=A\".\nThere has been no change in the accessibility tree.\nThe focused UI element is 182 button Submit sample interpretation"
+    },
+    {
+      "scenario": "replay-event-selection",
+      "state": "Browser tab: 3, Title: \"AgentVerse learning journey — disposable prototype\", URL: \"http://127.0.0.1:5174/?prototype=journey&variant=A\".\nThere has been no change in the accessibility tree.\nThe focused UI element is 188 button tool.result · request-1 · allowed teaching span"
+    },
+    {
+      "scenario": "hint-1",
+      "state": "Browser tab: 3, Title: \"AgentVerse learning journey — disposable prototype\", URL: \"http://127.0.0.1:5174/?prototype=journey&variant=A\".\nThe following is a diff from the previous accessibility tree with ~ and + representing changed and added elements, respectively. Removed elements are summarized by ID range.\n+\t\t\t201 text Hint 1: distinguish the model request from application dispatch.\nThe focused UI element is 199 button Next targeted hint"
+    },
+    {
+      "scenario": "hint-2",
+      "state": "Browser tab: 3, Title: \"AgentVerse learning journey — disposable prototype\", URL: \"http://127.0.0.1:5174/?prototype=journey&variant=A\".\nThe following is a diff from the previous accessibility tree with ~ and + representing changed and added elements, respectively. Removed elements are summarized by ID range.\n~\t\t\t201 text Hint 2: inspect the matching result and the next request carrying it.\nThe focused UI element is 199 button Next targeted hint"
+    },
+    {
+      "scenario": "hint-3",
+      "state": "Browser tab: 3, Title: \"AgentVerse learning journey — disposable prototype\", URL: \"http://127.0.0.1:5174/?prototype=journey&variant=A\".\nThe following is a diff from the previous accessibility tree with ~ and + representing changed and added elements, respectively. Removed elements are summarized by ID range.\n~\t\t\t201 text Hint 3: validate(name, arguments); read allowed file; append matching result; then call the model.\nThe focused UI element is 199 button Next targeted hint"
+    },
+    {
+      "scenario": "explicit-solution-reveal",
+      "state": "Browser tab: 3, Title: \"AgentVerse learning journey — disposable prototype\", URL: \"http://127.0.0.1:5174/?prototype=journey&variant=A\".\n0 AXWebArea AgentVerse learning journey — disposable prototype, URL: 127.0.0.1:5174/?prototype=journey&variant=A\n\t1 container root\n\t\t2 text DISPOSABLE PROTOTYPE · synthetic reports, provider responses, saves and device transitions · no credit or real service calls\n\t\t3 container\n\t\t\t4 text ◈ AgentVerse\n\t\t\t5 container App modes\n\t\t\t\t6 checkbox Learn, Value: 1\n\t\t\t\t7 checkbox Simulate, Value: 0\n\t\t\t\t8 checkbox Live, Value: 0\n\t\t\t9 button Classic shell preview\n\t\t95 container\n\t\t\t96 text THE LEARNING NOTEBOOK\n\t\t\t97 heading 01 / Foundations, Value: 2\n\t\t\t\t98 text 01 / Foundations\n\t\t\t99 container Unit activities\n\t\t\t\t100 button 01 Entry\n\t\t\t\t\t101 text 01\n\t\t\t\t\t102 text Entry\n\t\t\t\t103 button 02 Read\n\t\t\t\t\t104 text 02\n\t\t\t\t\t105 text Read\n\t\t\t\t106 button 03 Predict\n\t\t\t\t\t107 text 03\n\t\t\t\t\t108 text Predict\n\t\t\t\t109 button 04 Observe\n\t\t\t\t\t110 text 04\n\t\t\t\t\t111 text Observe\n\t\t\t\t112 button 05 Compare\n\t\t\t\t\t113 text 05\n\t\t\t\t\t114 text Compare\n\t\t\t\t115 button 06 Provider\n\t\t\t\t\t116 text 06\n\t\t\t\t\t117 text Provider\n\t\t\t\t118 button 07 Editor\n\t\t\t\t\t119 text 07\n\t\t\t\t\t120 text Editor\n\t\t\t\t121 button 08 Import\n\t\t\t\t\t122 text 08\n\t\t\t\t\t123 text Import\n\t\t\t\t124 button 09 Feedback\n\t\t\t\t\t125 text 09\n\t\t\t\t\t126 text Feedback\n\t\t\t\t127 button 10 Replay\n\t\t\t\t\t128 text 10\n\t\t\t\t\t129 text Replay\n\t\t\t\t130 button 11 Check\n\t\t\t\t\t131 text 11\n\t\t\t\t\t132 text Check\n\t\t\t\t133 button 12 Lab\n\t\t\t\t\t134 text 12\n\t\t\t\t\t135 text Lab\n\t\t\t\t136 button 13 Profile\n\t\t\t\t\t137 text 13\n\t\t\t\t\t138 text Profile\n\t\t54 container\n\t\t\t55 text UNIT 01 / FROM CALL TO BOUNDED AGENT ·  FEEDBACK\n\t\t\t56 heading Your challenge showed part of the picture., Value: 1\n\t\t\t\t57 text Your challenge showed part of the picture.\n\t\t\t176 text Sample challenge: P2/P3 behaviour adequate; understanding pending.\n\t\t\t177 heading Unit checkpoints, Value: 3\n\t\t\t\t178 text Unit checkpoints\n\t\t\t179 text Actual completion: 0 / 7. Synthetic UI never awards credit.\n\t\t\t180 text C1\n\t\t\t181 text Pending\n\t\t\t182 text P1\n\t\t\t183 text Pending\n\t\t\t184 text C2\n\t\t\t185 text Pending\n\t\t\t186 text P2\n\t\t\t187 text Sample: evidence adequate; explain next\n\t\t\t188 text C3\n\t\t\t189 text Pending\n\t\t\t190 text P3\n\t\t\t191 text Sample: evidence adequate; explain next\n\t\t\t192 text S1\n\t\t\t193 text Pending · lab release required P1 needs its own no-tools context comparison. The agent investigation cannot replace it. C1–C3 remain required in-app comparisons; S1 still needs a released lab. Feedback: inspect \n\t\t\t194 text tool.result / request-1\n\t\t\t195 text  and the next model request. Retry an answer against adequate evidence without another paid run.\n\t\t\t196 button Inspect relevant replay\n\t\t\t197 button Explain P2/P3 sample evidence\n\t\t\t198 button Go to P1 gap\n\t\t\t199 button Next targeted hint\n\t\t\t201 text Hint 3: validate(name, arguments); read allowed file; append matching result; then call the model.\n\t\t\t200 button Reveal worked solution explicitly\n\t\t\t202 heading Worked solution · sample, Value: 3\n\t\t\t\t203 text Worked solution · sample\n\t\t\t204 text The dispatcher validates and reads tasks.py. The following request carries that result. The source chain connects the open-view caller, ignored status and test expectation; the target tests were only read.\n\t\t\t205 text Reveal recorded in sample state. It awards no credit.\n\t\t154 container\n\t\t\t155 text ONE EVOLVING PYTHON PROJECT\n\t\t\t156 heading Why are completed tasks still visible?, Value: 3\n\t\t\t\t157 text Why are completed tasks still visible?\n\t\t\t158 text Investigate the caller, the filter and the test expectation. Read source as evidence. Do not execute or edit the target project.\n\t\t\t159 heading Unit checkpoints, Value: 3\n\t\t\t\t160 text Unit checkpoints\n\t\t\t161 text Actual completion: 0 / 7. Synthetic UI never awards credit.\n\t\t\t162 text C1\n\t\t\t163 text Pending\n\t\t\t164 text P1\n\t\t\t165 text Pending\n\t\t\t166 text C2\n\t\t\t167 text Pending\n\t\t\t168 text P2\n\t\t\t169 text Sample: evidence adequate; explain next\n\t\t\t170 text C3\n\t\t\t171 text Pending\n\t\t\t172 text P3\n\t\t\t173 text Sample: evidence adequate; explain next\n\t\t\t174 text S1\n\t\t\t175 text Pending · lab release required\n\t\t88 button (collapsed) Prototype state (all sample; refresh resets), Secondary Actions: Expand\n\t\t\t89 text Prototype state (all sample; refresh resets)\n\t\t90 container Prototype variants\n\t\t\t91 button ← Previous variant\n\t\t\t92 container\n\t\t\t\t93 text A  —  Lesson notebook\n\t\t\t94 button Next variant →\n\nThe focused UI element is 200 button Reveal worked solution explicitly"
+    },
+    {
+      "scenario": "correct-understanding-actual-credit-zero",
+      "state": "Browser tab: 3, Title: \"AgentVerse learning journey — disposable prototype\", URL: \"http://127.0.0.1:5174/?prototype=journey&variant=A\".\nThere has been no change in the accessibility tree.\nThe focused UI element is 182 button Submit sample interpretation"
+    },
+    {
+      "scenario": "Simulate unsupported preflight",
+      "state": "Browser tab: 3, Title: \"AgentVerse learning journey — disposable prototype\", URL: \"http://127.0.0.1:5174/?prototype=journey&variant=A\".\nThe following is a diff from the previous accessibility tree with ~ and + representing changed and added elements, respectively. Removed elements are summarized by ID range.\n~\t\t\t176 text The host Python assistant and its local checks are separate from the fixed, offline supplied container probes. A venv is a dependency environment. Unsupported/unverified runtime or daemon unavailable. S1 pending; preserve other evidence. Do not weaken restrictions.\nThe focused UI element is 177 button Simulate unsupported preflight"
+    },
+    {
+      "scenario": "Inspect proposed lab and export steps",
+      "state": "Browser tab: 3, Title: \"AgentVerse learning journey — disposable prototype\", URL: \"http://127.0.0.1:5174/?prototype=journey&variant=A\".\nThe following is a diff from the previous accessibility tree with ~ and + representing changed and added elements, respectively. Removed elements are summarized by ID range.\n~\t\t\t176 text The host Python assistant and its local checks are separate from the fixed, offline supplied container probes. A venv is a dependency environment. Proposed future path: obtain released digest-pinned image → preflight verified tuple → fixed offline probes → decline receipt action → export combined report linked to Python run and local checks → preview/import → layer question. No released profile exists today.\nThe focused UI element is 178 button Inspect proposed lab and export steps"
+    },
+    {
+      "scenario": "Show sample probe observations",
+      "state": "Browser tab: 3, Title: \"AgentVerse learning journey — disposable prototype\", URL: \"http://127.0.0.1:5174/?prototype=journey&variant=A\".\nThe following is a diff from the previous accessibility tree with ~ and + representing changed and added elements, respectively. Removed elements are summarized by ID range.\n~\t\t\t176 text The host Python assistant and its local checks are separate from the fixed, offline supplied container probes. A venv is a dependency environment. Synthetic only: allowed public read; DAC denial; narrow noexec denial + interpreter control; no-route network denial; 1 MiB tmpfs stop; separate approval decline. S1 pending.\nThe focused UI element is 179 button Show sample probe observations"
+    },
+    {
+      "scenario": "guest-transfer-conflict",
+      "state": "Browser tab: 3, Title: \"AgentVerse learning journey — disposable prototype\", URL: \"http://127.0.0.1:5174/?prototype=journey&variant=A\".\nThere has been no change in the accessibility tree.\nThe focused UI element is 0 AXWebArea AgentVerse learning journey — disposable prototype, URL: 127.0.0.1:5174/?prototype=journey&variant=A"
+    },
+    {
+      "scenario": "Simulate resume conflict",
+      "state": "Browser tab: 3, Title: \"AgentVerse learning journey — disposable prototype\", URL: \"http://127.0.0.1:5174/?prototype=journey&variant=A\".\nThe following is a diff from the previous accessibility tree with ~ and + representing changed and added elements, respectively. Removed elements are summarized by ID range.\n+\t\t\t193 heading Choose which version to keep, Value: 3\n+\t\t\t\t194 text Choose which version to keep\n+\t\t\t195 container\n+\t\t\t\t196 text resume: local Import revision 3 versus remote Lab revision 4 . Your current view stays here; a remote bookmark never navigates you automatically.\n+\t\t\t197 button Keep local version\n+\t\t\t198 button Use saved remote version\nThe focused UI element is 184 button Simulate resume conflict"
+    },
+    {
+      "scenario": "Simulate resume conflict choice",
+      "state": "Browser tab: 3, Title: \"AgentVerse learning journey — disposable prototype\", URL: \"http://127.0.0.1:5174/?prototype=journey&variant=A\".\nThe following is a diff from the previous accessibility tree with ~ and + representing changed and added elements, respectively. Removed elements are summarized by ID range.\nRemoved element IDs: 193-198\n~\t\t\t192 text Sample remote version selected; local draft preserved for review\nThe focused UI element is 0 AXWebArea AgentVerse learning journey — disposable prototype, URL: 127.0.0.1:5174/?prototype=journey&variant=A"
+    },
+    {
+      "scenario": "Simulate answer conflict",
+      "state": "Browser tab: 3, Title: \"AgentVerse learning journey — disposable prototype\", URL: \"http://127.0.0.1:5174/?prototype=journey&variant=A\".\nThe following is a diff from the previous accessibility tree with ~ and + representing changed and added elements, respectively. Removed elements are summarized by ID range.\n+\t\t\t193 heading Choose which version to keep, Value: 3\n+\t\t\t\t194 text Choose which version to keep\n+\t\t\t195 container\n+\t\t\t\t196 text answer: local dispatcher answer versus remote model answer . Your current view stays here; a remote bookmark never navigates you automatically.\n+\t\t\t197 button Keep local version\n+\t\t\t198 button Use saved remote version\nThe focused UI element is 185 button Simulate answer conflict"
+    },
+    {
+      "scenario": "Simulate answer conflict choice",
+      "state": "Browser tab: 3, Title: \"AgentVerse learning journey — disposable prototype\", URL: \"http://127.0.0.1:5174/?prototype=journey&variant=A\".\nThe following is a diff from the previous accessibility tree with ~ and + representing changed and added elements, respectively. Removed elements are summarized by ID range.\nRemoved element IDs: 193-198\n~\t\t\t192 text Sample local version conditionally saved against displayed remote revision\nThe focused UI element is 0 AXWebArea AgentVerse learning journey — disposable prototype, URL: 127.0.0.1:5174/?prototype=journey&variant=A"
+    },
+    {
+      "scenario": "Simulate experience conflict",
+      "state": "Browser tab: 3, Title: \"AgentVerse learning journey — disposable prototype\", URL: \"http://127.0.0.1:5174/?prototype=journey&variant=A\".\nThe following is a diff from the previous accessibility tree with ~ and + representing changed and added elements, respectively. Removed elements are summarized by ID range.\n+\t\t\t193 heading Choose which version to keep, Value: 3\n+\t\t\t\t194 text Choose which version to keep\n+\t\t\t195 container\n+\t\t\t\t196 text experience: local New to agents versus remote Already building agents . Your current view stays here; a remote bookmark never navigates you automatically.\n+\t\t\t197 button Keep local version\n+\t\t\t198 button Use saved remote version\nThe focused UI element is 186 button Simulate experience conflict"
+    },
+    {
+      "scenario": "Simulate experience conflict choice",
+      "state": "Browser tab: 3, Title: \"AgentVerse learning journey — disposable prototype\", URL: \"http://127.0.0.1:5174/?prototype=journey&variant=A\".\nThe following is a diff from the previous accessibility tree with ~ and + representing changed and added elements, respectively. Removed elements are summarized by ID range.\nRemoved element IDs: 193-198\n~\t\t\t192 text Sample remote version selected; local draft preserved for review\nThe focused UI element is 0 AXWebArea AgentVerse learning journey — disposable prototype, URL: 127.0.0.1:5174/?prototype=journey&variant=A"
+    },
+    {
+      "scenario": "guest-transfer-declined",
+      "state": "Browser tab: 3, Title: \"AgentVerse learning journey — disposable prototype\", URL: \"http://127.0.0.1:5174/?prototype=journey&variant=A\".\nThere has been no change in the accessibility tree.\nThe focused UI element is 0 AXWebArea AgentVerse learning journey — disposable prototype, URL: 127.0.0.1:5174/?prototype=journey&variant=A"
+    },
+    {
+      "scenario": "simulated-device-resume",
+      "state": "Browser tab: 3, Title: \"AgentVerse learning journey — disposable prototype\", URL: \"http://127.0.0.1:5174/?prototype=journey&variant=A\".\n0 AXWebArea AgentVerse learning journey — disposable prototype, URL: 127.0.0.1:5174/?prototype=journey&variant=A\n\t1 container root\n\t\t2 text DISPOSABLE PROTOTYPE · synthetic reports, provider responses, saves and device transitions · no credit or real service calls\n\t\t3 container\n\t\t\t4 text ◈ AgentVerse\n\t\t\t5 container App modes\n\t\t\t\t6 checkbox Learn, Value: 1\n\t\t\t\t7 checkbox Simulate, Value: 0\n\t\t\t\t8 checkbox Live, Value: 0\n\t\t\t9 button Classic shell preview\n\t\t95 container\n\t\t\t96 text THE LEARNING NOTEBOOK\n\t\t\t97 heading 01 / Foundations, Value: 2\n\t\t\t\t98 text 01 / Foundations\n\t\t\t99 container Unit activities\n\t\t\t\t100 button 01 Entry\n\t\t\t\t\t101 text 01\n\t\t\t\t\t102 text Entry\n\t\t\t\t103 button 02 Read\n\t\t\t\t\t104 text 02\n\t\t\t\t\t105 text Read\n\t\t\t\t106 button 03 Predict\n\t\t\t\t\t107 text 03\n\t\t\t\t\t108 text Predict\n\t\t\t\t109 button 04 Observe\n\t\t\t\t\t110 text 04\n\t\t\t\t\t111 text Observe\n\t\t\t\t112 button 05 Compare\n\t\t\t\t\t113 text 05\n\t\t\t\t\t114 text Compare\n\t\t\t\t115 button 06 Provider\n\t\t\t\t\t116 text 06\n\t\t\t\t\t117 text Provider\n\t\t\t\t118 button 07 Editor\n\t\t\t\t\t119 text 07\n\t\t\t\t\t120 text Editor\n\t\t\t\t121 button 08 Import\n\t\t\t\t\t122 text 08\n\t\t\t\t\t123 text Import\n\t\t\t\t124 button 09 Feedback\n\t\t\t\t\t125 text 09\n\t\t\t\t\t126 text Feedback\n\t\t\t\t127 button 10 Replay\n\t\t\t\t\t128 text 10\n\t\t\t\t\t129 text Replay\n\t\t\t\t130 button 11 Check\n\t\t\t\t\t131 text 11\n\t\t\t\t\t132 text Check\n\t\t\t\t133 button 12 Lab\n\t\t\t\t\t134 text 12\n\t\t\t\t\t135 text Lab\n\t\t\t\t136 button 13 Profile\n\t\t\t\t\t137 text 13\n\t\t\t\t\t138 text Profile\n\t\t54 container\n\t\t\t55 text UNIT 01 / FROM CALL TO BOUNDED AGENT ·  IMPORT\n\t\t\t56 heading Bring back your run report., Value: 1\n\t\t\t\t57 text Bring back your run report.\n\t\t\t193 text Connect your profile before importing. Preview safe learning fields locally, then confirm the destination attempt. Imported runs remain learner-supplied evidence. Sample destination: Unit 1 / challenge attempt / connected profile  A .\n\t\t\t194 button Connect sample profile\n\t\t\t195 button Try invalid report sample\n\t\t\t196 button Preview challenge sample\n\t\t\t197 text Accepted sample: valid structure is separate from checkpoint completion\n\t\t\t198 button Try same report again (sample)\n\t\t\t199 button Try altered duplicate ID (sample)\n\t\t\t192 text Simulated device B: restored bookmark and evidence; animation paused; no paid action restarted.\n\t\t154 container\n\t\t\t155 text ONE EVOLVING PYTHON PROJECT\n\t\t\t156 heading Why are completed tasks still visible?, Value: 3\n\t\t\t\t157 text Why are completed tasks still visible?\n\t\t\t158 text Investigate the caller, the filter and the test expectation. Read source as evidence. Do not execute or edit the target project.\n\t\t\t159 heading Unit checkpoints, Value: 3\n\t\t\t\t160 text Unit checkpoints\n\t\t\t161 text Actual completion: 0 / 7. Synthetic UI never awards credit.\n\t\t\t162 text C1\n\t\t\t163 text Pending\n\t\t\t164 text P1\n\t\t\t165 text Pending\n\t\t\t166 text C2\n\t\t\t167 text Pending\n\t\t\t168 text P2\n\t\t\t169 text Sample: adequate + understood\n\t\t\t170 text C3\n\t\t\t171 text Pending\n\t\t\t172 text P3\n\t\t\t173 text Sample: adequate + understood\n\t\t\t174 text S1\n\t\t\t175 text Pending · lab release required\n\t\t88 button (collapsed) Prototype state (all sample; refresh resets), Secondary Actions: Expand\n\t\t\t89 text Prototype state (all sample; refresh resets)\n\t\t90 container Prototype variants\n\t\t\t91 button ← Previous variant\n\t\t\t92 container\n\t\t\t\t93 text A  —  Lesson notebook\n\t\t\t94 button Next variant →\n\nThe focused UI element is 56 heading Bring back your run report., Value: 1"
+    },
+    {
+      "scenario": "exact-duplicate-sample",
+      "state": "Browser tab: 3, Title: \"AgentVerse learning journey — disposable prototype\", URL: \"http://127.0.0.1:5174/?prototype=journey&variant=A\".\nThere has been no change in the accessibility tree.\nThe focused UI element is 198 button Try same report again (sample)"
+    },
+    {
+      "scenario": "altered-duplicate-sample",
+      "state": "Browser tab: 3, Title: \"AgentVerse learning journey — disposable prototype\", URL: \"http://127.0.0.1:5174/?prototype=journey&variant=A\".\nThere has been no change in the accessibility tree.\nThe focused UI element is 199 button Try altered duplicate ID (sample)"
+    },
+    {
+      "scenario": "workspace-excursion-preserves-import",
+      "state": "Browser tab: 3, Title: \"AgentVerse learning journey — disposable prototype\", URL: \"http://127.0.0.1:5174/?prototype=journey&variant=A\".\nThere has been no change in the accessibility tree.\nThe focused UI element is 141 heading Bring back your run report., Value: 1"
+    },
+    {
+      "scenario": "report-deletion-impact",
+      "state": "Browser tab: 3, Title: \"AgentVerse learning journey — disposable prototype\", URL: \"http://127.0.0.1:5174/?prototype=journey&variant=A\".\nThere has been no change in the accessibility tree.\nThe focused UI element is 179 button Preview evidence deletion impact"
+    },
+    {
+      "scenario": "disposable-report-deletion-recomputes-sample",
+      "state": "Browser tab: 3, Title: \"AgentVerse learning journey — disposable prototype\", URL: \"http://127.0.0.1:5174/?prototype=journey&variant=A\".\nThere has been no change in the accessibility tree.\nThe focused UI element is 0 AXWebArea AgentVerse learning journey — disposable prototype, URL: 127.0.0.1:5174/?prototype=journey&variant=A"
+    },
+    {
+      "scenario": "export-recovery-policy-copy",
+      "state": "Browser tab: 3, Title: \"AgentVerse learning journey — disposable prototype\", URL: \"http://127.0.0.1:5174/?prototype=journey&variant=A\".\nThere has been no change in the accessibility tree.\nThe focused UI element is 181 button Inspect profile export and recovery"
+    },
+    {
+      "scenario": "profile-deletion-preview-only",
+      "state": "Browser tab: 3, Title: \"AgentVerse learning journey — disposable prototype\", URL: \"http://127.0.0.1:5174/?prototype=journey&variant=A\".\nThere has been no change in the accessibility tree.\nThe focused UI element is 182 button Preview whole-profile deletion"
+    },
+    {
+      "scenario": "disconnect-sample-profile",
+      "state": "Browser tab: 3, Title: \"AgentVerse learning journey — disposable prototype\", URL: \"http://127.0.0.1:5174/?prototype=journey&variant=A\".\nThere has been no change in the accessibility tree.\nThe focused UI element is 183 button Disconnect sample profile"
+    },
+    {
+      "scenario": "experienced-challenge-entry",
+      "state": "Browser tab: 3, Title: \"AgentVerse learning journey — disposable prototype\", URL: \"http://127.0.0.1:5174/?prototype=journey&variant=A\".\nThere has been no change in the accessibility tree.\nThe focused UI element is 141 heading Continue in your editor., Value: 1"
+    },
+    {
+      "scenario": "targeted-p1-gap-return",
+      "state": "Browser tab: 3, Title: \"AgentVerse learning journey — disposable prototype\", URL: \"http://127.0.0.1:5174/?prototype=journey&variant=A\".\nThere has been no change in the accessibility tree.\nThe focused UI element is 141 heading Continue in your editor., Value: 1"
+    },
+    {
+      "scenario": "mobile-390-editor",
+      "state": "Browser tab: 3, Title: \"AgentVerse learning journey — disposable prototype\", URL: \"http://127.0.0.1:5174/?prototype=journey&variant=A\".\nThere has been no change in the accessibility tree.\nThe focused UI element is 141 heading Continue in your editor., Value: 1"
+    },
+    {
+      "scenario": "keyboard-arrow-variant-switch-mobile",
+      "state": "Browser tab: 3, Title: \"AgentVerse learning journey — disposable prototype\", URL: \"http://127.0.0.1:5174/?prototype=journey&variant=B\".\nThere has been no change in the accessibility tree.\nThe focused UI element is 141 heading A filename is not file access., Value: 1"
+    },
+    {
+      "scenario": "arrow-in-input-does-not-switch-layout",
+      "state": "Browser tab: 3, Title: \"AgentVerse learning journey — disposable prototype\", URL: \"http://127.0.0.1:5174/?prototype=journey&variant=B\".\nThere has been no change in the accessibility tree.\nThe focused UI element is 215 text entry area (settable) What can the model establish without source?, Value: Without source it can guess, but cannot establish which filter is ignored."
+    },
+    {
+      "scenario": "keyboard-tab-enter-observe",
+      "state": "Browser tab: 3, Title: \"AgentVerse learning journey — disposable prototype\", URL: \"http://127.0.0.1:5174/?prototype=journey&variant=B\".\nThere has been no change in the accessibility tree.\nThe focused UI element is 141 heading Watch one assistant work., Value: 1",
+      "note": "Revisiting Observe with context still enabled exposes static baseline copy inconsistent with the contextual event labels."
+    },
+    {
+      "scenario": "mobile-b-dimensions",
+      "metrics": {
+        "height": 844,
+        "scrollWidth": 390,
+        "width": 390
+      }
+    },
+    {
+      "scenario": "mobile-c-dimensions",
+      "metrics": {
+        "height": 844,
+        "scrollWidth": 390,
+        "width": 390
+      }
+    },
+    {
+      "scenario": "mobile-c-320-dimensions",
+      "metrics": {
+        "height": 780,
+        "scrollWidth": 320,
+        "width": 320
+      }
+    },
+    {
+      "scenario": "mobile-a-320-dimensions",
+      "metrics": {
+        "height": 780,
+        "scrollWidth": 320,
+        "width": 320
+      }
+    },
+    {
+      "scenario": "desktop-reading-1280",
+      "metrics": {
+        "height": 900,
+        "officeCount": 0,
+        "scrollWidth": 1280,
+        "width": 1280
+      }
+    },
+    {
+      "scenario": "unsaved-state-only-in-debug-panel",
+      "state": "Browser tab: 3, Title: \"AgentVerse learning journey — disposable prototype\", URL: \"http://127.0.0.1:5174/?prototype=journey&variant=A\".\n0 AXWebArea AgentVerse learning journey — disposable prototype, URL: 127.0.0.1:5174/?prototype=journey&variant=A\n\t1 container root\n\t\t2 text DISPOSABLE PROTOTYPE · synthetic reports, provider responses, saves and device transitions · no credit or real service calls\n\t\t3 container\n\t\t\t4 text ◈ AgentVerse\n\t\t\t5 container App modes\n\t\t\t\t6 checkbox Learn, Value: 1\n\t\t\t\t7 checkbox Simulate, Value: 0\n\t\t\t\t8 checkbox Live, Value: 0\n\t\t\t9 button Next shell preview\n\t\t300 container\n\t\t\t301 text THE LEARNING NOTEBOOK\n\t\t\t302 heading 01 / Foundations, Value: 2\n\t\t\t\t303 text 01 / Foundations\n\t\t\t304 container Unit activities\n\t\t\t\t305 button 01 Entry\n\t\t\t\t\t306 text 01\n\t\t\t\t\t307 text Entry\n\t\t\t\t308 button 02 Read\n\t\t\t\t\t309 text 02\n\t\t\t\t\t310 text Read\n\t\t\t\t311 button 03 Predict\n\t\t\t\t\t312 text 03\n\t\t\t\t\t313 text Predict\n\t\t\t\t314 button 04 Observe\n\t\t\t\t\t315 text 04\n\t\t\t\t\t316 text Observe\n\t\t\t\t317 button 05 Compare\n\t\t\t\t\t318 text 05\n\t\t\t\t\t319 text Compare\n\t\t\t\t320 button 06 Provider\n\t\t\t\t\t321 text 06\n\t\t\t\t\t322 text Provider\n\t\t\t\t323 button 07 Editor\n\t\t\t\t\t324 text 07\n\t\t\t\t\t325 text Editor\n\t\t\t\t326 button 08 Import\n\t\t\t\t\t327 text 08\n\t\t\t\t\t328 text Import\n\t\t\t\t329 button 09 Feedback\n\t\t\t\t\t330 text 09\n\t\t\t\t\t331 text Feedback\n\t\t\t\t332 button 10 Replay\n\t\t\t\t\t333 text 10\n\t\t\t\t\t334 text Replay\n\t\t\t\t335 button 11 Check\n\t\t\t\t\t336 text 11\n\t\t\t\t\t337 text Check\n\t\t\t\t338 button 12 Lab\n\t\t\t\t\t339 text 12\n\t\t\t\t\t340 text Lab\n\t\t\t\t341 button 13 Profile\n\t\t\t\t\t342 text 13\n\t\t\t\t\t343 text Profile\n\t\t139 container\n\t\t\t140 text UNIT 01 / FROM CALL TO BOUNDED AGENT ·  EDITOR\n\t\t\t141 heading Continue in your editor., Value: 1\n\t\t\t\t142 text Continue in your editor.\n\t\t\t366 text Build the first model-call comparison. Proposed starter actions, not runnable release commands:\n\t\t\t367 content list\n\t\t\t\t368 container\n\t\t\t\t\t369 AXListMarker 1. \n\t\t\t\t\t370 text Download the versioned starter and public task-list fixture.\n\t\t\t\t371 container\n\t\t\t\t\t372 AXListMarker 2. \n\t\t\t\t\t373 text In your editor, configure a provider key outside readable teaching files.\n\t\t\t\t374 container\n\t\t\t\t\t375 AXListMarker 3. \n\t\t\t\t\t376 text Run your assistant through the provider’s Python client.\n\t\t\t\t377 container\n\t\t\t\t\t378 AXListMarker 4. \n\t\t\t\t\t379 text Run the supplied dispatcher/history/limit checks with labelled scripted responses.\n\t\t\t\t380 container\n\t\t\t\t\t381 AXListMarker 5. \n\t\t\t\t\t382 text Export the redacted report and inspect its preview.\n\t\t\t383 text Run your assistant and its checks. Do not run the target task-list code/tests. The supplied offline lab is a separate activity in lesson 3. Return here → Import → choose the exported JSON. This tab never executes Python or report code.\n\t\t\t384 button Save handoff bookmark (sample)\n\t\t\t385 button Simulate unsaved handoff\n\t\t\t386 button Retry save (sample)\n\t\t\t387 button I’m back with a report\n\t\t344 container\n\t\t\t345 text ONE EVOLVING PYTHON PROJECT\n\t\t\t346 heading Why are completed tasks still visible?, Value: 3\n\t\t\t\t347 text Why are completed tasks still visible?\n\t\t\t348 text Investigate the caller, the filter and the test expectation. Read source as evidence. Do not execute or edit the target project.\n\t\t\t349 heading Unit checkpoints, Value: 3\n\t\t\t\t350 text Unit checkpoints\n\t\t\t351 text Actual completion: 0 / 7. Synthetic UI never awards credit.\n\t\t\t352 text C1\n\t\t\t353 text Pending\n\t\t\t354 text P1\n\t\t\t355 text Pending\n\t\t\t356 text C2\n\t\t\t357 text Pending\n\t\t\t358 text P2\n\t\t\t359 text Pending\n\t\t\t360 text C3\n\t\t\t361 text Pending\n\t\t\t362 text P3\n\t\t\t363 text Pending\n\t\t\t364 text S1\n\t\t\t365 text Pending · lab release required\n\t\t388 container\n\t\t\t389 button (expanded) Prototype state (all sample; refresh resets), Secondary Actions: Collapse\n\t\t\t\t390 text Prototype state (all sample; refresh resets)\n\t\t\t391 text {\n  \"variant\": \"A\",\n  \"shell\": \"Classic\",\n  \"workspace\": \"Learn\",\n  \"step\": \"Editor\",\n  \"experience\": \"New to agents\",\n  \"profile\": false,\n  \"transfer\": false,\n  \"conflict\": \"\",\n  \"save\": \"Unsaved: retry before leaving; another device sees last acknowledged position\",\n  \"savedStep\": \"Import\",\n  \"prediction\": \"Without source it can guess, but cannot establish which filter is ignored.\",\n  \"context\": true,\n  \"observed\": true,\n  \"compared\": true,\n  \"provider\": \"Moonshot\",\n  \"connection\": \"Not connected\",\n  \"report\": false,\n  \"preview\": false,\n  \"importStatus\": \"Conflict: same report ID has different content; export corrected report/run IDs\",\n  \"hint\": 3,\n  \"reveal\": true,\n  \"answer\": \"\",\n  \"understood\": false,\n  \"event\": 2,\n  \"lab\": \"Synthetic only: allowed public read; DAC denial; narrow noexec denial + interpreter control; no-route network denial; 1 MiB tmpfs stop; separate approval decline. S1 pending.\",\n  \"actualAwardable\": false,\n  \"actualUnitComplete\": false\n}\n\t\t90 container Prototype variants\n\t\t\t91 button ← Previous variant\n\t\t\t92 container\n\t\t\t\t93 text A  —  Lesson notebook\n\t\t\t94 button Next variant →\n\nThe focused UI element is 389 button (expanded) Prototype state (all sample; refresh resets), Secondary Actions: Collapse",
+      "metrics": {
+        "officeCount": 0
+      }
+    },
+    {
+      "scenario": "assessment-office-absent",
+      "metrics": {
+        "officeCount": 0
+      }
+    },
+    {
+      "scenario": "general-live-workspace-boundary",
+      "state": "Browser tab: 3, Title: \"AgentVerse learning journey — disposable prototype\", URL: \"http://127.0.0.1:5174/?prototype=journey&variant=A\".\nThere has been no change in the accessibility tree.\nThe focused UI element is 393 heading Live workspace boundary, Value: 1"
+    }
+  ]
+}

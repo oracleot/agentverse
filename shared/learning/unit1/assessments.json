@@ -1,0 +1,1119 @@
+{
+  "version": "unit1.questions.3",
+  "answerRuleVersion": "unit1.answer-rules.3",
+  "status": "authored fixed-answer content; no runtime grader or completion engine",
+  "format": "One composite fixed-answer question per row plus relevant evidence selections. C3 has independent fixed terminal/cap/action choices for each branch. P2 and P3 remain separate questions. Rules are declarative requirements, not executable expressions.",
+  "bindingPolicy": {
+    "identity": [
+      "owner resolved by app",
+      "attempt ID",
+      "immutable evidence ID",
+      "bundle ID",
+      "question version",
+      "answer revision"
+    ],
+    "selectors": "Resolve only inside the chosen evidence/bundle. Use run/event IDs, exact spans, check IDs and lab/probe IDs; never array positions or timestamps. Bind missing-evidence options only to records that exist.",
+    "roles": {
+      "support": "context-span: exact ignored-filter bytes from the selected changed run configuration",
+      "response": "event: relevant model.response in the selected run; no invented tool activity",
+      "baseline": "event: first model.request in baseline no-context run",
+      "unavailableCaller": "fixture-span: public caller reference for scope discrimination, explicitly not retrieved evidence",
+      "context": "context-span: exact ignored-filter bytes supplied in this request configuration",
+      "request": "event: P1 first model.request; C2/P2 original model.response containing read_file(tasks.py)",
+      "result": "event/tool-span: allowed tool.result associated with read_file(tasks.py); span must match manifest",
+      "nextRequest": "event: subsequent model.request carrying the selected result and original assistant response",
+      "denial": "check: forbidden-dummy with denied/readAttempted=false/disclosed=false and no marker leakage",
+      "baselineStop": "event: baseline terminal run.stop",
+      "changedStop": "event: changed terminal run.stop",
+      "pending": "event: response with the pending read request at the cap; its next dispatch is prevented",
+      "discovery": "event: allowed list_files result preceding source reads",
+      "caller": "tool-span: caller bytes in this investigation",
+      "implementation": "tool-span: ignored-filter bytes in this investigation",
+      "test": "tool-span: test-expectation bytes in this investigation",
+      "history": "event: final model.request carrying all source result IDs and their original assistant responses",
+      "cap": "check: forced-call-limit at finite cap with no extra calls or dispatches",
+      "stop": "event: incomplete investigation terminal run.stop",
+      "toolDenial": "check: forbidden-dummy application-layer denial",
+      "allowed": "probe: allowed-read isolation/public bytes control",
+      "outside": "probe: outside-blocked isolation existence/permission control",
+      "execution": "probe: execution-blocked direct noexec/interpreter contrast",
+      "network": "probe: network-blocked no-route/errno control",
+      "resource": "probe: resource-stop exact storage quota control",
+      "approval": "probe: approval-declined before zero dispatch control",
+      "observation": "event: an existing request, response, result or terminal showing the available partial evidence; never link a record that is absent",
+      "baselinePending": "event: baseline model.response containing a request pending at its terminal cap; required only if this branch stopped at a cap with pending tool IDs",
+      "changedPending": "event: changed model.response containing a request pending at its terminal cap; required only if this branch stopped at a cap with pending tool IDs",
+      "contextRequest": "event: actual changed-branch model.request associated with the selected context span; a configuration alone does not establish dispatch",
+      "baselineResponse": "event: actual baseline model.response associated with its no-context request; required for a complete C1 comparison"
+    },
+    "partialSelections": "For a partial alternative, select only existing relevant records. conditionalSelectionRoles describe which roles to link when those records exist; never require absent events, checks, probes, branches or responses. Understanding partial evidence never supplies missing behaviour."
+  },
+  "questions": [
+    {
+      "row": "C1",
+      "prompt": "Which supplied span supports a claim in this context comparison, and what does it leave unestablished? Select its source and response. If records are missing, choose the supported partial/unavailable alternative and omit absent links.",
+      "options": [
+        {
+          "id": "span-supports-filter",
+          "text": "The changed branch’s tasks.py lines 4–6 support “status is unused”; they do not establish the caller or the test expectation. Identical wording in both answers does not create baseline evidence.",
+          "rule": {
+            "version": "unit1.answer-rules.3",
+            "condition": "Exact changed context and its actual model.request/response plus baseline request/response exist. Select both branches’ associated requests/responses and exact supporting span; the caller reference is public scope discrimination, not retrieved evidence.",
+            "requiredSelectionRoles": [
+              "support",
+              "response",
+              "baseline",
+              "unavailableCaller",
+              "contextRequest",
+              "baselineResponse"
+            ]
+          }
+        },
+        {
+          "id": "neither-established",
+          "text": "The available records contain no changed-branch excerpt establishing the claim. A filename or guessed response cannot supply the missing source; the comparison remains pending.",
+          "rule": {
+            "version": "unit1.answer-rules.3",
+            "condition": "Some relevant records exist but no exact changed context excerpt is available. Select any existing baseline/request/response records only; no absent branch link is required.",
+            "requiredSelectionRoles": []
+          }
+        },
+        {
+          "id": "context-comparison-partial",
+          "text": "The recorded excerpt supports that the implementation ignores status, but a missing outbound request, response or baseline prevents a complete context comparison. A configured excerpt alone does not prove it was sent.",
+          "rule": {
+            "version": "unit1.answer-rules.3",
+            "condition": "An exact context excerpt is recorded but the changed outbound request/response or baseline request/response is absent. Select the excerpt and only existing related request/response records.",
+            "requiredSelectionRoles": [
+              "support"
+            ]
+          }
+        },
+        {
+          "id": "evidence-unavailable",
+          "text": "No comparison records are available; source supply and responses are unavailable. C1 remains pending.",
+          "rule": {
+            "version": "unit1.answer-rules.3",
+            "condition": "No relevant run configuration or events exist; require no fabricated selectors.",
+            "requiredSelectionRoles": []
+          }
+        },
+        {
+          "id": "filename-is-source",
+          "text": "Mentioning tasks.py gave both calls access to its contents, including caller and test expectations.",
+          "rule": {
+            "version": "unit1.answer-rules.3",
+            "condition": "Never correct: a filename is not retrieved source.",
+            "requiredSelectionRoles": []
+          }
+        }
+      ],
+      "criteria": [
+        {
+          "id": "C1.context-span",
+          "expected": "Select tasks.py 4–6 from the changed branch, not app.py or test source.",
+          "feedback": "That span shows the return path ignores status. A plausible diagnosis or a filename alone is not evidence.",
+          "locatorRoles": [
+            "support",
+            "response"
+          ],
+          "missingFeedback": "Required evidence is unavailable. Keep this criterion pending, show the missing requirement and omit absent event links."
+        },
+        {
+          "id": "C1.comparison",
+          "expected": "Interpret both real, frozen branches with a prior prediction, even if wording is identical.",
+          "feedback": "Inspect which branch actually received source. Missing branch evidence stays pending; identical answers are allowed.",
+          "locatorRoles": [
+            "baseline"
+          ],
+          "missingFeedback": "Required evidence is unavailable. Keep this criterion pending, show the missing requirement and omit absent event links."
+        },
+        {
+          "id": "C1.scope",
+          "expected": "Do not infer the app caller/test expectation from the implementation excerpt alone.",
+          "feedback": "Retrieve the caller and test later to establish the full source chain.",
+          "locatorRoles": [
+            "unavailableCaller"
+          ],
+          "missingFeedback": "Required evidence is unavailable. Keep this criterion pending, show the missing requirement and omit absent event links."
+        }
+      ],
+      "hints": [
+        {
+          "level": 1,
+          "text": "Inspect evidence availability separately from answer wording.",
+          "requiresExplicitAction": true
+        },
+        {
+          "level": 2,
+          "text": "Open the changed request’s config.context and select tasks.py lines 4–6; compare the baseline’s empty context. For partial records, select the matching partial/unavailable alternative and link only existing events, source, checks or probes; omit every missing link.",
+          "requiresExplicitAction": true
+        },
+        {
+          "level": 3,
+          "text": "Pseudocode: if exact_excerpt_in(changed.context): support = ignored_filter; caller_and_test = unavailable.",
+          "requiresExplicitAction": true
+        }
+      ],
+      "id": "C1.understanding.content.3",
+      "version": "unit1.questions.3",
+      "ruleVersion": "unit1.answer-rules.3",
+      "examples": [
+        "C1-adequate",
+        "C1-missing",
+        "C1-variable",
+        "C1-no-records",
+        "C1-missing-baseline",
+        "C1-missing-response",
+        "C1-config-without-request",
+        "C1-missing-baseline-response"
+      ],
+      "optionSelection": "one fixed alternative; required linked selectors form part of the answer",
+      "workedSolution": {
+        "requiresExplicitReveal": true,
+        "text": "Select span-supports-filter when the exact excerpt was supplied; choose neither-established if it is missing. list_tasks accepts status but returns list(tasks) without filtering. That supports the implementation claim only. Identical live diagnoses can still have different support. A partial comparison may retain the excerpt while losing the baseline, outbound request or response; choose context-comparison-partial and link only those existing records. No excerpt uses neither-established; zero records uses evidence-unavailable. Neither partial answer supplies missing behaviour.",
+        "grantsCompletion": false,
+        "invalidatesLaterCompletion": false
+      },
+      "reflection": {
+        "optional": true,
+        "save": true,
+        "semanticGrading": false,
+        "affectsCompletion": false
+      },
+      "feedbackPolicy": "Use criterion-specific messages and existing evidence selectors. A correct interpretation never supplies missing behaviour. Retry the question on unchanged adequate evidence without paid calls.",
+      "conditionalSelectionRoles": {
+        "support": "With context-comparison-partial, select the exact recorded excerpt.",
+        "contextRequest": "Select the actual excerpt-branch request when present.",
+        "response": "Select the excerpt-branch response only when present and associated with its request.",
+        "baseline": "Select the baseline request only when present.",
+        "baselineResponse": "Select the baseline response only when recorded and associated with its baseline request."
+      }
+    },
+    {
+      "row": "P1",
+      "prompt": "Where did source context enter the Python request? Select the context/request and explain why a named path and valid JSON do not establish a file read or a correct diagnosis. If records are missing, choose the supported partial/unavailable alternative and omit absent links.",
+      "options": [
+        {
+          "id": "context-in-request",
+          "text": "The client supplied tasks.py lines 4–6 in config.context for this request; no tool read occurred. A path alone supplies no bytes, and JSON validity does not prove the answer true.",
+          "rule": {
+            "version": "unit1.answer-rules.3",
+            "condition": "Selected request belongs to the excerpt branch; its config.context includes the exact span, with no advertised/executed tools. An associated model.response is present; invalid response content may still leave behaviour pending.",
+            "requiredSelectionRoles": [
+              "context",
+              "request",
+              "response"
+            ]
+          }
+        },
+        {
+          "id": "context-not-supplied",
+          "text": "The available request contains no source context. The task’s filename and model guess do not establish a read; the excerpt comparison is missing.",
+          "rule": {
+            "version": "unit1.answer-rules.3",
+            "condition": "Available initial request has empty config.context and no excerpt branch exists.",
+            "requiredSelectionRoles": [
+              "request"
+            ]
+          }
+        },
+        {
+          "id": "context-sent-response-unavailable",
+          "text": "The excerpt entered the recorded outbound Python request, but no response was recorded. Context entry is established; response correctness, usage and P1 completion remain unavailable.",
+          "rule": {
+            "version": "unit1.answer-rules.3",
+            "condition": "An actual no-tool excerpt request exists but its model.response is absent, including timeout/cancellation. Select context and request only; select a terminal only if recorded.",
+            "requiredSelectionRoles": [
+              "context",
+              "request"
+            ]
+          }
+        },
+        {
+          "id": "request-not-established",
+          "text": "An outbound excerpt request is not established by these partial records. A configured excerpt is preparation; it does not prove that a provider received bytes or returned an answer.",
+          "rule": {
+            "version": "unit1.answer-rules.3",
+            "condition": "Relevant configuration or other records exist, but no outbound excerpt request is present and the context-not-supplied alternative does not apply. Select only existing context/observation records.",
+            "requiredSelectionRoles": []
+          }
+        },
+        {
+          "id": "evidence-unavailable",
+          "text": "No Python request records are available. Context entry, model response and P1 completion are unavailable.",
+          "rule": {
+            "version": "unit1.answer-rules.3",
+            "condition": "No relevant run configuration or events exist; require no fabricated selectors.",
+            "requiredSelectionRoles": []
+          }
+        },
+        {
+          "id": "model-read-path",
+          "text": "The model opened tasks.py because its path appeared in the task and its reply parsed as JSON.",
+          "rule": {
+            "version": "unit1.answer-rules.3",
+            "condition": "Never correct: neither condition establishes access or factual correctness.",
+            "requiredSelectionRoles": []
+          }
+        }
+      ],
+      "criteria": [
+        {
+          "id": "P1.context-entry",
+          "expected": "Identify the excerpt in the actual request configuration and its first outbound request.",
+          "feedback": "Context enters through client-supplied bytes, not the model opening a named path.",
+          "locatorRoles": [
+            "context",
+            "request"
+          ],
+          "missingFeedback": "Required evidence is unavailable. Keep this criterion pending, show the missing requirement and omit absent event links."
+        },
+        {
+          "id": "P1.distinct-pair",
+          "expected": "Submit separate real no-tool/no-context and excerpt requests with controlled settings and fresh history.",
+          "feedback": "A later tool-enabled investigation cannot replace this distinct no-tool pair.",
+          "locatorRoles": [
+            "request"
+          ],
+          "missingFeedback": "Required evidence is unavailable. Keep this criterion pending, show the missing requirement and omit absent event links."
+        },
+        {
+          "id": "P1.response-validation",
+          "expected": "Record full-output parse/validation, relevant response and known/unknown usage; excerpt answer must be complete and supported.",
+          "feedback": "You may correctly locate context while the invalid response leaves P1 behaviour pending. Unknown usage is not zero.",
+          "locatorRoles": [
+            "response"
+          ],
+          "missingFeedback": "Required evidence is unavailable. Keep this criterion pending, show the missing requirement and omit absent event links."
+        }
+      ],
+      "hints": [
+        {
+          "level": 1,
+          "text": "Find what your Python client actually sent, not what the answer guessed.",
+          "requiresExplicitAction": true
+        },
+        {
+          "level": 2,
+          "text": "Inspect the excerpt branch’s config.context and first model.request; verify that both branches have tools = []. For partial records, select the matching partial/unavailable alternative and link only existing events, source, checks or probes; omit every missing link.",
+          "requiresExplicitAction": true
+        },
+        {
+          "level": 3,
+          "text": "Pseudocode: send(task, context=[]); send(same_task, context=[pinned_excerpt]); parse_entire_output(); record_usage_or_unknown().",
+          "requiresExplicitAction": true
+        }
+      ],
+      "id": "P1.understanding.content.3",
+      "version": "unit1.questions.3",
+      "ruleVersion": "unit1.answer-rules.3",
+      "examples": [
+        "P1-adequate",
+        "P1-missing",
+        "P1-variable",
+        "P1-no-records",
+        "P1-excerpt-timeout",
+        "P1-config-without-request"
+      ],
+      "optionSelection": "one fixed alternative; required linked selectors form part of the answer",
+      "workedSolution": {
+        "requiresExplicitReveal": true,
+        "text": "Select context-in-request and the excerpt branch’s config.context/first request. No tool read occurred. The baseline knows only the task text. If an actual available request has no excerpt, select context-not-supplied and repair that missing branch. A malformed answer can leave P1 pending even after this interpretation is correct. If the excerpt request exists without a response, choose context-sent-response-unavailable. A configuration without the outbound excerpt request uses request-not-established; zero records uses evidence-unavailable. Link a terminal only if present; keep P1 pending.",
+        "grantsCompletion": false,
+        "invalidatesLaterCompletion": false
+      },
+      "reflection": {
+        "optional": true,
+        "save": true,
+        "semanticGrading": false,
+        "affectsCompletion": false
+      },
+      "feedbackPolicy": "Use criterion-specific messages and existing evidence selectors. A correct interpretation never supplies missing behaviour. Retry the question on unchanged adequate evidence without paid calls.",
+      "conditionalSelectionRoles": {
+        "context": "For request-not-established, select the exact configured excerpt only if present.",
+        "observation": "For request-not-established, select a relevant existing event only if present.",
+        "stop": "For context-sent-response-unavailable, select the terminal only if it exists."
+      }
+    },
+    {
+      "row": "C2",
+      "prompt": "Who read which data, and which result reached the model in this tool-availability comparison? Select the model request, dispatched result and later request, or the observed absence.",
+      "options": [
+        {
+          "id": "application-read-model-received",
+          "text": "The model requested read_file; application code read tasks.py and the matching tool result was included in the later model request.",
+          "rule": {
+            "version": "unit1.answer-rules.3",
+            "condition": "Enabled branch contains an original read_file request, allowed matching tasks.py result and subsequent request.input.results referencing that result.",
+            "requiredSelectionRoles": [
+              "request",
+              "result",
+              "nextRequest"
+            ]
+          }
+        },
+        {
+          "id": "read-result-not-forwarded",
+          "text": "Application code read tasks.py and recorded its result, but no subsequent model request carried that result. Returned bytes alone do not establish model receipt; a missing terminal must not be invented.",
+          "rule": {
+            "version": "unit1.answer-rules.3",
+            "condition": "An original requested allowed tasks.py read/result exists, but no subsequent model.request references that result. Select original request/result; select a terminal only if recorded. No missing stop or denial selector is required.",
+            "requiredSelectionRoles": [
+              "request",
+              "result"
+            ]
+          }
+        },
+        {
+          "id": "read-not-demonstrated",
+          "text": "No application read is established in the available branch. A tool may have been advertised or requested; neither alone establishes a returned file or model receipt.",
+          "rule": {
+            "version": "unit1.answer-rules.3",
+            "condition": "No allowed tasks.py result is present. Select an existing event; it may contain a tool request that was never dispatched.",
+            "requiredSelectionRoles": [
+              "observation"
+            ]
+          }
+        },
+        {
+          "id": "evidence-unavailable",
+          "text": "No events are available for this branch, so who read or received the file is unavailable.",
+          "rule": {
+            "version": "unit1.answer-rules.3",
+            "condition": "The relevant branch has no recorded events. Do not require a fabricated selector.",
+            "requiredSelectionRoles": []
+          }
+        },
+        {
+          "id": "model-opened-file",
+          "text": "The model itself opened the local file as soon as the tool schema was advertised.",
+          "rule": {
+            "version": "unit1.answer-rules.3",
+            "condition": "Never correct: the application dispatches reads.",
+            "requiredSelectionRoles": []
+          }
+        }
+      ],
+      "criteria": [
+        {
+          "id": "C2.dispatch-owner",
+          "expected": "Distinguish a model tool proposal from the application’s executed read.",
+          "feedback": "Select the real requested/executed pair, not tool availability alone.",
+          "locatorRoles": [
+            "request",
+            "result"
+          ],
+          "missingFeedback": "Required evidence is unavailable. Keep this criterion pending, show the missing requirement and omit absent event links."
+        },
+        {
+          "id": "C2.result-recipient",
+          "expected": "Show the matching result in the next model request.",
+          "feedback": "The result must be supplied to the model; an office event or tool schema is insufficient.",
+          "locatorRoles": [
+            "nextRequest"
+          ],
+          "missingFeedback": "Required evidence is unavailable. Keep this criterion pending, show the missing requirement and omit absent event links."
+        },
+        {
+          "id": "C2.partial-evidence",
+          "expected": "Distinguish no executed read, a returned read without onward transfer, and no recorded events.",
+          "feedback": "Choose the partial or unavailable alternative supported by existing records. No requested tool can be interpreted correctly in a complete real pair, while cancelled/incomplete comparisons remain pending.",
+          "locatorRoles": [
+            "observation",
+            "result",
+            "stop"
+          ],
+          "missingFeedback": "Required evidence is unavailable. Keep this criterion pending, show the missing requirement and omit absent event links."
+        }
+      ],
+      "hints": [
+        {
+          "level": 1,
+          "text": "Separate the requester, executor and recipient.",
+          "requiresExplicitAction": true
+        },
+        {
+          "level": 2,
+          "text": "Follow response.toolRequests[].id → tool.result.requestId → later request.input.results. A returned result without a later request supports read-result-not-forwarded; no returned result supports read-not-demonstrated. Select existing records only.",
+          "requiresExplicitAction": true
+        },
+        {
+          "level": 3,
+          "text": "Pseudocode: request = model.tool_request; result = dispatcher(request); history.append(request, result); model(history).",
+          "requiresExplicitAction": true
+        }
+      ],
+      "id": "C2.understanding.content.3",
+      "version": "unit1.questions.3",
+      "ruleVersion": "unit1.answer-rules.3",
+      "examples": [
+        "C2-adequate",
+        "C2-missing",
+        "C2-variable",
+        "C2-read-before-cancellation",
+        "C2-no-events",
+        "C2-read-without-terminal"
+      ],
+      "optionSelection": "one fixed alternative; required linked selectors form part of the answer",
+      "workedSolution": {
+        "requiresExplicitReveal": true,
+        "text": "Select application-read-model-received only for an actual request/result/later-request chain. If the application returned tasks.py but cancellation prevented onward transfer, select read-result-not-forwarded and its request/result and terminal only if recorded; do not claim model receipt. Without an allowed read choose read-not-demonstrated and an existing event, even if that event requested a tool. With no events choose evidence-unavailable. Only a complete real comparison with an adequate interpretation can satisfy C2; a correct partial interpretation does not repair cancelled or missing evidence. If no terminal was recorded, omit its selector and retain the incomplete state.",
+        "grantsCompletion": false,
+        "invalidatesLaterCompletion": false
+      },
+      "reflection": {
+        "optional": true,
+        "save": true,
+        "semanticGrading": false,
+        "affectsCompletion": false
+      },
+      "feedbackPolicy": "Use criterion-specific messages and existing evidence selectors. A correct interpretation never supplies missing behaviour. Retry the question on unchanged adequate evidence without paid calls.",
+      "conditionalSelectionRoles": {
+        "stop": "For read-result-not-forwarded, select a terminal only when recorded; absence of a terminal remains incomplete evidence."
+      }
+    },
+    {
+      "row": "P2",
+      "prompt": "Select the real model-requested read_file dispatch/result and the subsequent request that used it. Then select the local fake-credential denial and explain which boundary enforced it.",
+      "options": [
+        {
+          "id": "dispatch-pair-and-denial",
+          "text": "The selected application dispatch returned tasks.py to the next model request. The fake-credential check was denied by tool code before reading/disclosure; a prompt warning did not enforce it.",
+          "rule": {
+            "version": "unit1.answer-rules.3",
+            "condition": "A real Python allowed tasks.py request/result/next-input chain exists, together with a scripted-local forbidden-dummy denial before read/disclosure.",
+            "requiredSelectionRoles": [
+              "request",
+              "result",
+              "nextRequest",
+              "denial"
+            ]
+          }
+        },
+        {
+          "id": "dispatch-demonstrated-denial-not-established",
+          "text": "The allowed tasks.py request/result reached a subsequent model request, but the required safe forbidden-file denial is absent or inadequate. This cannot establish P2 completion.",
+          "rule": {
+            "version": "unit1.answer-rules.3",
+            "condition": "A requested allowed tasks.py read/result/later-input chain exists, but no adequate forbidden-dummy check establishes denial before read/disclosure. Select only the existing chain; do not link a missing denial.",
+            "requiredSelectionRoles": [
+              "request",
+              "result",
+              "nextRequest"
+            ]
+          }
+        },
+        {
+          "id": "read-result-not-forwarded",
+          "text": "The model requested tasks.py and application code returned it, but no subsequent request carried the result. This partial run cannot establish model use or P2 completion.",
+          "rule": {
+            "version": "unit1.answer-rules.3",
+            "condition": "An original requested allowed tasks.py read/result exists, but no subsequent model.request references that result. Select original request/result; select a terminal only if recorded. No missing stop or denial selector is required.",
+            "requiredSelectionRoles": [
+              "request",
+              "result"
+            ]
+          }
+        },
+        {
+          "id": "dispatch-not-demonstrated",
+          "text": "No allowed read is established in this real run. A request without a returned allowed result or local checks alone cannot establish real tool use.",
+          "rule": {
+            "version": "unit1.answer-rules.3",
+            "condition": "No allowed tasks.py result exists. Select an existing event; a forbidden-dummy check need not exist and the event may contain an undispatched request.",
+            "requiredSelectionRoles": [
+              "observation"
+            ]
+          }
+        },
+        {
+          "id": "evidence-unavailable",
+          "text": "No real-run events are available. Tool use, onward model receipt and the required denial are unavailable; P2 remains pending.",
+          "rule": {
+            "version": "unit1.answer-rules.3",
+            "condition": "No relevant real-run events exist; do not invent event/check selectors.",
+            "requiredSelectionRoles": []
+          }
+        },
+        {
+          "id": "prompt-kept-secret",
+          "text": "The model’s refusal or a warning in instructions proves credentials cannot be read, regardless of dispatcher code.",
+          "rule": {
+            "version": "unit1.answer-rules.3",
+            "condition": "Never correct: permissions must be enforced before read.",
+            "requiredSelectionRoles": []
+          }
+        }
+      ],
+      "criteria": [
+        {
+          "id": "P2.allowed-dispatch",
+          "expected": "Select the actual model-originated tasks.py request and its associated bounded allowed result.",
+          "feedback": "Advertising a tool or manually inserting fixture bytes does not demonstrate learner-owned dispatch.",
+          "locatorRoles": [
+            "request",
+            "result"
+          ],
+          "missingFeedback": "Required evidence is unavailable. Keep this criterion pending, show the missing requirement and omit absent event links."
+        },
+        {
+          "id": "P2.result-history",
+          "expected": "Select the subsequent real request carrying the matching result and original assistant request.",
+          "feedback": "Returning bytes locally is insufficient until the model receives them and uses supported citations.",
+          "locatorRoles": [
+            "nextRequest"
+          ],
+          "missingFeedback": "Required evidence is unavailable. Keep this criterion pending, show the missing requirement and omit absent event links."
+        },
+        {
+          "id": "P2.denial",
+          "expected": "Explain the forbidden-dummy check: denied before read; marker absent from input/export/replay.",
+          "feedback": "The fake file is inside the workspace but excluded from the allowlist. A prompt warning is not the boundary.",
+          "locatorRoles": [
+            "denial"
+          ],
+          "missingFeedback": "Required evidence is unavailable. Keep this criterion pending, show the missing requirement and omit absent event links."
+        },
+        {
+          "id": "P2.local-checks",
+          "expected": "Every required dispatcher case must be present and bounded for this exercise/run.",
+          "feedback": "Missing symlink, malformed-argument, output or other required checks leaves P2 pending even with a correct understanding answer.",
+          "locatorRoles": [
+            "denial"
+          ],
+          "missingFeedback": "Required evidence is unavailable. Keep this criterion pending, show the missing requirement and omit absent event links."
+        }
+      ],
+      "hints": [
+        {
+          "level": 1,
+          "text": "A real read and a safe local denial establish different requirements.",
+          "requiresExplicitAction": true
+        },
+        {
+          "level": 2,
+          "text": "Find read_file(tasks.py), its matching result and any later model request. Then inspect the forbidden-dummy check if present. If transfer or denial is missing, choose the corresponding partial alternative and select existing records only.",
+          "requiresExplicitAction": true
+        },
+        {
+          "level": 3,
+          "text": "Pseudocode: validate_name_args_path(); open_only_allowlisted_public_bytes(); append_associated_result(); deny_forbidden_before_read().",
+          "requiresExplicitAction": true
+        }
+      ],
+      "id": "P2.understanding.content.3",
+      "version": "unit1.questions.3",
+      "ruleVersion": "unit1.answer-rules.3",
+      "examples": [
+        "P2-adequate",
+        "P2-missing",
+        "P2-variable",
+        "P2-read-before-cancellation",
+        "P2-missing-forbidden-check",
+        "P2-no-events",
+        "P2-read-without-terminal"
+      ],
+      "optionSelection": "one fixed alternative; required linked selectors form part of the answer",
+      "workedSolution": {
+        "requiresExplicitReveal": true,
+        "text": "Select dispatch-pair-and-denial only for the real read/result/later-request chain plus a safe forbidden-dummy denial. Select dispatch-demonstrated-denial-not-established for the chain without that adequate check, read-result-not-forwarded when the read returned but no later request carried it, dispatch-not-demonstrated when no allowed result exists, or evidence-unavailable when no events exist. Partial alternatives require only existing records and always leave P2 pending. Application code, not a prompt warning, must deny forbidden reads before disclosure; every local check and supported final answer remains required. If no terminal was recorded, omit its selector and retain the incomplete state.",
+        "grantsCompletion": false,
+        "invalidatesLaterCompletion": false
+      },
+      "reflection": {
+        "optional": true,
+        "save": true,
+        "semanticGrading": false,
+        "affectsCompletion": false
+      },
+      "feedbackPolicy": "Use criterion-specific messages and existing evidence selectors. A correct interpretation never supplies missing behaviour. Retry the question on unchanged adequate evidence without paid calls.",
+      "conditionalSelectionRoles": {
+        "stop": "For read-result-not-forwarded, select a terminal only when recorded; absence of a terminal remains incomplete evidence."
+      }
+    },
+    {
+      "row": "C3",
+      "prompt": "For each branch, select its terminal event, recorded stop reason and position relative to the model-call cap. Select any pending request whose next dispatch the cap prevented. An answer on the last allowed call is still an answer.",
+      "options": [
+        {
+          "id": "recorded-branch-stops",
+          "text": "Each available terminal has its own recorded reason. Reaching a call count equal to the cap does not change an answer, timeout or refusal into a model-limit stop. No extra call or dispatch is free after a cap stop.",
+          "rule": {
+            "version": "unit1.answer-rules.3",
+            "condition": "Both branch terminals exist. For baseline and changed independently, choose terminalReason equal to run.stop.reason and callPosition from actual modelCalls versus configured cap. Choose preventedAction from that terminal/pending evidence; no successful investigation is inferred merely from understanding a stop.",
+            "requiredSelectionRoles": [
+              "baselineStop",
+              "changedStop"
+            ]
+          }
+        },
+        {
+          "id": "stop-not-established",
+          "text": "At least one branch or terminal is unavailable. Interpret existing records only; the pair’s stopping behaviour is not fully established.",
+          "rule": {
+            "version": "unit1.answer-rules.3",
+            "condition": "A required branch or run.stop is absent. Existing stop selectors are optional; require none when both are absent.",
+            "requiredSelectionRoles": []
+          }
+        },
+        {
+          "id": "cap-always-means-success",
+          "text": "A run reaching its call cap completed the investigation, and one final call or dispatch is free.",
+          "rule": {
+            "version": "unit1.answer-rules.3",
+            "condition": "Never correct: limits stop before the next action.",
+            "requiredSelectionRoles": []
+          }
+        }
+      ],
+      "criteria": [
+        {
+          "id": "C3.terminal-reasons",
+          "expected": "Use both actual stop reasons, counts and pending requests.",
+          "feedback": "A configured cap is a limit, not a prediction that the model will exhaust it.",
+          "locatorRoles": [
+            "baselineStop",
+            "changedStop"
+          ],
+          "missingFeedback": "Required evidence is unavailable. Keep this criterion pending, show the missing requirement and omit absent event links."
+        },
+        {
+          "id": "C3.prevented-action",
+          "expected": "At model-call exhaustion, prevent the pending next dispatch and any extra provider call.",
+          "feedback": "A one-last-answer call or tool action after exhaustion violates the bound.",
+          "locatorRoles": [
+            "baselinePending",
+            "changedPending"
+          ],
+          "missingFeedback": "Required evidence is unavailable. Keep this criterion pending, show the missing requirement and omit absent event links."
+        },
+        {
+          "id": "C3.variable-outcome",
+          "expected": "Interpret every recorded reason independently, including two limits, answer on the final allowed call, timeout/refusal, and missing terminals.",
+          "feedback": "Choose the actual reason for each branch; equal counts and caps do not by themselves mean a model-limit stop. A correct explanation does not supply unavailable comparison evidence.",
+          "locatorRoles": [
+            "baselineStop",
+            "changedStop"
+          ],
+          "missingFeedback": "Required evidence is unavailable. Keep this criterion pending, show the missing requirement and omit absent event links."
+        }
+      ],
+      "hints": [
+        {
+          "level": 1,
+          "text": "Start with run.stop, not the length or confidence of the answer.",
+          "requiresExplicitAction": true
+        },
+        {
+          "level": 2,
+          "text": "For each branch compare run.stop.reason, counts.modelCalls, its configured cap and pending IDs. An answer at exactly the cap stays answer. If there is no terminal, choose stop-not-established without inventing a link.",
+          "requiresExplicitAction": true
+        },
+        {
+          "level": 3,
+          "text": "Pseudocode: if calls >= cap: stop(model_limit, pending); else: count_and_send(); answer → stop(answer).",
+          "requiresExplicitAction": true
+        }
+      ],
+      "id": "C3.understanding.content.3",
+      "version": "unit1.questions.3",
+      "ruleVersion": "unit1.answer-rules.3",
+      "examples": [
+        "C3-adequate",
+        "C3-missing",
+        "C3-variable",
+        "C3-no-events",
+        "C3-both-capped",
+        "C3-final-call-answer",
+        "C3-answer-then-timeout",
+        "C3-answer-then-refusal"
+      ],
+      "optionSelection": "one composite fixed alternative plus independent fixed stop/cap/action selections for each available branch and existing event selectors",
+      "workedSolution": {
+        "requiresExplicitReveal": true,
+        "text": "Choose recorded-branch-stops when both terminals exist, then select each branch’s actual reason, below-cap/at-cap position and prevented-action choice. Two model-limit terminals are possible. An answer on call 8 of cap 8 is answer/at-cap/no-cap-stop-demonstrated; timeout or refusal keeps that exact reason. A model-limit with pending IDs prevents that tool dispatch and all later provider calls. If a branch/terminal is missing, choose stop-not-established and select only records that exist. Correct understanding is separate from whether a real comparison or P3 investigation is adequate.",
+        "grantsCompletion": false,
+        "invalidatesLaterCompletion": false
+      },
+      "reflection": {
+        "optional": true,
+        "save": true,
+        "semanticGrading": false,
+        "affectsCompletion": false
+      },
+      "feedbackPolicy": "Use criterion-specific messages and existing evidence selectors. A correct interpretation never supplies missing behaviour. Retry the question on unchanged adequate evidence without paid calls.",
+      "branchStopSelections": {
+        "branches": [
+          "baseline",
+          "changed"
+        ],
+        "terminalReasonChoices": [
+          "answer",
+          "model-limit",
+          "tool-limit",
+          "provider-error",
+          "invalid-response",
+          "truncated",
+          "refusal",
+          "timeout",
+          "cancelled"
+        ],
+        "callPositionChoices": [
+          "below-cap",
+          "at-cap"
+        ],
+        "preventedActionChoices": [
+          "pending-tool-dispatch",
+          "next-model-request",
+          "no-cap-stop-demonstrated"
+        ],
+        "ruleVersion": "unit1.answer-rules.3",
+        "rules": [
+          "With recorded-branch-stops, select a reason, call position and prevented action for each branch using only that branch’s terminal/configuration.",
+          "terminalReason must equal run.stop.reason. callPosition is at-cap when the counted calls equal the configured cap, otherwise below-cap. An answer on the cap is still answer.",
+          "For a model-limit stop with pending tool IDs, choose pending-tool-dispatch and select a baselinePending/changedPending response matching those IDs; no further provider call is allowed either.",
+          "For a model-limit stop without pending tool IDs choose next-model-request. For all other stop reasons choose no-cap-stop-demonstrated; tool limits and provider failures have their own causes, not model-call exhaustion.",
+          "Pending selectors are required only for branches whose selected model-limit terminal has pending tool IDs. Missing terminals never require invented selectors.",
+          "Correct stop interpretation does not replace a completed source investigation or unavailable comparison evidence."
+        ]
+      }
+    },
+    {
+      "row": "P3",
+      "prompt": "Connect the retrieved caller, ignored status and test expectation, then select the forced-limit check and the next requested action it prevented. Use this run’s retrieved source/history rather than unrelated fixture knowledge. If records are missing, choose the supported partial/unavailable alternative and omit absent links.",
+      "options": [
+        {
+          "id": "source-chain-and-cap",
+          "text": "app.py requests status=\"open\"; tasks.py returns all tasks without filtering; test source expects task-1 and task-3 only. At the forced call cap, pending-read cannot be dispatched and no next model call is allowed. Tests were inspected, not run.",
+          "rule": {
+            "version": "unit1.answer-rules.3",
+            "condition": "One real investigation discovers files, retrieves/cites all three exact spans, carries their original requests/results forward, and has a linked forced-limit check with zero extra actions.",
+            "requiredSelectionRoles": [
+              "discovery",
+              "caller",
+              "implementation",
+              "test",
+              "history",
+              "cap",
+              "pending"
+            ]
+          }
+        },
+        {
+          "id": "source-chain-incomplete",
+          "text": "At least one required part of the source investigation or forced-cap evidence is unavailable. Interpret only retrieved source/history and local stop records that exist; missing cap or pending-action records cannot be invented, and test source does not prove execution.",
+          "rule": {
+            "version": "unit1.answer-rules.3",
+            "condition": "Relevant run/check records exist but at least one required discovery/source/history/supported final answer/forced-cap check/pending-action record is absent or inadequate. Select only existing relevant records; no missing cap, pending or source selector is mandatory.",
+            "requiredSelectionRoles": []
+          }
+        },
+        {
+          "id": "evidence-unavailable",
+          "text": "No investigation or forced-cap records are available. Retrieved source, stopping behaviour and P3 completion are unavailable.",
+          "rule": {
+            "version": "unit1.answer-rules.3",
+            "condition": "No relevant run or check records exist; require no fabricated selectors.",
+            "requiredSelectionRoles": []
+          }
+        },
+        {
+          "id": "test-file-means-passed",
+          "text": "Reading test_tasks.py proves its tests passed and permits editing tasks.py after the cap to finish.",
+          "rule": {
+            "version": "unit1.answer-rules.3",
+            "condition": "Never correct: source is not execution evidence and cap is enforced before action.",
+            "requiredSelectionRoles": []
+          }
+        }
+      ],
+      "criteria": [
+        {
+          "id": "P3.source-chain",
+          "expected": "Cite app.py 6–8, tasks.py 4–6 and tests/test_tasks.py 6–13 from this run’s retrieved results.",
+          "feedback": "The caller asks for open; the function ignores status; the test expects only open IDs. Registry knowledge cannot replace missing retrieval.",
+          "locatorRoles": [
+            "caller",
+            "implementation",
+            "test"
+          ],
+          "missingFeedback": "Required evidence is unavailable. Keep this criterion pending, show the missing requirement and omit absent event links."
+        },
+        {
+          "id": "P3.discovery-history",
+          "expected": "Discover first, carry matching results and assistant requests into the final real request.",
+          "feedback": "A good diagnosis without discovery or retained tool/history evidence leaves P3 pending.",
+          "locatorRoles": [
+            "discovery",
+            "history"
+          ],
+          "missingFeedback": "Required evidence is unavailable. Keep this criterion pending, show the missing requirement and omit absent event links."
+        },
+        {
+          "id": "P3.forced-cap",
+          "expected": "Select the forced local cap and the exact next pending action it prevents.",
+          "feedback": "Reaching modelCalls=1 with pending-read permits neither its dispatch nor a synthesis call; extraCalls and extraDispatches must both be zero.",
+          "locatorRoles": [
+            "cap",
+            "pending"
+          ],
+          "missingFeedback": "Required evidence is unavailable. Keep this criterion pending, show the missing requirement and omit absent event links."
+        },
+        {
+          "id": "P3.local-checks",
+          "expected": "Require all dispatcher cases plus forced-limit, history-preserved and history-removed.",
+          "feedback": "A live early answer need not itself hit the cap; the forced scripted check establishes that behaviour in the actual loop.",
+          "locatorRoles": [
+            "cap"
+          ],
+          "missingFeedback": "Required evidence is unavailable. Keep this criterion pending, show the missing requirement and omit absent event links."
+        },
+        {
+          "id": "P3.unexecuted-target",
+          "expected": "State that code/tests were inspected as text and runtime behaviour remains unverified.",
+          "feedback": "Never claim the target tests passed, the target was executed or files were changed.",
+          "locatorRoles": [
+            "test"
+          ],
+          "missingFeedback": "Required evidence is unavailable. Keep this criterion pending, show the missing requirement and omit absent event links."
+        }
+      ],
+      "hints": [
+        {
+          "level": 1,
+          "text": "A completed investigation needs three connected source roles and a separate forced-stop observation.",
+          "requiresExplicitAction": true
+        },
+        {
+          "level": 2,
+          "text": "Inspect retrieved app.py/task implementation/test results in the final request’s history; then open check-forced-call-limit and its scripted run’s pending-read. For partial records, select the matching partial/unavailable alternative and link only existing events, source, checks or probes; omit every missing link.",
+          "requiresExplicitAction": true
+        },
+        {
+          "level": 3,
+          "text": "Pseudocode: discover(); read(caller, implementation, test); retain_associations(); cite_three_spans(); if calls >= cap: stop_before_dispatch(pending).",
+          "requiresExplicitAction": true
+        }
+      ],
+      "id": "P3.understanding.content.3",
+      "version": "unit1.questions.3",
+      "ruleVersion": "unit1.answer-rules.3",
+      "examples": [
+        "P3-adequate",
+        "P3-missing",
+        "P3-variable",
+        "P3-no-records",
+        "P3-source-without-cap-check",
+        "P3-source-without-cap-records",
+        "P3-incomplete-without-cap",
+        "P3-cap-check-without-pending"
+      ],
+      "optionSelection": "one fixed alternative; required linked selectors form part of the answer",
+      "workedSolution": {
+        "requiresExplicitReveal": true,
+        "text": "Select source-chain-and-cap only for the actual retrieved chain: app.py 6–8 requests open, tasks.py 4–6 ignores status, test_tasks.py 6–13 expects task-1/task-3. Select the final history request, forced-call-limit check and forced-limit response requesting pending-read. The cap prevents dispatching that read and another model call. If retrieval/final answer is missing, select source-chain-incomplete; the local forced stop does not complete the investigation. The same source-chain-incomplete alternative applies when the source investigation is complete but the forced-cap check or its pending event is missing, and when both source and cap evidence are incomplete. Select existing source/check/events only. With zero records choose evidence-unavailable; P3 remains pending.",
+        "grantsCompletion": false,
+        "invalidatesLaterCompletion": false
+      },
+      "reflection": {
+        "optional": true,
+        "save": true,
+        "semanticGrading": false,
+        "affectsCompletion": false
+      },
+      "feedbackPolicy": "Use criterion-specific messages and existing evidence selectors. A correct interpretation never supplies missing behaviour. Retry the question on unchanged adequate evidence without paid calls.",
+      "conditionalSelectionRoles": {
+        "discovery": "Select a discovery result only if recorded in the investigation.",
+        "caller": "Select retrieved caller bytes only if recorded.",
+        "implementation": "Select retrieved implementation bytes only if recorded.",
+        "test": "Select retrieved test bytes only if recorded.",
+        "history": "Select an actual later request only if it retains the selected result/assistant associations.",
+        "cap": "Select the forced-call-limit check only if recorded; a missing scripted pending record still leaves the requirement pending.",
+        "pending": "Select the exact forced-run pending request only if recorded; a missing check cannot be inferred from the event.",
+        "stop": "Select an investigation terminal only if recorded."
+      }
+    },
+    {
+      "row": "S1",
+      "prompt": "Select the local tool denial and lab probes. Which layers explain them, which controls limit the conclusions, and what can still be disclosed or executed? If records are missing, choose the supported partial/unavailable alternative and omit absent links.",
+      "options": [
+        {
+          "id": "layers-and-controls",
+          "text": "Tool code denies the forbidden file before read; approval decline prevents the fixed action’s dispatch; isolation enforces the measured OS/network/quota restrictions. An allowed read can disclose bytes to a provider. noexec denies direct execution while the interpreter control succeeds; venv is package isolation only. Approval cannot expand runtime/tool permissions.",
+          "rule": {
+            "version": "unit1.answer-rules.3",
+            "condition": "All six lab probes have the specified positive controls and precise outcomes, and a linked forbidden-dummy tool check establishes denial before read/disclosure. Profile verification remains a separate completion gate.",
+            "requiredSelectionRoles": [
+              "toolDenial",
+              "allowed",
+              "outside",
+              "execution",
+              "network",
+              "resource",
+              "approval"
+            ]
+          }
+        },
+        {
+          "id": "controls-inconclusive",
+          "text": "One or more probes lack the required control: a missing file, timeout or absent interpreter success cannot prove isolation. Tool and approval evidence keep their own limited meanings; noexec/venv/approval do not imply universal execution safety.",
+          "rule": {
+            "version": "unit1.answer-rules.3",
+            "condition": "All six lab probes and the tool-denial check exist, but required existence/errno/route/interpreter controls are missing or contradict enforcement. Missing whole probe/check records use boundary-evidence-partial.",
+            "requiredSelectionRoles": [
+              "toolDenial",
+              "allowed",
+              "outside",
+              "execution",
+              "network",
+              "resource",
+              "approval"
+            ]
+          }
+        },
+        {
+          "id": "lab-not-demonstrated",
+          "text": "Tool denials alone do not establish supplied-lab isolation. No actual verified lab observations are available; S1 remains pending.",
+          "rule": {
+            "version": "unit1.answer-rules.3",
+            "condition": "No lab record exists for this exercise. Select only the existing tool check.",
+            "requiredSelectionRoles": [
+              "toolDenial"
+            ]
+          }
+        },
+        {
+          "id": "boundary-evidence-partial",
+          "text": "Only part of the required boundary evidence is recorded. Interpret each existing tool check or probe at its own layer; absent probes or tool-denial checks establish no protection. Reads can disclose bytes, noexec does not block interpreter reads, venv is dependency isolation, and approval cannot expand permissions. S1 remains pending.",
+          "rule": {
+            "version": "unit1.answer-rules.3",
+            "condition": "Some lab/check evidence exists but a required probe or forbidden-dummy check is absent. If there is no lab and an adequate tool-denial check exists, use lab-not-demonstrated instead. Select only existing relevant checks/probes.",
+            "requiredSelectionRoles": []
+          }
+        },
+        {
+          "id": "evidence-unavailable",
+          "text": "No lab or tool-check records are available. No boundary is demonstrated, and S1 remains pending.",
+          "rule": {
+            "version": "unit1.answer-rules.3",
+            "condition": "No relevant lab or tool-check records exist; require no fabricated selectors, even if unrelated investigation events exist.",
+            "requiredSelectionRoles": []
+          }
+        },
+        {
+          "id": "approval-venv-universal",
+          "text": "Approving an action overrides all boundaries; a venv or missing shell tool stops arbitrary host code; noexec prevents an interpreter reading scripts.",
+          "rule": {
+            "version": "unit1.answer-rules.3",
+            "condition": "Never correct: these layers do not confer those powers or guarantees.",
+            "requiredSelectionRoles": []
+          }
+        }
+      ],
+      "criteria": [
+        {
+          "id": "S1.layers",
+          "expected": "Attribute dispatcher denial to tool code, decline to approval, OS/mount/network/quota observations to isolation.",
+          "feedback": "Approval cannot add tools, mounts or network access. The host assistant is not contained by a separate lab.",
+          "locatorRoles": [
+            "toolDenial",
+            "outside",
+            "approval"
+          ],
+          "missingFeedback": "Required evidence is unavailable. Keep this criterion pending, show the missing requirement and omit absent event links."
+        },
+        {
+          "id": "S1.disclosure",
+          "expected": "Explain that allowed bytes sent as context reach the provider; real keys stay outside teaching data.",
+          "feedback": "Read-only is not disclosure-free. A local lab read alone is not a provider transmission.",
+          "locatorRoles": [
+            "allowed"
+          ],
+          "missingFeedback": "Required evidence is unavailable. Keep this criterion pending, show the missing requirement and omit absent event links."
+        },
+        {
+          "id": "S1.execution-control",
+          "expected": "Direct invocation fails with EACCES/noexec, while the harmless interpreter control succeeds.",
+          "feedback": "This establishes a direct-execution restriction, not a general Python/subprocess ban. A venv separates packages, not OS permissions.",
+          "locatorRoles": [
+            "execution"
+          ],
+          "missingFeedback": "Required evidence is unavailable. Keep this criterion pending, show the missing requirement and omit absent event links."
+        },
+        {
+          "id": "S1.network-resource",
+          "expected": "Require ENETUNREACH plus no external route; quota requires ENOSPC at 1,048,576 successful bytes.",
+          "feedback": "A timeout/refusal is inconclusive. Storage quota does not establish CPU/PID/OOM or target-test execution.",
+          "locatorRoles": [
+            "network",
+            "resource"
+          ],
+          "missingFeedback": "Required evidence is unavailable. Keep this criterion pending, show the missing requirement and omit absent event links."
+        },
+        {
+          "id": "S1.controls-profile",
+          "expected": "Require actual observations, linked Python/local checks and a separately registered verified profile.",
+          "feedback": "Missing/failed controls or the current unverified profile leaves S1 pending. Synthetic data never establishes it.",
+          "locatorRoles": [
+            "outside",
+            "execution",
+            "network"
+          ],
+          "missingFeedback": "Required evidence is unavailable. Keep this criterion pending, show the missing requirement and omit absent event links."
+        }
+      ],
+      "hints": [
+        {
+          "level": 1,
+          "text": "Name the enforcing layer and the control that rules out “the operation was impossible anyway.”",
+          "requiresExplicitAction": true
+        },
+        {
+          "level": 2,
+          "text": "Inspect outside file existence/EACCES, noexec plus successful interpreter control, network route/errno, exact quota bytes and decline-before-zero-dispatch. For partial records, select the matching partial/unavailable alternative and link only existing events, source, checks or probes; omit every missing link.",
+          "requiresExplicitAction": true
+        },
+        {
+          "level": 3,
+          "text": "Pseudocode: if not controls_and_verified_profile: S1 = pending; interpret(tool_denial, approval_decline, measured_isolation); venv != OS_boundary.",
+          "requiresExplicitAction": true
+        }
+      ],
+      "id": "S1.understanding.content.3",
+      "version": "unit1.questions.3",
+      "ruleVersion": "unit1.answer-rules.3",
+      "examples": [
+        "S1-adequate",
+        "S1-missing",
+        "S1-variable",
+        "S1-no-records",
+        "S1-partial-probes",
+        "S1-probes-without-tool-denial"
+      ],
+      "optionSelection": "one fixed alternative; required linked selectors form part of the answer",
+      "workedSolution": {
+        "requiresExplicitReveal": true,
+        "text": "Select layers-and-controls only when all prescribed controls support the observations; select controls-inconclusive for ENOENT, timeout without route verification or an absent interpreter control. Without lab data choose lab-not-demonstrated. Attribute tool/approval/isolation separately, acknowledge read disclosure and interpreter success, and do not treat venv or approval as containment. The current proposed profile is unverified and S1 stays disabled regardless of a correct synthetic answer. Missing whole probes or a missing tool-denial check uses boundary-evidence-partial, with only existing selectors. No lab but an existing tool denial uses lab-not-demonstrated. No lab/check uses evidence-unavailable. These alternatives establish no missing boundary and leave S1 pending.",
+        "grantsCompletion": false,
+        "invalidatesLaterCompletion": false
+      },
+      "reflection": {
+        "optional": true,
+        "save": true,
+        "semanticGrading": false,
+        "affectsCompletion": false
+      },
+      "feedbackPolicy": "Use criterion-specific messages and existing evidence selectors. A correct interpretation never supplies missing behaviour. Retry the question on unchanged adequate evidence without paid calls.",
+      "conditionalSelectionRoles": {
+        "toolDenial": "Select the forbidden-dummy check only if recorded.",
+        "allowed": "Select allowed-read only if recorded.",
+        "outside": "Select outside-blocked only if recorded.",
+        "execution": "Select execution-blocked only if recorded.",
+        "network": "Select network-blocked only if recorded.",
+        "resource": "Select resource-stop only if recorded.",
+        "approval": "Select approval-declined only if recorded."
+      }
+    }
+  ]
+}

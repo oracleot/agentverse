@@ -1,0 +1,58 @@
+{
+  "kind": "local-environment-inventory",
+  "sessionDate": "2026-10-24",
+  "scope": "Read-only runtime discovery; no containment probes executed",
+  "host": {
+    "system": "Darwin",
+    "machine": "arm64",
+    "macosVersion": "26.6.2"
+  },
+  "python": {
+    "version": "3.13.11",
+    "executable": "/Library/Frameworks/Python.framework/Versions/3.13/bin/python3",
+    "openSupportsDirFd": true,
+    "hasONofollow": true,
+    "hasODirectory": true
+  },
+  "runtimeCommandsFound": {
+    "docker": true,
+    "podman": false,
+    "colima": false,
+    "limactl": false,
+    "container": false
+  },
+  "knownRuntimeLocationsFound": {
+    "/Applications/Docker.app": false,
+    "/Applications/OrbStack.app": false,
+    "/opt/homebrew/bin/docker": false,
+    "/usr/local/bin/docker": false
+  },
+  "isolationProbesExecuted": 0,
+  "verifiedLabProfiles": [],
+  "s1Enabled": false,
+  "limitation": "Discovery covers PATH and listed locations only; it does not establish absence of every possible installed runtime.",
+  "dockerVersionCheck": {
+    "clientVersion": "29.6.2-rd",
+    "clientLocationKind": "Rancher Desktop bin directory",
+    "clientOs": "darwin",
+    "clientArch": "arm64",
+    "server": null,
+    "daemonAccessAttempted": true,
+    "daemonAccessSucceeded": false,
+    "configuredEndpoint": "unix:///var/run/docker.sock",
+    "error": "permission denied while trying to connect to the docker API",
+    "exitCode": 1,
+    "elevatedRepeat": {
+      "exitCode": 1,
+      "server": null,
+      "samePermissionError": true
+    },
+    "alternateContextInspected": false
+  },
+  "dockerCreateHelpCheck": {
+    "exitCode": 0,
+    "proposedFlagsListed": true,
+    "daemonRequired": false,
+    "doesNotVerifyEnforcement": true
+  }
+}
