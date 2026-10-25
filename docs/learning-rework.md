@@ -1,6 +1,8 @@
 # Learning experience rework
 
-Status: agreed product direction, 2026-10-24. Implementation has not started.
+Status: agreed product direction, 2026-10-24. Delivery phased on 2026-10-25 by
+the [lean first release](learning/lean-first-release.md): the unit 1 lessons ship
+first, and verified real-run completion arrives in phase 2.
 
 This brief records the learning design agreed with the project owner. It guides
 implementation and review of the first complete learning unit. It describes
@@ -8,7 +10,7 @@ planned behaviour; the existing app does not yet provide these capabilities.
 
 The [decision map](learning-decision-map.md) records six resolved investigations.
 The [implementation backlog](learning/implementation-backlog.md) stages sequenced
-GitHub issue drafts; duplicate/label checks and publication await API connectivity.
+GitHub issue drafts, now grouped into the lean plan's phases.
 
 ## Audience and destination
 
@@ -60,8 +62,10 @@ Simulation activities follow this sequence:
 3. Change one meaningful variable.
 4. Rerun and explain the difference.
 
-Simulations are practice. Completing a lesson or project requires a real model
-run relevant to its learning outcomes:
+Simulations are practice. From phase 2 of the [lean first release](learning/lean-first-release.md),
+completing a lesson or project requires a real model run relevant to its learning
+outcomes. In phase 1, learners mark a lesson done themselves; the app calls this
+**marked done**, never complete, and it awards no completion:
 
 | Outcome | Required real-run activity |
 | --- | --- |
@@ -82,7 +86,7 @@ provider errors and model variability. An AI tutor is a later extension.
 ## Model access
 
 Learners supply their own API key. Explain that real model access is required for
-completion when they enter the course; provide setup guidance before their first
+completion (from phase 2) when they enter the course; provide setup guidance before their first
 live checkpoint. They can study and simulate before connecting a key.
 
 Retain OpenAI and OpenRouter and add direct connections for Anthropic (Claude),
@@ -145,7 +149,9 @@ entry points, lesson-led layout, controlled simulations, external Python work,
 real-run completion, report import, feedback and saved progress. Multi-agent
 coordination remains part of the full curriculum, after this unit is validated.
 
-Acceptance criteria:
+Acceptance criteria (the full unit, across all phases of the lean plan; phase 1
+covers the lesson-led layout, the predict/observe/change/compare sequence, hints
+and reveal, and the Python exercises):
 
 - [ ] Experience selection changes the entry point and teaching depth.
 - [ ] An experienced learner can attempt a challenge and receive targeted lessons for gaps.

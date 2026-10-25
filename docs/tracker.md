@@ -398,10 +398,12 @@ are resolved as proposals, including a bounded browser exercise of #6’s three
 disposable layouts. A [sequenced implementation backlog](learning/implementation-backlog.md)
 is prepared locally with its observed corrections. LU-01 content is merged to main in
 [PR #7](https://github.com/oracleot/agentverse/pull/7), with [static authoring validation](../shared/learning/unit1/README.md#authoring-validation)
-and its stated limits. LU-02 is implemented in
-[PR #6](https://github.com/oracleot/agentverse/pull/6). Next, with LU-01 and LU-02
-done, the tickets whose dependencies are satisfied are LU-03, LU-05, LU-07 and
-LU-13. The GitHub duplicate/label checks and issue publication have not yet been done.
+and its stated limits. LU-02 is merged to main in
+[PR #6](https://github.com/oracleot/agentverse/pull/6). On 2026-10-25 delivery was
+phased by the [lean first release](learning/lean-first-release.md): phase 1 ships
+the unit 1 lessons (LN-1 to LN-3) with learners marking lessons done themselves;
+verified real-run completion and the remaining LU tickets follow in phases 2–4.
+No backlog issue has been published yet.
 Actual shell/provider/storage/lab and learner validation remain implementation work;
 no S1 profile is verified.
 Start with one complete unit, from a model call to a bounded file-reading agent,
@@ -418,8 +420,12 @@ and validate its full learning journey before rewriting the rest of the course.
 - [x] Prepare the sequenced first-unit implementation backlog: one parent, seventeen implementation/validation issue bodies, dependency manifest and source/correction coverage (2026-10-24).
 - [x] Implement LU-01 versioned content, public fixture and assessment questions (2026-10-24; merged to main in [PR #7](https://github.com/oracleot/agentverse/pull/7)); see [authoring validation and limits](../shared/learning/unit1/README.md#authoring-validation).
 - [x] Implement LU-02 report contract, parser and canonical identity (PR #6).
-- [ ] Check existing GitHub issues and canonical labels, then publish/reuse the prepared backlog. Not yet done: no duplicate check, label verification or issue publication has occurred. (Earlier gh reads on 2026-10-24 failed with an API connection error; that is a historical observation, not a current blocker.)
-- [ ] Build the first complete unit against the brief's acceptance criteria.
+- [x] Adopt the [lean first release](learning/lean-first-release.md): lessons first, verified completion in phase 2 (2026-10-25).
+- [ ] Phase 1, LN-1: render the unit 1 lessons in Learn in both shells.
+- [ ] Phase 1, LN-2: Python starter, exercises and local checks with one SDK.
+- [ ] Phase 1, LN-3: browser pass and two or three learner walkthroughs.
+- [ ] Check GitHub issues and labels, then publish each phase's tickets when it starts. On 2026-10-25 the repository had no issues and only `wontfix` of the five canonical labels.
+- [ ] Phases 2–4: verified completion, progress across devices, then providers, lab and S1, against the brief's acceptance criteria.
 - [ ] Validate the unit with beginner and experienced learners, including the editor-to-app journey.
 - [ ] Extend the validated structure through the remaining core curriculum.
 

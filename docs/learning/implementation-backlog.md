@@ -6,10 +6,28 @@ This directory stages issue bodies for publication; it is not a second tracker
 or another decision map. LU-01 content is merged to main in [PR #7](https://github.com/oracleot/agentverse/pull/7)
 with
 [static authoring validation](../../shared/learning/unit1/README.md#authoring-validation)
-and its stated limits. LU-02 is implemented in
-[PR #6](https://github.com/oracleot/agentverse/pull/6). With LU-01 and LU-02
-done, the tickets whose dependencies are all satisfied are LU-03, LU-05, LU-07
-and LU-13. Complete-unit delivery and runtime validation remain outstanding.
+and its stated limits. LU-02 is merged to main in
+[PR #6](https://github.com/oracleot/agentverse/pull/6). Complete-unit delivery
+and runtime validation remain outstanding.
+
+## Phases (agreed 2026-10-25)
+
+The [lean first release](lean-first-release.md) reorders this backlog. Phase 1
+ships the unit 1 lessons through three new tickets, LN-1 to LN-3, with learners
+marking lessons done themselves. The LU tickets below stay as the specifications
+for phases 2 to 4; parts of LU-05, LU-08, LU-09, LU-14, LU-16 and LU-17 are pulled
+forward into phase 1 as described in that plan.
+
+| Phase | Tickets |
+| --- | --- |
+| 1. Ship the lessons | LN-1 lessons in Learn, LN-2 Python starter, LN-3 walkthroughs |
+| 2. Verified completion | LU-05, LU-06 (import and feedback), LU-08 (export), LU-10, challenge path |
+| 3. Progress across devices | LU-03, LU-04, LU-11, rest of LU-06 and LU-14 |
+| 4. Breadth and S1 | LU-07, rest of LU-08 and LU-09, LU-12, LU-13, LU-15, LU-16, LU-17 |
+
+Start a phase only once the one before it shows learners use the lessons.
+Publish an LU issue when its phase starts, not before. The dependency table below
+still holds within and across phases.
 
 The [decision map](../learning-decision-map.md) is complete. Keep its six assets
 as the specification; the tickets below divide implementation and validation
@@ -17,9 +35,11 @@ without duplicating the curriculum or reopening approved policies.
 
 ## Publication state
 
-Both ordinary and network-enabled executions of the following read operations
-failed on 2026-10-24 with “error connecting to api.github.com” (a historical
-observation; the checks have not yet been repeated):
+On 2026-10-25 GitHub was reachable: the repository had no issues, and of the
+five canonical labels only `wontfix` existed. Nothing has been published yet.
+
+Earlier, both ordinary and network-enabled executions of the following read
+operations failed on 2026-10-24 with “error connecting to api.github.com”:
 
 - gh issue list --repo oracleot/agentverse --state all --limit 200 --json number,title,state,body,labels,url,comments
 - gh label list --repo oracleot/agentverse --limit 100 --json name,description
