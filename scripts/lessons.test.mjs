@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
-import {advanceLesson, initialLessonProgress, lessonTrace, lessons, parts} from '../src/lessons.ts'
+import {advanceLesson, catalogue, initialLessonProgress, lessonTrace, lessons, parts} from '../src/lessons.ts'
 
 test('every lesson watches real trace events and finishes through its own question', () => {
   for (const lesson of lessons) {
@@ -61,7 +61,7 @@ test('code excerpts are real lines from the files they name', () => {
 })
 
 test('lessons are grouped into parts, and each part has lessons', () => {
-  for (const lesson of lessons) assert.ok(parts.some(part => part.id === lesson.part), `${lesson.id} belongs to a part`)
-  for (const part of parts) assert.ok(lessons.some(lesson => lesson.part === part.id), `part ${part.id} has lessons`)
-  assert.deepEqual(lessons.map(lesson => lesson.part), [...lessons.map(lesson => lesson.part)].sort(), 'lessons are listed in part order')
+  for (const lesson of catalogue) assert.ok(parts.some(part => part.id === lesson.part), `${lesson.id} belongs to a part`)
+  for (const part of parts) assert.ok(catalogue.some(lesson => lesson.part === part.id), `part ${part.id} has lessons`)
+  assert.deepEqual(catalogue.map(lesson => lesson.part), [...catalogue.map(lesson => lesson.part)].sort(), 'lessons are listed in part order')
 })

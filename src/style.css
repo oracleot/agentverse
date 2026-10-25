@@ -224,3 +224,9 @@
 .lesson-try{display:grid;gap:8px;border:1px solid var(--line);border-radius:10px;padding:14px;background:var(--surface)}.lesson-try>span{font-size:9px;letter-spacing:1.2px;font-weight:800;color:var(--lesson-text)}.lesson-try p{font-size:11px;line-height:1.65;color:var(--muted);margin:0 0 4px}.lesson-try .btn{justify-content:center;font-size:11px}
 .live-mission-select{width:100%;margin-bottom:8px}.mission-live-link{padding:6px 0;justify-content:flex-start;color:var(--accent-text)}.mission-sync{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:11px;line-height:1.5;color:var(--muted);margin:8px 0 0;padding:8px 10px;border:1px dashed var(--line);border-radius:8px}.mission-sync>svg{flex:none;color:var(--accent-text)}.mission-sync>span{flex:1;min-width:180px}.mission-sync .btn{padding:5px 9px;font-size:10px}
 .live-drafts{border:1px solid var(--line);border-radius:10px;background:var(--panel);padding:12px 14px;display:grid;gap:10px;flex:none}.live-drafts .eyebrow{display:flex;align-items:center;gap:6px}.live-draft{display:grid;gap:6px}.live-draft strong{display:flex;align-items:center;gap:6px;font-size:11px}.live-draft pre{margin:0;max-height:180px;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;font:11px/1.5 ui-monospace,SFMono-Regular,monospace;background:var(--field);border:1px solid var(--line);border-radius:7px;padding:8px 10px;color:var(--text)}
+/* Unit 1 lessons take the office's place: no inspector, no timeline. */
+.app.is-unit .main-grid{grid-template-columns:210px minmax(0,1fr)}
+.app.is-unit .main-grid.nav-collapsed{grid-template-columns:0 minmax(0,1fr)}
+.work-area.unit-area{padding:0;overflow:hidden}
+@media(max-width:1220px){.app.is-unit .main-grid{grid-template-columns:64px minmax(0,1fr)}.app.is-unit .main-grid.nav-collapsed{grid-template-columns:0 minmax(0,1fr)}}
+@media(max-width:820px){.work-area.unit-area{overflow:visible}}

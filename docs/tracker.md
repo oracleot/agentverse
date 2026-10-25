@@ -421,7 +421,7 @@ and validate its full learning journey before rewriting the rest of the course.
 - [x] Implement LU-01 versioned content, public fixture and assessment questions (2026-10-24; merged to main in [PR #7](https://github.com/oracleot/agentverse/pull/7)); see [authoring validation and limits](../shared/learning/unit1/README.md#authoring-validation).
 - [x] Implement LU-02 report contract, parser and canonical identity (PR #6).
 - [x] Adopt the [lean first release](learning/lean-first-release.md): lessons first, verified completion in phase 2 (2026-10-25).
-- [ ] Phase 1, LN-1: render the unit 1 lessons in Learn in both shells.
+- [x] Phase 1, LN-1: render the unit 1 lessons in Learn in both shells (2026-10-25, branch `lean-ln1-unit1-lessons`). The three lessons replace Part 1's office lessons; facts come from `shared/learning/unit1/`, learner wording from `src/learn/unit1.ts`, checked against each other by `scripts/unit-lessons.test.mjs`. Browser-checked in both shells at 1440 px and 375 px, light and dark. The Build it in Python section gives beginners setup, a download of the task-list project and example code for the OpenAI Python SDK; `scripts/unit-practice.test.mjs` runs that code against the SDK over a fake network, so it is not yet proven against a real model. Not yet tried by learners (LN-3).
 - [ ] Phase 1, LN-2: Python starter, exercises and local checks with one SDK.
 - [ ] Phase 1, LN-3: browser pass and two or three learner walkthroughs.
 - [ ] Check GitHub issues and labels, then publish each phase's tickets when it starts. On 2026-10-25 the repository had no issues and only `wontfix` of the five canonical labels.

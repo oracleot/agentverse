@@ -4,7 +4,11 @@ import {Activity, ArrowLeft, ArrowRight, BookOpen, Check, CircleHelp, Code2, Com
 import {Modal} from './Modal'
 import {LessonGuide} from './LessonGuide'
 import {LessonPicker} from './LessonPicker'
-import {lessons, parts, advanceLesson, initialLessonProgress, lessonTrace, type Lesson, type LessonProgress, type LessonAction} from './lessons'
+import {lessons, parts, catalogue, isUnitLesson, advanceLesson, initialLessonProgress, lessonTrace, type Lesson, type LessonProgress, type LessonAction} from './lessons'
+import {advanceUnit, initialUnitProgress, readUnitProgress, type UnitAction, type UnitProgress} from './learn/progress'
+import {unitOutline} from './learn/outline'
+import type {SaveState} from './learn/UnitLesson'
+import {UnitLessonView} from './learn/lazy'
 import {useUiTheme} from './useUiTheme'
 import {initialAgents, palette, statusesAt, taskBoard, type Agent} from './model'
 import {useReducedMotion} from './useReducedMotion'
@@ -43,7 +47,13 @@ const speeds = [0.5, 1, 2] as const
 /** Playback waits in proportion to the mission time between events, kept within a watchable range. */
 const stepDelay = (gapSeconds: number, speed: number) => Math.min(5200, Math.max(1600, 900 + gapSeconds * 125)) / speed
 
-function loadCompletedLessons() {try {const value = JSON.parse(localStorage.getItem('agentverse.v04.lessons') || '[]'); return Array.isArray(value) ? value.filter((id: unknown) => lessons.some(lesson => lesson.id === id)) : []} catch {return []}}
+const completedKey = 'agentverse.v04.lessons'
+const unitKey = 'agentverse.unit1.progress'
+function loadCompletedLessons() {try {const value = JSON.parse(localStorage.getItem(completedKey) || '[]'); return Array.isArray(value) ? value.filter((id: unknown) => catalogue.some(lesson => lesson.id === id)) : []} catch {return []}}
+const openLessonKey = 'agentverse.unit1.open'
+/** The unit 1 lesson open when the page closed, so returning from the editor lands back in it. */
+function loadOpenLesson() {try {const id = localStorage.getItem(openLessonKey); return isUnitLesson(id) ? id : null} catch {return null}}
+function loadUnitProgress() {try {return readUnitProgress(JSON.parse(localStorage.getItem(unitKey) || '{}'), unitOutline.map(lesson => lesson.id))} catch {return {}}}
 /** The team, orchestrator and budget, saved in this browser and in exported team files. Never the API key. */
 type SavedTeam = {agents: Agent[]; orchestrator: Orchestrator; budget: string}
 const teamStorageKey = 'agentverse.team'
@@ -79,11 +89,13 @@ function useStudio() {
   const [showAdd, setShowAdd] = useState(false)
   const [newName, setNewName] = useState('Researcher')
   const [showHelp, setShowHelp] = useState(false)
-  const [activeLessonId, setActiveLessonId] = useState<string | null>(null)
+  const [activeLessonId, setActiveLessonId] = useState<string | null>(loadOpenLesson)
   const [lessonProgress, setLessonProgress] = useState<LessonProgress>(initialLessonProgress)
   const [lessonPreview, setLessonPreview] = useState(false)
   const [uiTheme, toggleUiTheme] = useUiTheme()
   const [completedLessons, setCompletedLessons] = useState<string[]>(loadCompletedLessons)
+  const [unitProgress, setUnitProgress] = useState<Record<string, UnitProgress>>(loadUnitProgress)
+  const [learningSave, setLearningSave] = useState<SaveState>('saved')
   const [sidebar, setSidebar] = useState(true)
   const [theme, setTheme] = useState<StudioTheme>('midnight')
   const [motionEnabled, setMotionEnabled] = useState(true)
@@ -113,7 +125,11 @@ function useStudio() {
 
   const learning = mode === 'learn'
   const activeLesson = learning ? lessons.find(lesson => lesson.id === activeLessonId) : undefined
-  const lessonIndex = activeLesson ? lessons.indexOf(activeLesson) : -1
+  /** A unit 1 lesson: it owns the workspace, so the office and timeline step aside. */
+  const activeUnitId = learning && isUnitLesson(activeLessonId) ? activeLessonId : null
+  const activeEntry = learning ? catalogue.find(lesson => lesson.id === activeLessonId) : undefined
+  const lessonIndex = activeEntry ? catalogue.indexOf(activeEntry) : -1
+  const nextEntry = lessonIndex >= 0 ? catalogue[lessonIndex + 1] : undefined
   const lessonEvents = useMemo(() => activeLesson ? lessonTrace(activeLesson) : [], [activeLesson])
   const timeline = mode === 'live' ? live.events : learning ? lessonEvents : events
   const liveLocked = mode === 'live' && live.events.length > 0
@@ -147,7 +163,10 @@ function useStudio() {
   // A mission found again after a reload shows the team, orchestrator and budget it ran with.
   useEffect(() => {if (live.restored) {setLiveTeam(live.restored.agents); setLiveOrchestrator(live.restored.orchestrator); setLiveBudget(live.restored.budget); setFollowLive(true)}}, [live.restored])
   useEffect(() => {if (!event || !scroller.current) return; const container = scroller.current; const el = container.querySelector<HTMLElement>('[data-current="true"]'); if (!el) return; const bounds = container.getBoundingClientRect(); const item = el.getBoundingClientRect(); if (item.left < bounds.left) container.scrollTo({left: container.scrollLeft - (bounds.left - item.left), behavior: motion ? 'smooth' : 'instant'}); else if (item.right > bounds.right) container.scrollTo({left: container.scrollLeft + (item.right - bounds.right), behavior: motion ? 'smooth' : 'instant'})}, [cursor, motion, event])
-  useEffect(() => {try {localStorage.setItem('agentverse.v04.lessons', JSON.stringify(completedLessons))} catch { /* Progress remains available for this session when storage is unavailable. */ }}, [completedLessons])
+  // Learning progress is kept in this browser. When storage refuses, progress lasts for this visit and the lesson says so.
+  const saveLearning = () => {try {localStorage.setItem(completedKey, JSON.stringify(completedLessons)); localStorage.setItem(unitKey, JSON.stringify(unitProgress)); setLearningSave('saved')} catch {setLearningSave('unsaved')}}
+  useEffect(saveLearning, [completedLessons, unitProgress])
+  useEffect(() => {try {if (isUnitLesson(activeLessonId)) localStorage.setItem(openLessonKey, activeLessonId!); else localStorage.removeItem(openLessonKey)} catch { /* The lesson list opens next visit. */ }}, [activeLessonId])
   useEffect(() => {try {localStorage.setItem(teamStorageKey, JSON.stringify({agents, orchestrator, budget}))} catch { /* The team lasts for this visit when storage is unavailable. */ }}, [agents, orchestrator, budget])
   useEffect(() => {try {localStorage.setItem('agentverse.mode', mode)} catch { /* The mode resets to Learn next visit. */ }}, [mode])
   useEffect(() => {if (!lessonPreview) return; const timeout = window.setTimeout(() => setLessonPreview(false), 2600); return () => window.clearTimeout(timeout)}, [lessonPreview, cursor])
@@ -216,7 +235,7 @@ function useStudio() {
   /** Opens a prepared mission in Live, set up as Simulate runs it. */
   const tryMissionLive = (next: Scenario, extra = '') => {switchMode('live'); chooseScenario(next.id); void applyMissionWorkspace(next, `${extra}${live.connection === 'setup' ? ' Add your API key from the banner to run it.' : ''}`.trim())}
   const newLiveMission = () => {live.clear(); setCursor(-1); setFollowLive(true); setPanel('agent'); setSelected('orchestrator'); setNotice('Ready for a new mission. Your team can be edited again.')}
-  const startLesson = (id: string) => {if (live.active || !lessons.some(lesson => lesson.id === id)) return; setMode('learn'); setCameraReset(value => value + 1); setActiveLessonId(id); setSelected('orchestrator'); setCursor(-1); setPlaying(false); setLessonPreview(false); setLessonProgress(initialLessonProgress); setFollowLive(false); setNotice('')}
+  const startLesson = (id: string) => {if (live.active || !catalogue.some(lesson => lesson.id === id)) return; setMode('learn'); setCameraReset(value => value + 1); setActiveLessonId(id); setSelected('orchestrator'); setCursor(-1); setPlaying(false); setLessonPreview(false); setLessonProgress(initialLessonProgress); setFollowLive(false); setNotice('')}
   const backToLessons = () => {setActiveLessonId(null); setLessonPreview(false); setLessonProgress(initialLessonProgress); setPlaying(false); setCursor(-1); setSelected('orchestrator'); requestAnimationFrame(() => document.querySelector<HTMLElement>('.lesson-picker h2')?.focus({preventScroll: true}))}
   const simulateLesson = (lesson: Lesson) => {backToLessons(); switchMode('simulate'); chooseScenario(lesson.mission); setNotice(`This is the lesson’s mission with your own team. Press Run simulation, then ${findScenario(lesson.mission).project ? 'remove read_file from Backend’s tools' : 'rename an agent or change its model'} and run it again to see what changes.`)}
   const tryLessonLive = (lesson: Lesson) => {
@@ -226,6 +245,8 @@ function useStudio() {
     if (capped) setBudget('0.10')
     tryMissionLive(findScenario(lesson.mission), capped ? 'Budget set to $0.10.' : '')
   }
+  const unitAction = (action: UnitAction) => {if (activeUnitId) setUnitProgress(value => ({...value, [activeUnitId]: advanceUnit(value[activeUnitId] ?? initialUnitProgress, action)}))}
+  const markLessonDone = (id: string) => setCompletedLessons(items => items.includes(id) ? items : [...items, id])
   const lessonAction = (action: LessonAction) => {if (!activeLesson) return; setLessonPreview(false); setPlaying(false); setLessonProgress(value => advanceLesson(value, action, activeLesson))}
   const inspectEvent = (e: typeof timeline[number], index: number) => {setFollowLive(false); setPlaying(false); setLessonPreview(false); setCursor(index); setSelected(e.to || e.from || 'orchestrator'); if (mode === 'live') setPanel('results')}
   const watchLessonStep = () => {if (!activeLesson) return; const index = timeline.findIndex(item => item.id === activeLesson.steps[lessonProgress.step].eventId); if (index < 0) return; setCursor(index); setSelected(timeline[index].to || timeline[index].from || 'orchestrator'); setPlaying(false); setLessonPreview(true); setLessonProgress(value => advanceLesson(value, {type: 'observe'}, activeLesson))}
@@ -236,7 +257,7 @@ function useStudio() {
   const addAgent = () => {if (agents.length >= 6 || !newName.trim() || readOnly) return; const id = `agent-${Date.now()}`; setAgents(xs => [...xs, {id, name: newName.trim().slice(0, 32), emoji: '✧', role: 'Research specialist', instructions: 'Investigate the assigned problem and return useful findings to the orchestrator.', tools: ['read_file'], color: palette[agents.length % palette.length]}]); setSelected(id); setCursor(-1); setPlaying(false); setShowAdd(false); setNotice('Specialist recruited. They join your next run.')}
 
   const heading = learning
-    ? {title: activeLesson ? activeLesson.title : 'Learn how agents work.', text: activeLesson ? 'Follow the guide. Watch each moment unfold in the office.' : 'Pick a lesson. Start with Part 1 if you’re new to agents.'}
+    ? {title: activeEntry ? activeEntry.title : 'Learn how agents work.', text: activeUnitId ? 'Predict, compare two runs, then build it in Python.' : activeLesson ? 'Follow the guide. Watch each moment unfold in the office.' : 'Pick a lesson. Start with Part 1 if you’re new to agents.'}
     : mode === 'simulate'
       ? {title: 'Preview a mission, free.', text: 'See what Live would do with your team: the same plan, tool calls and approvals, on a sample project. The model’s choices are scripted, so nothing is sent to an AI provider.'}
       : {title: 'Run a real mission.', text: `Your briefing and team instructions are sent to ${providerName || 'your AI provider'}. Each run is billed to your API account.`}
@@ -244,17 +265,18 @@ function useStudio() {
   const timelineHint = learning ? 'EXPLORE FREELY · THE GUIDE MOVES THE LESSON ON' : mode === 'live' ? (live.active ? 'STREAMING · PAUSING THE VIEW DOES NOT CANCEL' : live.events.length ? 'RECORDED TRACE' : 'NO MISSION YET') : 'SCRIPTED REPLAY'
   const emptyTimeline = learning ? (activeLesson ? 'Use the guide to watch a moment, or explore the trace here.' : 'Choose a lesson to load its trace.') : mode === 'live' ? 'Run a live mission to see real events here.' : 'Pick a mission and press Run simulation, or select an event to explore.'
 
-  return {modes, missionOptions, speeds, mode, setMode, agents, setAgents, selected, setSelected, task, setTask, scenarioId, events, speed, setSpeed, cursor, setCursor, playing, setPlaying, tab, setTab, panel, setPanel, edit, setEdit, error, notice, setNotice, showAdd, setShowAdd, newName, setNewName, showHelp, setShowHelp, activeLessonId, lessonProgress, lessonPreview, setLessonPreview, uiTheme, toggleUiTheme, completedLessons, sidebar, setSidebar, theme, setTheme, motionEnabled, setMotionEnabled, cameraReset, setCameraReset, followLive, setFollowLive, orchestrator, setOrchestrator, budget, setBudget, liveBudget, showKey, setShowKey, showAccess, setShowAccess, importer, live, providerName, provider, status, liveCost, workspace, reducedMotion, motion, scroller, officeRef, fullscreen, learning, activeLesson, lessonIndex, timeline, liveLocked, displayAgents, lead, modelList, readOnly, scenario, simStale, facts, liveMission, liveMissionProject, event, eventUsage, current, statuses, tasks, lessonTargetId, toggleFullscreen, switchMode, start, rewind, runMission, chooseScenario, applyMissionWorkspace, chooseLiveMission, tryMissionLive, newLiveMission, startLesson, backToLessons, simulateLesson, tryLessonLive, lessonAction, inspectEvent, watchLessonStep, saveCode, patch, exportTeam, importTeam, addAgent, heading, timelineTitle, timelineHint, emptyTimeline}
+  return {modes, missionOptions, speeds, mode, setMode, agents, setAgents, selected, setSelected, task, setTask, scenarioId, events, speed, setSpeed, cursor, setCursor, playing, setPlaying, tab, setTab, panel, setPanel, edit, setEdit, error, notice, setNotice, showAdd, setShowAdd, newName, setNewName, showHelp, setShowHelp, activeLessonId, activeUnitId, activeEntry, nextEntry, unitProgress, unitAction, markLessonDone, learningSave, saveLearning, lessonProgress, lessonPreview, setLessonPreview, uiTheme, toggleUiTheme, completedLessons, sidebar, setSidebar, theme, setTheme, motionEnabled, setMotionEnabled, cameraReset, setCameraReset, followLive, setFollowLive, orchestrator, setOrchestrator, budget, setBudget, liveBudget, showKey, setShowKey, showAccess, setShowAccess, importer, live, providerName, provider, status, liveCost, workspace, reducedMotion, motion, scroller, officeRef, fullscreen, learning, activeLesson, lessonIndex, timeline, liveLocked, displayAgents, lead, modelList, readOnly, scenario, simStale, facts, liveMission, liveMissionProject, event, eventUsage, current, statuses, tasks, lessonTargetId, toggleFullscreen, switchMode, start, rewind, runMission, chooseScenario, applyMissionWorkspace, chooseLiveMission, tryMissionLive, newLiveMission, startLesson, backToLessons, simulateLesson, tryLessonLive, lessonAction, inspectEvent, watchLessonStep, saveCode, patch, exportTeam, importTeam, addAgent, heading, timelineTitle, timelineHint, emptyTimeline}
 }
 export type Studio = ReturnType<typeof useStudio>
 
 /** The original interface, kept behind the interface toggle. */
 function ClassicApp({s, onSwitchUi}: {s: Studio; onSwitchUi: () => void}) {
-  const {mode, agents, selected, setSelected, task, setTask, scenarioId, speed, setSpeed, cursor, setCursor, playing, setPlaying, tab, setTab, panel, setPanel, edit, setEdit, error, notice, showAdd, setShowAdd, newName, setNewName, showHelp, setShowHelp, activeLessonId, lessonProgress, lessonPreview, setLessonPreview, uiTheme, toggleUiTheme, completedLessons, sidebar, setSidebar, theme, setTheme, setMotionEnabled, cameraReset, setCameraReset, followLive, setFollowLive, setOrchestrator, budget, setBudget, liveBudget, showKey, setShowKey, showAccess, setShowAccess, importer, live, providerName, provider, status, liveCost, workspace, reducedMotion, motion, scroller, officeRef, fullscreen, learning, activeLesson, lessonIndex, timeline, liveLocked, displayAgents, lead, modelList, readOnly, scenario, simStale, facts, liveMission, liveMissionProject, event, eventUsage, current, statuses, tasks, lessonTargetId, toggleFullscreen, switchMode, start, rewind, runMission, chooseScenario, applyMissionWorkspace, chooseLiveMission, tryMissionLive, newLiveMission, startLesson, backToLessons, simulateLesson, tryLessonLive, lessonAction, inspectEvent, watchLessonStep, saveCode, patch, exportTeam, importTeam, addAgent, heading, timelineTitle, timelineHint, emptyTimeline} = s
+  const {mode, agents, selected, setSelected, task, setTask, scenarioId, speed, setSpeed, cursor, setCursor, playing, setPlaying, tab, setTab, panel, setPanel, edit, setEdit, error, notice, showAdd, setShowAdd, newName, setNewName, showHelp, setShowHelp, activeLessonId, activeUnitId, activeEntry, nextEntry, unitProgress, unitAction, markLessonDone, learningSave, saveLearning, lessonProgress, lessonPreview, setLessonPreview, uiTheme, toggleUiTheme, completedLessons, sidebar, setSidebar, theme, setTheme, setMotionEnabled, cameraReset, setCameraReset, followLive, setFollowLive, setOrchestrator, budget, setBudget, liveBudget, showKey, setShowKey, showAccess, setShowAccess, importer, live, providerName, provider, status, liveCost, workspace, reducedMotion, motion, scroller, officeRef, fullscreen, learning, activeLesson, lessonIndex, timeline, liveLocked, displayAgents, lead, modelList, readOnly, scenario, simStale, facts, liveMission, liveMissionProject, event, eventUsage, current, statuses, tasks, lessonTargetId, toggleFullscreen, switchMode, start, rewind, runMission, chooseScenario, applyMissionWorkspace, chooseLiveMission, tryMissionLive, newLiveMission, startLesson, backToLessons, simulateLesson, tryLessonLive, lessonAction, inspectEvent, watchLessonStep, saveCode, patch, exportTeam, importTeam, addAgent, heading, timelineTitle, timelineHint, emptyTimeline} = s
   const timelineControls = (mode === 'live' && live.active
     ? <><button className="btn outline" aria-pressed={followLive} onClick={() => {setFollowLive(value => !value); setPlaying(false)}}>{followLive ? <><Pause size={13}/> Pause view</> : <><Activity size={13}/> Follow live</>}</button><button className="btn danger" disabled={!live.runId} onClick={() => void live.cancel()}><Square size={12}/> Cancel mission</button></>
           : <><button className="iconbtn" disabled={cursor < 0} aria-label="Previous event" onClick={() => {setLessonPreview(false); setFollowLive(false); setPlaying(false); setCursor(x => Math.max(-1, x - 1))}}><ArrowLeft size={17}/></button><button className="iconbtn play-btn" disabled={!timeline.length} aria-label={playing || lessonPreview ? 'Pause replay' : 'Play replay'} onClick={() => {setFollowLive(false); if (lessonPreview) {setLessonPreview(false); setPlaying(false)} else if (playing) setPlaying(false); else start()}}>{playing || lessonPreview ? <Pause size={16}/> : <Play size={16} fill="currentColor"/>}</button><button className="iconbtn" aria-label="Next event" disabled={cursor >= timeline.length - 1} onClick={() => {setLessonPreview(false); setFollowLive(false); setPlaying(false); setCursor(x => Math.min(timeline.length - 1, x + 1))}}><ArrowRight size={17}/></button>{(mode !== 'live' || live.events.length > 0) && <label className="speed-control" title="Playback speed"><select aria-label="Playback speed" value={speed} onChange={e => setSpeed(Number(e.target.value))}>{speeds.map(value => <option key={value} value={value}>{value}×</option>)}</select></label>}<button className="iconbtn" aria-label="Reset timeline" disabled={!timeline.length && mode !== 'simulate'} onClick={rewind}><RotateCcw size={16}/></button></>)
-  return <div className={`app ${activeLesson ? 'is-learning' : ''} ${!sidebar ? 'is-nav-collapsed' : ''}`} data-mode={mode}>
+  const unitView = activeUnitId && <Suspense fallback={<div className="office-loading" role="status">Loading the lesson…</div>}><UnitLessonView lessonId={activeUnitId} progress={unitProgress[activeUnitId] ?? initialUnitProgress} onAction={unitAction} done={completedLessons.includes(activeUnitId)} onMarkDone={() => markLessonDone(activeUnitId)} saveState={learningSave} onRetrySave={saveLearning} onExit={backToLessons} onNextLesson={nextEntry ? () => startLesson(nextEntry.id) : undefined}/></Suspense>
+  return <div className={`app ${activeLesson ? 'is-learning' : ''} ${activeUnitId ? 'is-unit' : ''} ${!sidebar ? 'is-nav-collapsed' : ''}`} data-mode={mode}>
     <header className="topbar">
       <div className="mark"><span className="mark-symbol">⬡</span><span>AGENT<span className="word-accent">VERSE</span></span><span className="version">ALPHA / 0.9</span></div>
       <div className="mode-switch" role="group" aria-label="Mode">{modes.map(item => {const Icon = item.icon; return <button key={item.id} data-for={item.id} aria-pressed={mode === item.id} disabled={live.active && mode !== item.id} title={live.active && mode !== item.id ? 'Cancel the live mission or wait for it to finish before switching' : item.hint} onClick={() => switchMode(item.id)}><Icon size={15}/><span>{item.label}</span>{item.id === 'live' && live.active && <i className="live-pulse" aria-label="Mission running"/>}</button>})}</div>
@@ -262,7 +284,7 @@ function ClassicApp({s, onSwitchUi}: {s: Studio; onSwitchUi: () => void}) {
     </header>
 
     <div className="mode-banner" role="status">
-      {learning && <><span className="mode-banner-name"><BookOpen size={14}/> Learn</span><span className="mode-banner-text">{activeLesson ? `Lesson ${lessonIndex + 1} of ${lessons.length} · ${activeLesson.title}` : `${completedLessons.length} of ${lessons.length} lessons complete`}</span><span className="banner-chip">Scripted · Free · No API calls</span></>}
+      {learning && <><span className="mode-banner-name"><BookOpen size={14}/> Learn</span><span className="mode-banner-text">{activeEntry ? `Lesson ${lessonIndex + 1} of ${catalogue.length} · ${activeEntry.title}` : `${completedLessons.length} of ${catalogue.length} lessons done`}</span><span className="banner-chip">Scripted · Free · No API calls</span></>}
       {mode === 'simulate' && <><span className="mode-banner-name"><FlaskConical size={14}/> Simulate</span><span className="mode-banner-text">What Live would do with your team, scripted. Edits apply to the next run.</span><span className="banner-chip">Scripted · Free · No API calls</span></>}
       {mode === 'live' && <><span className="mode-banner-name"><Radio size={14}/> Live</span><span className="mode-banner-text">{providerName || 'AI provider'}{live.session?.model ? ` · ${live.session.model}` : ''} <span className={`status-pill tone-${status.tone}`}><i/>{status.label}</span>{live.connection === 'locked' && <span className="banner-help">Live is by invitation. Enter your access code to use it.</span>}{live.connection === 'locked' && <button className="key-chip" onClick={() => setShowAccess(true)}><LockKeyhole size={11}/>Access code</button>}{live.connection === 'setup' && provider && <span className="banner-help">{localRuntime ? <>{live.session?.keyEntry ? 'Enter an API key, or set' : 'Set'} {provider.keyVariable} and {provider.modelVariable} in .env, then restart npm run dev.</> : 'Enter your API key to run Live missions.'}</span>}{live.session?.keyEntry && live.connection !== 'locked' && <button className="key-chip" disabled={live.active} onClick={() => setShowKey(true)}><KeyRound size={11}/>{live.session.byok ? 'Your key' : 'Use your key'}</button>}</span><span className="banner-chip">Real API calls · billed to {live.session?.byok ? 'your key' : 'your account'}{live.events.length > 0 ? ` · ${formatCost(liveCost)} so far` : ''}</span></>}
     </div>
@@ -271,9 +293,9 @@ function ClassicApp({s, onSwitchUi}: {s: Studio; onSwitchUi: () => void}) {
       <nav className="sidebar" aria-label={learning ? 'Lessons' : 'Your team'}>
         {!sidebar ? <button className="expand-nav" onClick={() => setSidebar(true)} title="Expand side menu" aria-label="Expand side menu"><PanelLeftOpen size={18}/></button> : learning ? <>
           <div className="nav-section-label">LESSONS</div>
-          {parts.map(part => <React.Fragment key={part.id}><div className="side-part-label nav-text">PART {part.id} · {part.title}</div>{lessons.filter(lesson => lesson.part === part.id).map(lesson => <button key={lesson.id} className={`side-lesson ${activeLessonId === lesson.id ? 'active' : ''}`} title={lesson.title} onClick={() => startLesson(lesson.id)}><span className={`side-lesson-num ${completedLessons.includes(lesson.id) ? 'done' : ''}`}>{completedLessons.includes(lesson.id) ? <Check size={11}/> : lessons.indexOf(lesson) + 1}</span><span className="nav-text">{lesson.title}</span></button>)}</React.Fragment>)}
-          {activeLesson && <button className="add-mini" onClick={backToLessons} title="All lessons"><ArrowLeft size={14}/> <span className="nav-text">All lessons</span></button>}
-          <div className="side-bottom"><div className="lesson-icon"><Sparkles size={19}/></div><strong>YOUR PROGRESS</strong><h3>{completedLessons.length} of {lessons.length}<br/>lessons complete</h3><div className="progress"><span style={{width: `${completedLessons.length / lessons.length * 100}%`}}/></div></div>
+          {parts.map(part => <React.Fragment key={part.id}><div className="side-part-label nav-text">PART {part.id} · {part.title}</div>{catalogue.filter(lesson => lesson.part === part.id).map(lesson => <button key={lesson.id} className={`side-lesson ${activeLessonId === lesson.id ? 'active' : ''}`} title={lesson.title} aria-current={activeLessonId === lesson.id ? 'page' : undefined} onClick={() => startLesson(lesson.id)}><span className={`side-lesson-num ${completedLessons.includes(lesson.id) ? 'done' : ''}`}>{completedLessons.includes(lesson.id) ? <Check size={11}/> : catalogue.indexOf(lesson) + 1}</span><span className="nav-text">{lesson.title}</span></button>)}</React.Fragment>)}
+          {activeEntry && <button className="add-mini" onClick={backToLessons} title="All lessons"><ArrowLeft size={14}/> <span className="nav-text">All lessons</span></button>}
+          <div className="side-bottom"><div className="lesson-icon"><Sparkles size={19}/></div><strong>YOUR PROGRESS</strong><h3>{completedLessons.length} of {catalogue.length}<br/>lessons done</h3><div className="progress"><span style={{width: `${completedLessons.length / catalogue.length * 100}%`}}/></div></div>
         </> : <>
           <div className="nav-section-label">YOUR TEAM</div>
           {displayAgents.map(a => <button className={`mini-agent ${selected === a.id ? 'active' : ''}`} key={a.id} title={a.name} onClick={() => {setSelected(a.id); setPanel('agent')}}><span className="tiny-orb" style={{background: a.color}}/><span className="nav-text">{a.name}</span></button>)}
@@ -284,7 +306,7 @@ function ClassicApp({s, onSwitchUi}: {s: Studio; onSwitchUi: () => void}) {
         {sidebar && <button className="collapse" onClick={() => setSidebar(false)} title="Collapse side menu" aria-label="Collapse side menu"><PanelLeftClose size={16}/> Collapse</button>}
       </nav>
 
-      <main className="work-area">
+      {unitView ? <main className="work-area unit-area">{unitView}</main> : <main className="work-area">
         <div className="world-header"><div><h1 tabIndex={-1}>{heading.title}</h1><p>{heading.text}</p></div><div className="world-actions">{!learning && <><span className="team-count"><Users size={15}/> {displayAgents.length} SPECIALISTS</span><button className="btn outline" onClick={() => setShowAdd(true)} disabled={agents.length >= 6 || readOnly}><Plus size={15}/> Add agent</button></>}</div></div>
 
         {!learning && <div className="mission-entry">
@@ -310,10 +332,10 @@ function ClassicApp({s, onSwitchUi}: {s: Studio; onSwitchUi: () => void}) {
             <div className="timeline-progress fs-progress"><span style={{width: `${timeline.length ? ((cursor + 1) / timeline.length) * 100 : 0}%`}}/></div>
           </div>}<div className="studio-legend"><span><i className="legend-assigned"/>Assigned</span><span><i className="legend-working"/>Working</span><span><i className="legend-complete"/>Complete</span></div></div>
         {activeLesson && <div className="lesson-scenario"><span>THE EXAMPLE MISSION</span><p>{findScenario(activeLesson.mission).briefing}</p></div>}
-      </main>
+      </main>}
 
-      {learning ? (activeLesson
-        ? <LessonGuide lesson={activeLesson} progress={lessonProgress} onAction={lessonAction} onWatch={watchLessonStep} onExit={backToLessons} onSimulate={() => simulateLesson(activeLesson)} onTryLive={() => tryLessonLive(activeLesson)} onReplay={() => startLesson(activeLesson.id)} motion={motion} showingStep={event?.id === activeLesson.steps[lessonProgress.step].eventId} onNextLesson={lessons[lessonIndex + 1] ? () => startLesson(lessons[lessonIndex + 1].id) : undefined}/>
+      {unitView ? null : learning ? (activeLesson
+        ? <LessonGuide lesson={activeLesson} progress={lessonProgress} onAction={lessonAction} onWatch={watchLessonStep} onExit={backToLessons} onSimulate={() => simulateLesson(activeLesson)} onTryLive={() => tryLessonLive(activeLesson)} onReplay={() => startLesson(activeLesson.id)} motion={motion} showingStep={event?.id === activeLesson.steps[lessonProgress.step].eventId} onNextLesson={nextEntry ? () => startLesson(nextEntry.id) : undefined}/>
         : <LessonPicker completed={completedLessons} onStart={startLesson} disabled={live.active}/>)
       : <aside className="inspector">
         {mode === 'live' && <div className="switcher panel-tabs" role="group" aria-label="Right panel"><button className={panel === 'agent' ? 'active' : ''} aria-pressed={panel === 'agent'} onClick={() => setPanel('agent')}><Users size={14}/> Agent</button><button className={panel === 'results' ? 'active' : ''} aria-pressed={panel === 'results'} onClick={() => setPanel('results')}><FileText size={14}/> Results{live.events.length > 0 && <span className="tab-count">{live.events.length}</span>}</button></div>}
@@ -335,13 +357,13 @@ function ClassicApp({s, onSwitchUi}: {s: Studio; onSwitchUi: () => void}) {
       </aside>}
     </div>
 
-    <section className={`timeline ${activeLesson ? 'lesson-timeline' : ''}`} aria-label={timelineTitle} tabIndex={-1}>
+    {!unitView && <section className={`timeline ${activeLesson ? 'lesson-timeline' : ''}`} aria-label={timelineTitle} tabIndex={-1}>
       <div className="timeline-top"><div className="timeline-title"><Activity size={17}/><strong>{timelineTitle}</strong><span>{timelineHint}</span></div>
         <div className="timeline-actions">{timelineControls}
         </div></div>
       <div className="event-scroll" ref={scroller}>{timeline.map((e, i) => <button data-current={i === cursor} key={e.id} className={`event-item ${cursor === i ? 'chosen' : ''} ${cursor > i ? 'passed' : ''} ${lessonTargetId === e.id ? 'lesson-target' : ''}`} onClick={() => inspectEvent(e, i)} aria-current={cursor === i ? 'step' : undefined}><div className="event-meta"><span>{String(i + 1).padStart(3, '0')}</span><span>{lessonTargetId === e.id ? 'THIS MOMENT' : formatSeconds(e.seconds)}</span></div><div className="event-kind">{e.kind === 'delegate' ? <GitBranch size={14}/> : e.kind === 'tool' ? <Terminal size={14}/> : e.kind === 'approval' ? <ShieldAlert size={14}/> : e.kind === 'result' ? <Check size={14}/> : e.kind === 'plan' ? <FileCode size={14}/> : e.kind === 'complete' ? <Sparkles size={14}/> : <Activity size={14}/>} {e.kind}</div><strong>{e.title}</strong></button>)}</div>
       <div className="timeline-footer"><div className="timeline-progress"><span style={{width: `${timeline.length ? ((cursor + 1) / timeline.length) * 100 : 0}%`}}/></div><div className="event-description">{event ? <><span className="event-highlight">{event.title}:</span> {mode === 'live' ? 'Read the full output in the Results tab.' : event.detail}</> : emptyTimeline}</div><span className="stepcount">{Math.max(0, cursor + 1)} / {timeline.length}</span></div>
-    </section>
+    </section>}
 
     {showKey && <KeyDialog live={live} onClose={() => setShowKey(false)}/>}
     {showAccess && <AccessDialog live={live} onClose={() => setShowAccess(false)}/>}

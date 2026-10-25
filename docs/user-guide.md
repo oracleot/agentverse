@@ -18,23 +18,34 @@ Simulate and Live share one team. Lessons always use their own prepared team, so
 
 ## Start with a lesson
 
-1. Choose **Learn**. The lessons are listed beside the office (below it on phones) and in the left menu. **Part 1 · What an agent is** starts from a single model call and is written for developers new to LLMs; **Part 2 · Many agents together** covers delegation.
-2. Pick a lesson, then choose **Start walkthrough** in its guide.
-3. Each step is one of three kinds:
-   - **The idea** explains a concept, usually with a short excerpt of this app's real source and the file it comes from. Choose **Next** when you have read it.
-   - **Watch** shows a moment in the office. Choose the **Watch / Show** button, then read what happened.
-   - **Predict, then watch** asks what will happen first. Pick an answer, then watch the moment; the guide marks the right answer and explains it. There is no penalty for guessing.
-4. Use **Back** to revisit a step or the replay arrow to watch a moment again.
-5. After the last step, choose **Try the quick check** and answer one multiple-choice question. An incorrect answer explains the difference and lets you try again.
-6. The completion screen gives you a takeaway and two ways to try the lesson's mission yourself: **Simulate it with your team** (free) or **Try it live** (uses your API key; sets a $0.10 budget and the mission's sample project). Then choose **Next lesson**, **Back to all lessons** or **Replay this lesson**.
+Choose **Learn**. The lessons are listed in the left menu and beside the office (below it on phones). **Part 1 · What an agent is** goes from a single model call to a bounded file-reading agent; **Part 2 · Many agents together** covers delegation. Lessons make no API requests.
+
+### Part 1: predict, compare, build
+
+Part 1's three lessons investigate one small bug in a tiny Python project, read as text and never run. Each lesson takes over the main area; the office stays out of the way. Its sections are listed under the title:
+
+1. **The idea** explains the concept, with exact excerpts from the project.
+2. **Predict** asks what will happen. Write a sentence or two and choose **Save and see run 1**. The runs stay locked until you do, and your prediction is locked once saved so you can compare it honestly.
+3. **Run 1** shows a prepared run step by step: each request, the model's reply, what your code ran and why the run stopped.
+4. **Run 2** changes a single setting (the context, the tools or the call limit) and shows the run again.
+5. **Compare** puts the two runs side by side with your prediction and a few things to look for. Open any step to read it.
+6. **Check** asks one question. A wrong answer explains why; hints open one at a time, and the worked solution appears only when you ask for it. A right answer explains what happened and links to the steps it rests on.
+7. **Build it in Python** walks you through the same idea in your own editor: what you'll build, setup (with a download of the task-list project), numbered steps with example code and a check after each, tests to try, and how you'll know you're done. The examples use the OpenAI Python SDK; another provider's SDK works with the same steps.
+
+The runs are prepared examples, not live calls: no model was called. **Mark this lesson done** records that you finished; it isn't a completion check. Your section, prediction and answers are saved in this browser, and reloading returns you to the lesson you had open. If the browser blocks storage, the exercise section says so and offers **Try again**.
+
+### Part 2: watch the office
+
+1. Pick a lesson, then choose **Start walkthrough** in its guide.
+2. Each step shows a moment in the office. Choose the **Watch / Show** button, then read what happened. Use **Back** to revisit a step or the replay arrow to watch a moment again.
+3. After the last step, choose **Try the quick check** and answer one multiple-choice question. An incorrect answer explains the difference and lets you try again.
+4. The completion screen gives you a takeaway and two ways to try the lesson's mission yourself: **Simulate it with your team** (free) or **Try it live** (uses your API key; sets a $0.10 budget and the mission's sample project). Then choose **Next lesson**, **Back to all lessons** or **Replay this lesson**.
 
 **Timeline cards are for exploration.** Selecting a card, stepping or pressing Play updates the office; it does not advance the lesson. If you explore another event, the guide's replay arrow brings you back to the current lesson moment.
 
-Lessons have a prepared team and mission, so you can focus on learning. The guide's close button returns you to the lesson list. If you switch to Simulate or Live part-way through, the lesson keeps its place and resumes on the same moment when you come back to Learn. Completion is stored in this browser; each replay starts its walkthrough again.
+Part 2 lessons have a prepared team and mission, so you can focus on learning. The guide's close button returns you to the lesson list. If you switch to Simulate or Live part-way through, the lesson keeps its place and resumes on the same moment when you come back to Learn. Each replay starts its walkthrough again. Each lesson plays a prepared mission exactly as Simulate would with the starter team, so what you watch is what Live would do.
 
-Use Tab and Shift+Tab to move between controls, Enter or Space to activate buttons, and Escape to close a dialog. The guide receives focus as you move through it. In Learn, the timeline's play button is deliberately secondary: the guide moves the lesson on. On phones, the office stays above the guide while you scroll; on desktop, the guide has its own content area and keeps its main action visible.
-
-Each lesson plays a prepared mission exactly as Simulate would with the starter team, so what you watch is what Live would do. Lessons make no API requests.
+Use Tab and Shift+Tab to move between controls, Enter or Space to activate buttons, and Escape to close a dialog. Focus moves to each new section or step's heading. On phones, Part 2 keeps the office above the guide while you scroll; on desktop, the guide has its own content area and keeps its main action visible.
 
 ## Choose an interface theme
 
@@ -70,7 +81,7 @@ The orchestrator definition is read-only. Only the workspace tools (`list_files`
 Simulate is a free preview of what Live would do with your team.
 
 1. Choose **Simulate**.
-2. Pick a mission from the dropdown above the office. *Team missions* use several specialists; *Lesson missions* are the ones the Learn lessons play. Under the dropdown you see which specialists it needs, its mission time, how many model calls it would make in Live, any approvals and its sample project.
+2. Pick a mission from the dropdown above the office. *Team missions* use several specialists; *Lesson missions* show one agent at a time, building up from a single model call. Under the dropdown you see which specialists it needs, its mission time, how many model calls it would make in Live, any approvals and its sample project.
 3. Choose **Run simulation** and watch the office.
 
 | Mission | What it shows |

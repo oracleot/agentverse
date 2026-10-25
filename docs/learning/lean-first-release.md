@@ -38,7 +38,7 @@ Replace Part 1's current lessons (model call, tools, loop, guardrails) with the
 three LU-01 lessons, in both Classic and Next. Part 2 (handoffs) stays as it is
 until a later unit replaces it.
 
-- Read lesson content from `shared/learning/unit1/` rather than restating it in TypeScript.
+- Take the facts from `shared/learning/unit1/`: fixture spans, the scripted runs, the changed variable, option ids and the answer key. The content's prose is written for implementers, so the words learners read live in `src/learn/unit1.ts`, and a test keeps the two in step.
 - Follow the content's sequence: explain → predict → scripted observation →
   change one variable → compare. Show the scripted observation as an ordered
   text trace built from its evidence example. The office stays hidden.
