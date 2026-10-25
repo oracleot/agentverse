@@ -49,6 +49,12 @@ The state reached when the required checkpoints for a lesson or project are
 satisfied, including the relevant real-run requirement.
 _Avoid_: Viewed, simulated, self-declared proficiency.
 
+**Marked done**:
+A learner's own record that they finished a lesson, kept in their browser. It is
+not completion and is not evidence of learning; phase 1 of the lean first release
+uses it until verified completion arrives.
+_Avoid_: Completed, passed, certified.
+
 **Learner profile**:
 The learner's persistent learning identity and record of their path, position,
 attempts and completion evidence across visits and devices.

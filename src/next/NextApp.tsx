@@ -4,7 +4,9 @@ import type {Studio} from '../main'
 import {Modal} from '../Modal'
 import {LessonGuide} from '../LessonGuide'
 import {LessonPicker} from '../LessonPicker'
-import {lessons, parts} from '../lessons'
+import {catalogue, parts} from '../lessons'
+import {UnitLessonView} from '../learn/lazy'
+import {initialUnitProgress} from '../learn/progress'
 import {AccessDialog, ChangedFiles, CostSummary, KeyDialog, LiveDrafts, LiveMission, WorkspaceBar} from '../LiveMission'
 import {formatCost, formatTokens, pendingApprovals} from '../liveUsage'
 import {ModelPicker} from '../ModelPicker'
@@ -135,17 +137,17 @@ export function NextApp({s, onSwitchUi}: {s: Studio; onSwitchUi: () => void}) {
   const rail = learning
     ? <nav className="nx-rail" aria-label="Lessons">
         <div className="nx-rail-head">
-          <div className="nx-progress"><Ring value={s.completedLessons.length} total={lessons.length}/><div><span className="nx-label">Lessons</span><strong>{s.completedLessons.length} of {lessons.length} done</strong></div></div>
+          <div className="nx-progress"><Ring value={s.completedLessons.length} total={catalogue.length}/><div><span className="nx-label">Lessons</span><strong>{s.completedLessons.length} of {catalogue.length} done</strong></div></div>
           <button className="nx-icon nx-rail-toggle" onClick={() => s.setSidebar(value => !value)} aria-label={s.sidebar ? 'Collapse side menu' : 'Expand side menu'} title={s.sidebar ? 'Collapse' : 'Expand'}>{s.sidebar ? <PanelLeftClose size={15}/> : <PanelLeftOpen size={15}/>}</button>
         </div>
         <div className="nx-rail-list">{parts.map(part => <React.Fragment key={part.id}>
           <div className="nx-part"><span>Part {part.id}</span>{part.title}</div>
-          {lessons.filter(lesson => lesson.part === part.id).map(lesson => {const done = s.completedLessons.includes(lesson.id); return <button key={lesson.id} className="nx-lesson" aria-pressed={s.activeLessonId === lesson.id} title={lesson.title} disabled={live.active} onClick={() => s.startLesson(lesson.id)}>
-            <span className={`nx-lesson-num ${done ? 'is-done' : ''}`}>{done ? <Check size={11} strokeWidth={3}/> : lessons.indexOf(lesson) + 1}</span>
+          {catalogue.filter(lesson => lesson.part === part.id).map(lesson => {const done = s.completedLessons.includes(lesson.id); return <button key={lesson.id} className="nx-lesson" aria-pressed={s.activeLessonId === lesson.id} title={lesson.title} disabled={live.active} onClick={() => s.startLesson(lesson.id)}>
+            <span className={`nx-lesson-num ${done ? 'is-done' : ''}`}>{done ? <Check size={11} strokeWidth={3}/> : catalogue.indexOf(lesson) + 1}</span>
             <span className="nx-agent-text"><strong>{lesson.title}</strong><small>{lesson.topic}</small></span>
           </button>})}
         </React.Fragment>)}</div>
-        {s.activeLesson && <button className="nx-add" onClick={s.backToLessons} title="All lessons"><BookOpen size={14}/><span>All lessons</span></button>}
+        {s.activeEntry && <button className="nx-add" onClick={s.backToLessons} title="All lessons"><BookOpen size={14}/><span>All lessons</span></button>}
       </nav>
     : <nav className="nx-rail" aria-label="Your team">
         <div className="nx-rail-head">
@@ -166,7 +168,7 @@ export function NextApp({s, onSwitchUi}: {s: Studio; onSwitchUi: () => void}) {
 
   const lessonMission = s.activeLesson ? findScenario(s.activeLesson.mission).briefing : ''
   const eyebrow = learning
-    ? (s.activeLesson ? `Lesson ${s.lessonIndex + 1} of ${lessons.length}` : 'Guided lessons')
+    ? (s.activeEntry ? `Lesson ${s.lessonIndex + 1} of ${catalogue.length}` : 'Guided lessons')
     : mode === 'simulate' ? 'Scripted · free · no API calls' : `${s.providerName || 'AI provider'}${live.session?.model ? ` · ${live.session.model}` : ''}`
 
   const header = <div className="nx-head">
@@ -292,7 +294,7 @@ export function NextApp({s, onSwitchUi}: {s: Studio; onSwitchUi: () => void}) {
 
   const panel = learning
     ? <div className="nx-panel is-learning">{s.activeLesson
-        ? <LessonGuide lesson={s.activeLesson} progress={s.lessonProgress} onAction={s.lessonAction} onWatch={s.watchLessonStep} onExit={s.backToLessons} onSimulate={() => s.simulateLesson(s.activeLesson!)} onTryLive={() => s.tryLessonLive(s.activeLesson!)} onReplay={() => s.startLesson(s.activeLesson!.id)} motion={s.motion} showingStep={event?.id === s.activeLesson.steps[s.lessonProgress.step].eventId} onNextLesson={lessons[s.lessonIndex + 1] ? () => s.startLesson(lessons[s.lessonIndex + 1].id) : undefined}/>
+        ? <LessonGuide lesson={s.activeLesson} progress={s.lessonProgress} onAction={s.lessonAction} onWatch={s.watchLessonStep} onExit={s.backToLessons} onSimulate={() => s.simulateLesson(s.activeLesson!)} onTryLive={() => s.tryLessonLive(s.activeLesson!)} onReplay={() => s.startLesson(s.activeLesson!.id)} motion={s.motion} showingStep={event?.id === s.activeLesson.steps[s.lessonProgress.step].eventId} onNextLesson={s.nextEntry ? () => s.startLesson(s.nextEntry!.id) : undefined}/>
         : <LessonPicker completed={s.completedLessons} onStart={s.startLesson} disabled={live.active}/>}</div>
     : <aside className="nx-panel" aria-label="Details">
         <div className="nx-tabs" role="tablist" aria-label="Panel">
@@ -304,7 +306,10 @@ export function NextApp({s, onSwitchUi}: {s: Studio; onSwitchUi: () => void}) {
         <div className="nx-panel-foot"><ShieldAlert size={13}/>{mode === 'live' ? `${s.providerName || 'Model'} responses through your local runtime. ${s.workspace ? `Tools work on a copy of ${s.workspace}.` : 'Drafts only; no workspace tools.'}` : 'Local scripted simulation. No AI requests are made.'}</div>
       </aside>
 
-  return <div className="nx" data-mode={mode} data-rail={s.sidebar ? 'open' : 'closed'} data-learning={learning || undefined} data-lesson={s.activeLesson ? 'active' : undefined}>
+  const unit = s.activeUnitId
+  const unitView = unit && <Suspense fallback={<div className="nx-loading" role="status"><span className="nx-spinner"/> Loading the lesson…</div>}><UnitLessonView lessonId={unit} progress={s.unitProgress[unit] ?? initialUnitProgress} onAction={s.unitAction} done={s.completedLessons.includes(unit)} onMarkDone={() => s.markLessonDone(unit)} saveState={s.learningSave} onRetrySave={s.saveLearning} onExit={s.backToLessons} onNextLesson={s.nextEntry ? () => s.startLesson(s.nextEntry!.id) : undefined}/></Suspense>
+
+  return <div className="nx" data-mode={mode} data-rail={s.sidebar ? 'open' : 'closed'} data-learning={learning || undefined} data-lesson={s.activeLesson ? 'active' : undefined} data-unit={unit ? 'active' : undefined}>
     <div className="nx-glow" aria-hidden="true"/>
     <header className="nx-bar">
       <div className="nx-brand"><Mark/><span>Agent<b>Verse</b></span><span className="nx-ver nx-mono">0.9</span></div>
@@ -322,14 +327,14 @@ export function NextApp({s, onSwitchUi}: {s: Studio; onSwitchUi: () => void}) {
 
     <div className="nx-body">
       {rail}
-      <main className="nx-center">
+      {unitView ? <main className="nx-center is-unit">{unitView}</main> : <><main className="nx-center">
         {header}
         {!learning && composer}
         {!learning && <div className="nx-team-strip" aria-label="Team">{[{id: 'orchestrator', name: lead.name, color: coordinatorColor, emoji: '♛'}, ...displayAgents].map(agent => <button key={agent.id} aria-pressed={s.selected === agent.id} style={{'--c': agent.color} as CSSProperties} onClick={() => select(agent.id)}><span className="nx-avatar">{agent.emoji}<i className="nx-state-dot" data-status={statuses[agent.id] || 'idle'}/></span>{agent.name}</button>)}<button className="nx-strip-add" aria-label="Add specialist" disabled={s.agents.length >= 6 || s.readOnly} onClick={() => s.setShowAdd(true)}><Plus size={14}/></button></div>}
         {stage}
         {timelineView(false)}
       </main>
-      {panel}
+      {panel}</>}
     </div>
 
     {s.showKey && <KeyDialog live={live} onClose={() => s.setShowKey(false)}/>}

@@ -3,7 +3,7 @@ import {ArrowLeft, ArrowRight, BookOpen, Check, CheckCircle2, Code2, Eye, FileCo
 import {lessonLength, type Lesson, type LessonAction, type LessonProgress, type Snippet} from './lessons'
 
 /** Lesson text with `backticks` shown as inline code. */
-function Rich({text}: {text: string}) {
+export function Rich({text}: {text: string}) {
   return <>{text.split('`').map((part, index) => index % 2 ? <code key={index}>{part}</code> : part)}</>
 }
 
